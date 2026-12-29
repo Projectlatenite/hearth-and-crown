@@ -189,6 +189,10 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 .long b { min-width: 68px; text-align: center; font-size: 17px }
 .long .btn { min-width: 48px }
 .long .btn:last-child { flex: 1 }
+#wait .trouble { display: flex; flex-direction: column; gap: 10px; width: min(340px, 86vw); max-height: 92vh; overflow: auto; font: 500 16px "Alegreya Sans", system-ui, sans-serif; text-align: center }
+#wait .trouble h2, #wait .trouble p { margin: 0 }
+#wait .trouble textarea { height: 90px; font-size: 16px }
+#wait .small { font-size: 13px; opacity: .8 }
 .seg{display:flex;gap:4px;margin:10px 0 6px;padding:4px;border-radius:13px;background:var(--soft)}.seg button{flex:1;min-height:44px;border-radius:10px;font-weight:700;font-size:16px;line-height:1.05;padding:4px 6px}.seg button.on{background:var(--gold)}.seg button:disabled{opacity:.6}.seg.small button{font-size:15px}.seg.small button:first-child{flex:1.7}
 .next{display:grid;gap:4px;margin:6px 0}.next>div{display:flex;align-items:center;gap:9px;background:var(--soft);border-radius:11px;padding:2px 2px 2px 10px}.next b{font-size:16px;color:var(--red)}.next span{flex:1;font-weight:700;line-height:1.1}.next small{display:block;font-weight:500;color:var(--mute)}
 #five em{position:absolute;top:-9px;right:-4px;padding:3px 6px;border-radius:9px;background:#4a3a2c;color:#fff6e2;border:2px solid #fff3dc;font:800 12px/1 inherit;font-style:normal;white-space:nowrap}
@@ -3367,16 +3371,18 @@ class Finish {
 // Where a spot in a building ends up once the building has made rot quarter turns.
 const turned = (x, z, rot) => [[x, z], [z, -x], [-x, -z], [-z, x]][rot || 0];
 const FLAT = { road: 1, bed: 1, bridge: 1, rail: 1, ramp: 1, quay: 1, palisade: 1, palisadeArm: 1, wall: 1, wallArm: 1, rampart: 1, rampartArm: 1, gate: 1, rubble: 1 };   // laid exactly on their tile
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 class View {
-  constructor(canvas) {
-    this.canvas = canvas;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: false });
+  constructor(canvas, lite) {               // lite: simple graphics, for a phone that is short of memory
+    this.canvas = canvas; this.lite = !!lite;
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, alpha: true, preserveDrawingBuffer: false });
+    r.debug.checkShaderErrors = false;       // asking for the log fails outright once a phone has cut the drawing off
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
-    this.finish = new Finish(r); this.air = this.makeAir();
-    this.icons = {};
+    this.finish = lite ? null : new Finish(r); this.air = this.makeAir();
+    this.icons = lite ? new Proxy({}, { get: (o, k) => { if (!(k in o) && (Models.ICON[k] || DATA.BUILDINGS[k])) { o[k] = this.icon(k); this.renderer.setPixelRatio(this.pixel); if (this.sim && this.scene) this.resize(); } return o[k]; } }) : {};   // lite: each only when it is first shown
     this.makeIcons();
-    this.pixel = Math.min(window.devicePixelRatio || 1, 2);
+    this.pixel = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     r.setPixelRatio(this.pixel);
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 260);
     this.at = new THREE.Vector3(40, 0, 40); this.goal = null;
@@ -3401,10 +3407,14 @@ class View {
     this.iconScene.environment = this.air; this.iconScene.add(new THREE.HemisphereLight('#f4f3ff', '#a58a66', 1.2));
     const s = new THREE.DirectionalLight('#ffe9c4', 3.4); s.position.set(-2.4, 3.6, 3); this.iconScene.add(s);
     this.iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
-    const r = this.renderer; r.setPixelRatio(1); r.setSize(160, 160, false); r.setClearColor(0, 0);
-    for (const k in Models.ICON) this.icons[k] = this.shoot(Models.ICON[k]().mesh(), 0.5, 0.45);
-    for (const k in DATA.BUILDINGS) this.icons[k] = this.shoot(this.buildingMesh(k, 0), Math.PI / 4, 0.55);
+    if (!this.lite) for (const k of [...Object.keys(Models.ICON), ...Object.keys(DATA.BUILDINGS)]) this.icons[k] = this.icon(k);
   }
+  icon(k) {                                // a picture that can't be made is left out, it never stops the game
+    const r = this.renderer; r.setPixelRatio(1); r.setSize(160, 160, false); r.setClearColor(0, 0);
+    try { return DATA.BUILDINGS[k] ? this.shoot(this.buildingMesh(k, 0), Math.PI / 4, 0.55) : this.shoot(Models.ICON[k]().mesh(), 0.5, 0.45); } catch (e) { console.warn(k, e); return BLANK; }
+  }
+  // One small canvas for all of them: a phone allows only so many.
+  sheetOf(size) { const c = this.slate = this.slate || document.createElement('canvas'); c.width = c.height = size; return c; }
   shoot(obj, yaw, pitch) {
     this.iconScene.add(obj); obj.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length() / 2 * 0.86;
@@ -3412,9 +3422,8 @@ class View {
     cam.left = -h; cam.right = h; cam.top = h; cam.bottom = -h; cam.updateProjectionMatrix();
     cam.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * 20, c.y + Math.sin(pitch) * 20, c.z + Math.cos(yaw) * Math.cos(pitch) * 20); cam.lookAt(c);
     this.renderer.render(this.iconScene, cam);
-    const out = document.createElement('canvas'); out.width = out.height = 160;
-    out.getContext('2d').drawImage(this.canvas, 0, 0);
-    this.iconScene.remove(obj);
+    const out = this.sheetOf(160); out.getContext('2d').drawImage(this.canvas, 0, 0);
+    this.iconScene.remove(obj); obj.traverse(o => o.geometry?.dispose());
     return out.toDataURL();
   }
   // A head-and-shoulders likeness: the same sculpt as in the world, at full detail.
@@ -3428,7 +3437,7 @@ class View {
     const Z = 256, sn = Paint.season.snow.value; Paint.season.snow.value = 0; const r = this.renderer, cam = this.iconCam, g = Figure.build(p, true), h = 0.168, y = 0.836; g.rotation.y = 0.3; g.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.03; }); this.studio.add(g);
     cam.left = cam.bottom = -h; cam.right = cam.top = h; cam.updateProjectionMatrix(); cam.position.set(0, y + 0.35, 6); cam.lookAt(0, y, 0);
     r.setPixelRatio(1); r.setSize(Z, Z, false); r.setClearColor(0, 0); r.render(this.studio, cam); this.studio.remove(g); Paint.season.snow.value = sn; g.traverse(o => o.geometry?.dispose());
-    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = Z;
+    const c = this.sheetOf(Z), x = c.getContext('2d');
     const b = x.createRadialGradient(Z * 0.36, Z * 0.3, 10, Z / 2, Z / 2, Z * 0.8); b.addColorStop(0, '#c2b48f'); b.addColorStop(0.55, '#857b5c'); b.addColorStop(1, '#43402f'); x.fillStyle = b; x.fillRect(0, 0, Z, Z); x.drawImage(this.canvas, 0, 0);
     if (this.sim) { r.setPixelRatio(this.pixel); this.resize(); }
     return this.icons[key] = c.toDataURL('image/jpeg', 0.9);
@@ -3447,7 +3456,7 @@ class View {
     const S = this.scene = new THREE.Scene(); S.environment = this.air; this.over = new THREE.Scene();   // over: speech bubbles, drawn last
     this.sky = new THREE.HemisphereLight('#dfeafa', '#8a7f56', 1.55); S.add(this.sky);
     const sun = this.sun = new THREE.DirectionalLight('#ffe6bb', 3.1);
-    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    sun.castShadow = true; sun.shadow.mapSize.setScalar(this.lite ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     S.add(sun, sun.target);
     this.fire = new THREE.PointLight('#ff9a3c', 0, 7, 1.6); S.add(this.fire);
     this.land = {}; this.mist = {}; this.houses = new Map(); this.folk = new Map(); this.waters = []; this.strips = null; this.linkKey = '';
@@ -4716,13 +4725,14 @@ function menu() {
   modal(`<h2>Paused</h2><p>Your town saves by itself. When you close the game, everyone keeps working in real time.</p>
     <div class="btns" style="flex-direction:column"><button class="btn" data-ok>Back to town</button>
     <button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Lute music: ${Sound.music ? 'on' : 'off'}</button>
-    ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
+    ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
   sound() { Sound.on = !Sound.on; prefs(); menu(); }, music() { Sound.music = !Sound.music; prefs(); menu(); },
   peace() { sim.peace = !sim.peace; if (sim.peace) sim.raidAt = null; menu(); },
   guide() { shut(); openBook('next'); },
   help() { shut(); openBook('help'); },
+  lite() { game.lite = !game.lite; prefs(); store(true); note(null); running = false; location.reload(); },
   backup() {
     modal(`<h2>Back up</h2><p>Copy this text somewhere safe, or paste an old one here to bring that town back.</p><textarea id="backup" aria-label="Backup text" spellcheck="false"></textarea><div class="btns"><button class="btn soft" data-m="copy">Copy</button><button class="btn soft" data-m="restore">Restore</button></div><div class="btns"><button class="btn" data-ok>Done</button></div><p id="backupsay" role="status"></p>`);
     $('backup').value = JSON.stringify(sim.save());
@@ -4862,9 +4872,9 @@ function bookTap(e) {
 
 // ---------- saving: this device at once, and your Claude account when it is there ----------
 let cloud = null, cloudReady = false, cloudAt = 0, savedAt = 0, writing = false;
-function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, music: Sound.music })); } catch {} }
+function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, music: Sound.music, lite: !!game.lite })); } catch {} }
 function store(now) {
-  if (!sim || game.catching) return;                   // never save half a catch-up
+  if (!sim || game.catching || game.stopped) return;                   // never save half a catch-up
   const o = sim.save(); savedAt = o.savedAt;
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
   if (cloudReady && !writing && (now || Date.now() - cloudAt > 45000)) {
@@ -4877,7 +4887,36 @@ let past = false;
 function newest() {
   const raw = localStorage.getItem(KEY); let o = null; try { o = JSON.parse(raw); } catch {}
   if (o?.v === 1) { past = true; try { localStorage.setItem(KEY + '-old', raw); } catch {} return null; }
-  try { return o ? new Sim(o) && o : null; } catch { return null; }
+  if (raw && !o) throw new Error('The saved town could not be read');
+  if (o) new Sim(o);                                   // a town that can't be opened is an error to show, never a reason to start over it
+  return o;
+}
+// ---------- when something goes wrong ----------
+// A phone can stop the page at any moment. A note of how far the last start got tells the next one to go easier:
+// simple graphics after one bad end, and a choice for the player after two.
+const read = k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } };
+const write = (k, v) => { try { if (v == null) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); } catch {} };
+let tries = 0, running = false;
+function note(at) { write('-start', at && { n: tries, at }); }
+function trouble(why) {
+  const before = read('-before'), raw = localStorage.getItem(KEY), w = $('wait'); running = false; game.stopped = true; w.hidden = false;
+  w.innerHTML = `<div class="trouble"><h2>The game could not start</h2><p>${raw ? 'Your town is still saved on this device. Please don\'t clear the website data.' : 'There is no saved town on this device.'}</p>
+    <button class="btn" data-t="easy">Try again with simple graphics</button>${raw ? '<button class="btn soft" data-t="copy">Copy my town as text</button>' : ''}${before ? `<button class="btn soft" data-t="before">Go back to the town of ${new Date(before.at).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' })}</button>` : ''}${raw ? '<button class="btn soft" data-t="fresh">Start a new town, and keep this one aside</button>' : ''}
+    <textarea hidden readonly aria-label="Your town as text"></textarea><p class="small">What went wrong: ${esc(String(why?.message || why).slice(0, 200))}</p></div>`;
+  w.onclick = e => {
+    const t = e.target.closest('[data-t]')?.dataset.t; if (!t) return;
+    if (t === 'copy') { const a = w.querySelector('textarea'); a.hidden = false; a.value = raw; a.select(); const ok = () => { e.target.textContent = 'Copied'; }; return (navigator.clipboard?.writeText(raw) || Promise.reject()).then(ok, () => { if (document.execCommand('copy')) ok(); }); }
+    if (t === 'before') { write('-kept', raw); try { localStorage.setItem(KEY, before.json); } catch {} }
+    if (t === 'fresh') { if (!e.target.sure) { e.target.sure = true; e.target.textContent = 'Tap again to start a new town'; return; } write('-kept', raw); localStorage.removeItem(KEY); }
+    game.lite = true; prefs(); note(null); location.reload();
+  };
+}
+// The phone took the drawing away. Save, and start again more simply.
+function drawingLost() {
+  if (game.stopped) return; const was = running; running = false; if (was) store(true); game.lite = true; prefs(); game.stopped = true;
+  let n = 1; try { const o = JSON.parse(sessionStorage.getItem(KEY + '-lost')); if (o && Date.now() - o.at < 600e3) n = o.n + 1; sessionStorage.setItem(KEY + '-lost', JSON.stringify({ n, at: Date.now() })); } catch {}
+  if (n >= 3) return trouble('The phone keeps stopping the 3D drawing. Closing other tabs, or restarting the phone, often helps');
+  $('wait').textContent = 'Drawing the town again…'; $('wait').hidden = false; note(null); setTimeout(() => location.reload(), 600);
 }
 async function cloudCheck() {
   if (!cloud || game.other) return;
@@ -4932,6 +4971,7 @@ function begin(s) {
 }
 
 function loop(now) {
+  if (game.stopped) return;
   requestAnimationFrame(loop);
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   const wall = Date.now(), gap = (wall - wallAt) / 1000; wallAt = wall;
@@ -4948,8 +4988,16 @@ function loop(now) {
   fillFaces(); if (!game.book) view.frame(dt, game);          // the book covers the world, so save the battery Sound.strum(dt);
 }
 function boot(hot) {
-  try { const p = JSON.parse(localStorage.getItem(KEY + '-prefs')); if (p) { Sound.on = p.sound; Sound.music = p.music; } } catch {}
-  try { view = game.view = new View($('world')); } catch (e) { console.error(e); $('wait').textContent = 'This browser can\'t draw 3D. Try another one, or turn on hardware acceleration.'; return; }
+  const last = read('-start'); tries = last?.at === 'playing' ? 0 : last?.n || 0;
+  if (last) game.lite = true;                            // the last visit ended badly
+  if (tries >= 2) return trouble(`It stopped ${tries} times while ${{ drawing: 'getting ready to draw', town: 'opening the town' }[last.at] || 'starting'}`);
+  try { launch(hot); } catch (e) { console.error(e); trouble(e); }
+}
+function launch(hot) {
+  try { const p = JSON.parse(localStorage.getItem(KEY + '-prefs')); if (p) { Sound.on = p.sound; Sound.music = p.music; game.lite = game.lite || !!p.lite; } } catch {}
+  tries++; note('drawing'); $('world').addEventListener('webglcontextlost', drawingLost);
+  try { view = game.view = new View($('world'), game.lite); } catch (e) { console.error(e); if (!game.stopped) trouble('This browser can\'t draw 3D right now. Closing other tabs, or restarting the phone, often helps'); return; }
+  note('town');
   const old = hot?.town || newest();
   game.loadedAt = old?.savedAt || 0; game.fromSave = !!old;
   begin(old ? new Sim(old) : new Sim());
@@ -4970,8 +5018,10 @@ function boot(hot) {
   $('modal').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) return menuDo[m.dataset.m](); if (e.target.closest('[data-ok]')) { shut(); if (queue.length) modal(...queue.shift()); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) { if ($('modal').querySelector('[data-ok]')) shut(); } else if (game.book) closeBook(); else close(); } });
   addEventListener('resize', () => view.resize());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) store(true); else { last = performance.now(); cloudCheck(); } });
-  addEventListener('pagehide', () => store());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { store(true); if (running) note(null); } else { if (running) note('playing'); last = performance.now(); cloudCheck(); } });
+  addEventListener('pagehide', () => { store(); if (running) note(null); });
+  running = true; setTimeout(() => { if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
+  setInterval(() => { const b = read('-before'); if (running && !game.catching && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
   last = performance.now(); wallAt = Date.now(); requestAnimationFrame(loop);
   window.claude?.use?.('db').then(db => { cloud = db; return cloudCheck(); }).catch(() => {});
 }
@@ -4984,6 +5034,7 @@ if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 </script>
 <script>
 navigator.storage?.persist?.().catch(() => {});
+navigator.serviceWorker?.addEventListener('controllerchange', () => { try { if (!window.HEARTH?.sim && !sessionStorage.again) { sessionStorage.again = 1; location.reload(); } } catch {} });   // stuck on an older version: go straight to the new one
 if (location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).then(r => { const look = () => { if (!document.hidden) r.update().catch(() => {}); }; look(); document.addEventListener('visibilitychange', look); }).catch(() => {});
 </script>
 </body>
