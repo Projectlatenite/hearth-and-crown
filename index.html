@@ -274,11 +274,12 @@ const DATA = (() => {
   // land = level at which scouts can reach it, from = where to look, for the guidebook.
   // Things found in the world. sec = seconds per unit with bare hands, regrow = seconds until it bears again.
   // load: seconds to gather as much as someone can carry, whoever does it.
+  // steady: a full load takes the same time at every stage (LOAD in sim.js), and only tools cut it, by what they promise.
   // endless: gathering never uses it up, only digging it up removes it. Without either it is gone once used up. plant = what sowing a new one costs, grow = seconds until it is ripe.
   const NODES = {
-    tree:  { name: 'Tree', res: 'wood', job: 'chop', lv: 1, amt: 60, endless: true, sec: 45, plant: { food: 5 }, grow: 10800, order: 'Chop wood' },
+    tree:  { name: 'Tree', res: 'wood', job: 'chop', lv: 1, amt: 60, endless: true, steady: true, sec: 45, plant: { food: 5 }, grow: 10800, order: 'Chop wood' },
     oak:   { name: 'Old oak', res: 'hardwood', job: 'chop', lv: 15, amt: 60, endless: true, sec: 75, plant: { food: 15 }, grow: 21600, order: 'Fell oaks', from: 'Old oaks stand among the trees near home and in the forests.' },
-    rock:  { name: 'Boulder', res: 'stone', job: 'mine', lv: 1, amt: 60, endless: true, sec: 50, order: 'Mine stone' },
+    rock:  { name: 'Boulder', res: 'stone', job: 'mine', lv: 1, amt: 60, endless: true, steady: true, sec: 50, order: 'Mine stone' },
     berry: { name: 'Berry bush', res: 'food', job: 'forage', lv: 1, amt: 30, sec: 30, load: 10, regrow: 3600, plant: { food: 15 }, grow: 5400, order: 'Pick berries' },
     flax:  { name: 'Wild flax', res: 'fibre', job: 'forage', lv: 1, amt: 25, sec: 35, load: 10, plant: { food: 5 }, grow: 5400, order: 'Gather flax' },
     fish:  { name: 'Fishing spot', res: 'food', job: 'fish', lv: 1, amt: 80, sec: 28, regrow: 3600, order: 'Catch fish', tool: 'rod' },
@@ -294,22 +295,23 @@ const DATA = (() => {
     crystal:{ name: 'Moon crystal', res: 'crystal', job: 'mine', lv: 33, amt: 60, sec: 110, order: 'Cut crystal', tool: 'pick2', tech: 'alchemy', land: 4, from: 'Scout Greypeak or the Golden Fells in the far lands. A quarry can cut it too.' },
   };
 
+  // eff: how much practice the maker or builder gets from it, whatever it costs.
   // One-off tools and improvements. Everyone in town benefits once made.
   const TOOLS = {
-    hammer: { name: 'Mallet', at: 'bench', lv: 4, cost: { wood: 40, stone: 30, fibre: 10 }, sec: 12, job: 'build', learn: 1.25, text: 'Builders learn 25% more from each building' },
-    basket: { name: 'Woven baskets', at: 'bench', lv: 1, cost: { fibre: 30, wood: 15 }, sec: 12, carry: 3, text: 'Everyone carries 3 more' },
-    hoe:    { name: 'Hoe', at: 'bench', lv: 4, cost: { wood: 25, stone: 15, fibre: 8 }, sec: 12, job: 'farm', mul: 1.1, text: 'Lets you plant farms' },
-    rod:    { name: 'Fishing rods', at: 'bench', lv: 3, cost: { wood: 25, fibre: 20 }, sec: 12, text: 'Lets people catch fish' },
-    net:    { name: 'Fishing nets', at: 'bench', lv: 12, cost: { fibre: 80, wood: 40 }, sec: 14, job: 'fish', use: 10, mul: 1.5, text: 'Fish 50% faster, from Fishing level 10' },
-    sickle: { name: 'Sickle', at: 'bench', lv: 6, cost: { wood: 30, stone: 40, fibre: 10 }, sec: 14, job: 'forage', mul: 1.3, text: 'Gather herbs and honey 30% faster' },
-    barrow: { name: 'Wheelbarrows', at: 'bench', tech: 'carpentry', lv: 12, cost: { planks: 80, wood: 60 }, sec: 22, carry: 5, text: 'Everyone carries 5 more' },
-    axe2:   { name: 'Iron axe', at: 'smithy', lv: 18, cost: { iron: 30, wood: 60 }, sec: 24, job: 'chop', use: 15, mul: 1 / 0.7, text: 'Chopping takes 30% less time, from Woodcutting level 15' },
-    pick2:  { name: 'Iron pick', at: 'smithy', lv: 18, cost: { iron: 40, wood: 60 }, sec: 24, job: 'mine', use: 15, mul: 1 / 0.7, text: 'Mining takes 30% less time, from Mining level 15. Reaches coal and gold' },
-    plough: { name: 'Iron plough', at: 'smithy', lv: 20, cost: { iron: 50, planks: 60 }, sec: 28, job: 'farm', use: 10, mul: 1.6, text: 'Farm 60% faster, from Farming level 10' },
-    saw:    { name: 'Iron tools', at: 'smithy', lv: 20, cost: { iron: 50, planks: 50 }, sec: 28, job: 'craft', use: 15, mul: 1.4, text: 'Craft 40% faster, from Crafting level 15' },
-    axe3:   { name: 'Steel axe', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 40, wood: 120 }, sec: 36, job: 'chop', use: 28, mul: 2, text: 'Chopping takes 50% less time, from Woodcutting level 28' },
-    pick3:  { name: 'Steel pick', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 50, wood: 120 }, sec: 36, job: 'mine', use: 28, mul: 2, text: 'Mining takes 50% less time, from Mining level 28' },
-    crane:  { name: 'Builder\'s crane', at: 'bench', tech: 'machines', lv: 28, cost: { steel: 40, planks: 200, fibre: 120 }, sec: 40, job: 'build', learn: 1.6, text: 'Builders learn 60% more from each building' },
+    hammer: { name: 'Mallet', at: 'bench', lv: 4, cost: { wood: 200, stone: 150, fibre: 15 }, eff: 80, sec: 12, job: 'build', learn: 1.25, text: 'Builders learn 25% more from each building' },
+    basket: { name: 'Woven baskets', at: 'bench', lv: 1, cost: { fibre: 30, wood: 30 }, eff: 45, sec: 12, carry: 3, text: 'Everyone carries 3 more' },
+    hoe:    { name: 'Hoe', at: 'bench', lv: 4, cost: { wood: 125, stone: 75, fibre: 15 }, eff: 48, sec: 12, job: 'farm', mul: 1.1, text: 'Lets you plant farms' },
+    rod:    { name: 'Fishing rods', at: 'bench', lv: 3, cost: { wood: 125, fibre: 30 }, eff: 45, sec: 12, text: 'Lets people catch fish' },
+    net:    { name: 'Fishing nets', at: 'bench', lv: 12, cost: { fibre: 120, wood: 200 }, eff: 120, sec: 14, job: 'fish', use: 10, mul: 1.5, text: 'Fish 50% faster, from Fishing level 10' },
+    sickle: { name: 'Sickle', at: 'bench', lv: 6, cost: { wood: 150, stone: 200, fibre: 15 }, eff: 80, sec: 14, job: 'forage', mul: 1.3, text: 'Gather herbs and honey 30% faster' },
+    barrow: { name: 'Wheelbarrows', at: 'bench', tech: 'carpentry', lv: 12, cost: { planks: 120, wood: 300 }, eff: 140, sec: 22, carry: 5, text: 'Everyone carries 5 more' },
+    axe2:   { name: 'Iron axe', at: 'smithy', lv: 18, cost: { iron: 45, wood: 300 }, eff: 90, sec: 24, job: 'chop', use: 15, mul: 1 / 0.7, text: 'Chopping takes 30% less time, from Woodcutting level 15' },
+    pick2:  { name: 'Iron pick', at: 'smithy', lv: 18, cost: { iron: 60, wood: 300 }, eff: 100, sec: 24, job: 'mine', use: 15, mul: 1 / 0.7, text: 'Mining takes 30% less time, from Mining level 15. Reaches coal and gold' },
+    plough: { name: 'Iron plough', at: 'smithy', lv: 20, cost: { iron: 75, planks: 90 }, eff: 110, sec: 28, job: 'farm', use: 10, mul: 1.6, text: 'Farm 60% faster, from Farming level 10' },
+    saw:    { name: 'Iron tools', at: 'smithy', lv: 20, cost: { iron: 75, planks: 75 }, eff: 100, sec: 28, job: 'craft', use: 15, mul: 1.4, text: 'Craft 40% faster, from Crafting level 15' },
+    axe3:   { name: 'Steel axe', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 60, wood: 600 }, eff: 160, sec: 36, job: 'chop', use: 28, mul: 2, text: 'Chopping takes 50% less time, from Woodcutting level 28' },
+    pick3:  { name: 'Steel pick', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 75, wood: 600 }, eff: 170, sec: 36, job: 'mine', use: 28, mul: 2, text: 'Mining takes 50% less time, from Mining level 28' },
+    crane:  { name: 'Builder\'s crane', at: 'bench', tech: 'machines', lv: 28, cost: { steel: 60, planks: 300, fibre: 180 }, eff: 360, sec: 40, job: 'build', learn: 1.6, text: 'Builders learn 60% more from each building' },
     // spells are written once at the alchemist's tower, then cast from the Magic menu
     growth: { name: 'Verdant Growth', at: 'alchemy', lv: 1, cost: { essence: 20, herbs: 40 }, sec: 24, spell: true, text: 'Every field ripens and every bush fills, even in winter' },
     haste:  { name: 'Quicken', at: 'alchemy', lv: 5, cost: { essence: 25, food: 200 }, sec: 24, spell: true, text: 'Everyone works twice as fast for 20 minutes' },
@@ -363,32 +365,32 @@ const DATA = (() => {
   const BUILDINGS = {
     house:   { name: 'Your house', size: 2, beds: 2, store: 500, fixed: true, roams: true, text: 'Home of the founders. Supplies are kept here.' },
     camp:    { name: 'Campfire', size: 1, fixed: true, text: 'Warmth and light. People without a bed sleep beside it.' },
-    bench:   { name: 'Workstation', size: 2, stage: 1, lv: 1, cost: { wood: 30, stone: 15 }, sec: 24, max: 2, text: 'Every hand tool is made here. You can also saw planks.' },
-    cottage: { name: 'Cottage', size: 2, near: ['water'], stage: 2, lv: 3, cost: { wood: 60, stone: 30, fibre: 10 }, sec: 32, beds: 3, text: 'Beds for three more townsfolk.' },
-    store:   { name: 'Storehouse', size: 2, stage: 2, lv: 2, cost: { wood: 70, stone: 40 }, sec: 30, store: 500, text: 'Holds 500 more of everything. Workers can drop goods here.' },
-    farm:    { name: 'Farm', size: 3, near: ['water'], stage: 2, tool: 'hoe', lv: 2, cost: { wood: 40, fibre: 15 }, sec: 18, text: 'Grows grain for as long as someone tends it. Needs water nearby.' },
-    well:    { name: 'Well', size: 1, stage: 2, lv: 3, cost: { stone: 90, wood: 40 }, sec: 22, joy: 6, text: 'Fresh water for everything within 7 tiles. The first one makes people happier.' },
-    road:    { name: 'Cobbles', size: 1, stage: 2, lv: 1, cost: { stone: 5 }, sec: 0, text: 'Paved streets and squares. People walk 60% faster. Tap tile after tile.' },
-    library: { name: 'Library', size: 3, stage: 2, lv: 6, cost: { planks: 30, stone: 70, fibre: 20 }, sec: 60, unique: true, text: 'Scholars study here to unlock new knowledge.' },
-    sawmill: { name: 'Sawmill', size: 3, near: ['water', 'store'], stage: 3, tech: 'carpentry', lv: 12, cost: { wood: 200, planks: 100, stone: 100 }, sec: 55, machine: true, text: 'A water-powered saw. Twice the planks from the same wood.' },
-    kiln:    { name: 'Kiln', size: 2, near: ['store'], stage: 3, tech: 'masonry', lv: 10, cost: { stone: 200, clay: 80 }, sec: 45, machine: true, text: 'Fires clay into bricks.' },
-    quarry:  { name: 'Quarry', size: 3, near: ['store'], stage: 3, tech: 'masonry', lv: 14, cost: { planks: 120, stone: 150 }, sec: 55, machine: true, text: 'Endless stone, clay and ore, so you never run dry.' },
-    smithy:  { name: 'Smithy', size: 2, near: ['water', 'store'], stage: 3, tech: 'metal', lv: 16, cost: { bricks: 120, planks: 100, stone: 120 }, sec: 70, machine: true, text: 'Smelt iron and forge metal tools.' },
-    windmill:{ name: 'Windmill', size: 2, near: ['farm'], stage: 4, tech: 'milling', lv: 20, cost: { planks: 280, bricks: 200, fibre: 100 }, sec: 80, machine: true, text: 'Mills grain and bakes it: 4 grain become 10 food.' },
-    manor:   { name: 'Townhouse', size: 2, near: ['water'], stage: 4, tech: 'masonry', lv: 20, cost: { bricks: 200, planks: 150, hardwood: 80 }, sec: 60, beds: 6, joy: 2, text: 'A fine brick house with six beds.' },
-    market:  { name: 'Market', size: 3, near: ['road'], stage: 4, tech: 'trade', lv: 18, cost: { planks: 280, bricks: 120, fibre: 120 }, sec: 60, unique: true, joy: 5, text: 'Sell what you have spare and buy what you lack.' },
-    tavern:  { name: 'Tavern', size: 3, near: ['water'], stage: 4, tech: 'brewing', lv: 22, cost: { planks: 220, bricks: 160, grain: 120, hardwood: 80 }, sec: 75, unique: true, joy: 14, text: 'Raises spirits. Newcomers cost a third less food.' },
-    chapel:  { name: 'Chapel', size: 3, near: ['road'], stage: 5, tech: 'faith', lv: 26, cost: { stone: 500, bricks: 250, planks: 150, hardwood: 120, gold: 40 }, sec: 110, unique: true, joy: 14, text: 'A quiet place that lifts the whole town.' },
-    fountain:{ name: 'Fountain', size: 2, stage: 3, lv: 10, cost: { stone: 250, clay: 50 }, sec: 45, unique: true, joy: 8, text: 'A place to meet. The heart of a town square.' },
-    barn:    { name: 'Dairy barn', size: 3, near: ['water', 'farm'], stage: 3, lv: 12, cost: { planks: 100, wood: 120, fibre: 60 }, sec: 55, text: 'Two cows. Turns a little grain into plenty of food.' },
-    garden:  { name: 'Garden', size: 1, stage: 3, lv: 4, cost: { wood: 20, fibre: 20 }, sec: 10, joy: 1.5, text: 'Flowers. Each one makes people a little happier.' },
-    barracks:{ name: 'Barracks', size: 3, near: ['store'], stage: 3, lv: 12, cost: { wood: 200, stone: 180, planks: 60 }, sec: 45, unique: true, text: 'One of your five can train here to become a soldier. Townsfolk drill here by themselves.' },
-    tower:   { name: 'Watchtower', size: 1, stage: 3, lv: 8, cost: { wood: 120, stone: 120 }, sec: 30, guard: { dmg: 7, every: 1.5, far: 7 }, text: 'Archers here shoot at raiders by themselves.' },
-    cannon:  { name: 'Cannon', size: 1, stage: 5, tech: 'powder', lv: 28, cost: { bricks: 140, iron: 90, powder: 40 }, sec: 40, guard: { dmg: 26, every: 3.5, far: 9, blast: 1.8, powder: 1 }, text: 'Blasts groups of raiders. Uses 1 gunpowder a shot.' },
-    greenhouse:{ name: 'Greenhouse', size: 2, near: ['water'], stage: 3, tech: 'glass', lv: 18, cost: { planks: 120, bricks: 80, fibre: 60 }, sec: 45, text: 'Grows food all year, even under snow.' },
-    powdermill:{ name: 'Powder mill', size: 2, near: ['water'], stage: 4, tech: 'powder', lv: 24, cost: { bricks: 160, planks: 140, iron: 40 }, sec: 45, machine: true, text: 'Mixes gunpowder and packs bombs. Build it away from the fire.' },
-    alchemy: { name: 'Alchemist\'s tower', size: 2, near: ['garden'], stage: 4, tech: 'alchemy', lv: 24, cost: { stone: 350, bricks: 120, planks: 120, herbs: 80 }, sec: 45, unique: true, text: 'Distil essence from herbs and crystal, and write spells.' },
-    castle:  { name: 'Castle', size: 4, near: ['road'], stage: 5, tech: 'engineering', lv: 30, cost: { stone: 2000, bricks: 1500, planks: 1300, hardwood: 800, steel: 400, gold: 250 }, sec: 320, unique: true, joy: 20, store: 3000, text: 'The seat of a kingdom. Everything has led to this.' },
+    bench:   { name: 'Workstation', size: 2, stage: 1, lv: 1, cost: { wood: 60, stone: 30 }, eff: 45, sec: 24, max: 2, text: 'Every hand tool is made here. You can also saw planks.' },
+    cottage: { name: 'Cottage', size: 2, near: ['water'], stage: 2, lv: 3, cost: { wood: 300, stone: 150, fibre: 15 }, eff: 100, sec: 32, beds: 3, text: 'Beds for three more townsfolk.' },
+    store:   { name: 'Storehouse', size: 2, stage: 2, lv: 2, cost: { wood: 350, stone: 200 }, eff: 110, sec: 30, store: 1000, text: 'Holds 1000 more of everything. Workers can drop goods here.' },
+    farm:    { name: 'Farm', size: 3, near: ['water'], stage: 2, tool: 'hoe', lv: 2, cost: { wood: 200, fibre: 25 }, eff: 55, sec: 18, text: 'Grows grain for as long as someone tends it. Needs water nearby.' },
+    well:    { name: 'Well', size: 1, stage: 2, lv: 3, cost: { stone: 450, wood: 200 }, eff: 130, sec: 22, joy: 6, text: 'Fresh water for everything within 7 tiles. The first one makes people happier.' },
+    road:    { name: 'Cobbles', size: 1, stage: 2, lv: 1, cost: { stone: 10 }, eff: 5, sec: 0, text: 'Paved streets and squares. People walk 60% faster. Tap tile after tile.' },
+    library: { name: 'Library', size: 3, stage: 2, lv: 6, cost: { planks: 45, stone: 350, fibre: 30 }, eff: 120, sec: 60, unique: true, text: 'Scholars study here to unlock new knowledge.' },
+    sawmill: { name: 'Sawmill', size: 3, near: ['water', 'store'], stage: 3, tech: 'carpentry', lv: 12, cost: { wood: 1000, planks: 150, stone: 500 }, eff: 400, sec: 55, machine: true, text: 'A water-powered saw. Twice the planks from the same wood.' },
+    kiln:    { name: 'Kiln', size: 2, near: ['store'], stage: 3, tech: 'masonry', lv: 10, cost: { stone: 1000, clay: 120 }, eff: 280, sec: 45, machine: true, text: 'Fires clay into bricks.' },
+    quarry:  { name: 'Quarry', size: 3, near: ['store'], stage: 3, tech: 'masonry', lv: 14, cost: { planks: 180, stone: 750 }, eff: 270, sec: 55, machine: true, text: 'Endless stone, clay and ore, so you never run dry.' },
+    smithy:  { name: 'Smithy', size: 2, near: ['water', 'store'], stage: 3, tech: 'metal', lv: 16, cost: { bricks: 180, planks: 150, stone: 600 }, eff: 340, sec: 70, machine: true, text: 'Smelt iron and forge metal tools.' },
+    windmill:{ name: 'Windmill', size: 2, near: ['farm'], stage: 4, tech: 'milling', lv: 20, cost: { stone: 1000, planks: 420, bricks: 300, fibre: 150 }, eff: 580, sec: 80, machine: true, text: 'Mills grain and bakes it: 4 grain become 10 food.' },
+    manor:   { name: 'Townhouse', size: 2, near: ['water'], stage: 4, tech: 'masonry', lv: 20, cost: { stone: 800, bricks: 300, planks: 225, hardwood: 120 }, eff: 430, sec: 60, beds: 6, joy: 2, text: 'A fine brick house with six beds.' },
+    market:  { name: 'Market', size: 3, near: ['road'], stage: 4, tech: 'trade', lv: 18, cost: { wood: 1000, planks: 420, bricks: 180, fibre: 180 }, eff: 520, sec: 60, unique: true, joy: 5, text: 'Sell what you have spare and buy what you lack.' },
+    tavern:  { name: 'Tavern', size: 3, near: ['water'], stage: 4, tech: 'brewing', lv: 22, cost: { wood: 1000, planks: 330, bricks: 240, grain: 180, hardwood: 120 }, eff: 580, sec: 75, unique: true, joy: 14, text: 'Raises spirits. Newcomers cost a third less food.' },
+    chapel:  { name: 'Chapel', size: 3, near: ['road'], stage: 5, tech: 'faith', lv: 26, cost: { stone: 2500, bricks: 375, planks: 225, hardwood: 180, gold: 60 }, eff: 1060, sec: 110, unique: true, joy: 14, text: 'A quiet place that lifts the whole town.' },
+    fountain:{ name: 'Fountain', size: 2, stage: 3, lv: 10, cost: { stone: 1250, clay: 75 }, eff: 300, sec: 45, unique: true, joy: 8, text: 'A place to meet. The heart of a town square.' },
+    barn:    { name: 'Dairy barn', size: 3, near: ['water', 'farm'], stage: 3, lv: 12, cost: { planks: 150, wood: 600, fibre: 90 }, eff: 280, sec: 55, text: 'Two cows. Turns a little grain into plenty of food.' },
+    garden:  { name: 'Garden', size: 1, stage: 3, lv: 4, cost: { wood: 100, fibre: 30 }, eff: 40, sec: 10, joy: 1.5, text: 'Flowers. Each one makes people a little happier.' },
+    barracks:{ name: 'Barracks', size: 3, near: ['store'], stage: 3, lv: 12, cost: { wood: 1000, stone: 900, planks: 90 }, eff: 440, sec: 45, unique: true, text: 'One of your five can train here to become a soldier. Townsfolk drill here by themselves.' },
+    tower:   { name: 'Watchtower', size: 1, stage: 3, lv: 8, cost: { wood: 600, stone: 600 }, eff: 240, sec: 30, guard: { dmg: 7, every: 1.5, far: 7 }, text: 'Archers here shoot at raiders by themselves.' },
+    cannon:  { name: 'Cannon', size: 1, stage: 5, tech: 'powder', lv: 28, cost: { stone: 500, bricks: 210, iron: 135, powder: 60 }, eff: 270, sec: 40, guard: { dmg: 26, every: 3.5, far: 9, blast: 1.8, powder: 1 }, text: 'Blasts groups of raiders. Uses 1 gunpowder a shot.' },
+    greenhouse:{ name: 'Greenhouse', size: 2, near: ['water'], stage: 3, tech: 'glass', lv: 18, cost: { wood: 500, planks: 180, bricks: 120, fibre: 90 }, eff: 260, sec: 45, text: 'Grows food all year, even under snow.' },
+    powdermill:{ name: 'Powder mill', size: 2, near: ['water'], stage: 4, tech: 'powder', lv: 24, cost: { stone: 800, bricks: 240, planks: 210, iron: 60 }, eff: 340, sec: 45, machine: true, text: 'Mixes gunpowder and packs bombs. Build it away from the fire.' },
+    alchemy: { name: 'Alchemist\'s tower', size: 2, near: ['garden'], stage: 4, tech: 'alchemy', lv: 24, cost: { stone: 1750, bricks: 180, planks: 180, herbs: 120 }, eff: 670, sec: 45, unique: true, text: 'Distil essence from herbs and crystal, and write spells.' },
+    castle:  { name: 'Castle', size: 4, near: ['road'], stage: 5, tech: 'engineering', lv: 30, cost: { stone: 4000, wood: 4000, bricks: 1800, planks: 1600, hardwood: 1000, steel: 500, gold: 300 }, eff: 6250, sec: 320, unique: true, joy: 20, store: 3000, text: 'The seat of a kingdom. Everything has led to this.' },
   };
 
   // What a building must stand near (its `near` list) to work at full pace. far = tiles between them,
@@ -536,7 +538,7 @@ const DAY = 900, NIGHT = 0.82;            // seconds per day, when night starts
 const PACE = 0.77, WALK = 1.75;           // how fast people work and walk. Lower is calmer
 const GONE = { wood: 10, stone: 10, fibre: 5 };   // handed back if an old save was halfway through a stone axe or pick
 const GIFT = { wood: 10, stone: 10 };   // for every goal met
-const GATHER = 1.25, LOAD = 50;           // gathering from the land goes this much faster than other work. At the Camp stage any full load takes LOAD seconds, a minute with the walk
+const GATHER = 1.25, LOAD = 50;           // gathering from the land goes this much faster than other work. A full load takes LOAD seconds, a minute with the walk: of anything at the Camp stage, of wood and stone at every stage
 const RAISE = 1.35;                       // so do buildings and tools
 const EAT = 480;                          // seconds for one of the five to eat one food. Townsfolk eat half as much
 const CREW = 5;                           // people who take orders. Everyone else lives in the town
@@ -583,6 +585,7 @@ class Sim {
     for (const k in RES) { this.res[k] = 0; this.got[k] = 0; }
     this.res.food = 60;
     this.tools = {}; this.techs = {}; this.know = 0;
+    this.dear = true;                     // everything here was built at today's prices
     this.orders = {};                     // tool id -> progress of a paid craft
     this.scouting = {};                   // region -> progress of a paid scouting trip
     this.seen = Array(N * N).fill(false);
@@ -805,7 +808,12 @@ class Sim {
     return PACE * this.toolMul(p, job) * (1 + 0.015 * (this.level(p, job) - 1)) * (p.trait === job || (job === 'brew' && p.trait === 'craft') ? 1.2 : 1) * (1 + this.helping() / 100)
       * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.hungry > 0 ? 0.5 : 1);
   }
-  pick(p, N0) { if (N0.load) return this.carryMax(p) * N0.sec / N0.load; return this.stage === 1 ? Math.max(GATHER * this.rate(p, N0.job), this.carryMax(p) * N0.sec / LOAD) : GATHER * this.rate(p, N0.job); }   // how fast p gathers
+  pick(p, N0) {                           // how fast p gathers
+    const full = this.carryMax(p) * N0.sec;
+    if (N0.load) return full / N0.load;
+    if (N0.steady) return full / LOAD * this.toolMul(p, N0.job) * (this.on('haste') ? 2 : 1) * (this.hungry > 0 && this.stage > 1 ? 0.5 : 1);
+    const v = GATHER * this.rate(p, N0.job); return this.stage === 1 ? Math.max(v, full / LOAD) : v;
+  }
   carryMax(p) { let c = 5; for (const k in this.tools) c += TOOLS[k].carry || 0; return c + (p.trait === 'strong' ? 5 : 0); }
 
   walkable(x, z) {
@@ -1106,7 +1114,8 @@ class Sim {
   demolish(id) {
     const b = this.building(id);
     if (!b || BUILDINGS[b.t].fixed) return false;
-    for (const k in BUILDINGS[b.t].cost) this.gain0(k, Math.floor(BUILDINGS[b.t].cost[k] * (b.done && b.t !== 'road' ? 0.5 : b.moved && !b.done ? 0.5 : 1)));
+    const C = BUILDINGS[b.t].cost, cheap = b.cheap ? BUILDINGS[b.t].eff / Object.values(C).reduce((a, n) => a + n, 0) : 1;   // cheap: built before prices went up, so it gives back about what it cost
+    for (const k in C) this.gain0(k, Math.floor(C[k] * cheap * (b.done && b.t !== 'road' ? 0.5 : b.moved && !b.done ? 0.5 : 1)));
     this.buildings = this.buildings.filter(o => o !== b); this.known = null;
     for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === id) this.occ[i] = 0;
     for (const p of this.people) {
@@ -1611,7 +1620,7 @@ class Sim {
       b.prog += dt * this.hurry(p, 'build', t, BUILDINGS[b.t].sec, 1 - b.prog) / BUILDINGS[b.t].sec;
       if (b.prog < 1) return;
       b.prog = 1; b.done = true; this.known = null; delete b.dig;
-      if (!b.mended) { b.mended = true; let n = 0; for (const k in BUILDINGS[b.t].cost) n += BUILDINGS[b.t].cost[k]; this.train(p, 'build', n * MAKING); }   // not again for repairs
+      if (!b.mended) { b.mended = true; this.train(p, 'build', BUILDINGS[b.t].eff * MAKING); }   // not again for repairs
       this.emit('built', { b: b.id });
       if (BUILDINGS[b.t].machine) b.r = Object.keys(RECIPES).find(k => RECIPES[k].at === b.t) || null;
     }
@@ -1628,7 +1637,7 @@ class Sim {
     this.orders[t.tool] += dt * this.hurry(p, job, t, TOOLS[t.tool].sec, 1 - this.orders[t.tool] / TOOLS[t.tool].sec);
     if (this.orders[t.tool] >= TOOLS[t.tool].sec) {
       delete this.orders[t.tool]; this.tools[t.tool] = 1;
-      let n = 0; for (const k in TOOLS[t.tool].cost) n += TOOLS[t.tool].cost[k]; this.train(p, job, n * MAKING);
+      const T = TOOLS[t.tool]; let n = T.eff || 0; if (!n) for (const k in T.cost) n += T.cost[k]; this.train(p, job, n * MAKING);
       this.emit('tool', { k: t.tool });
       this.finish(p);
     }
@@ -1695,7 +1704,7 @@ class Sim {
   decreeGoals() {
     const n = this.decree, base = this.decreeBase, amt = 800 + 300 * n;
     const list = ['planks', 'food', 'bricks', 'stone', 'iron', 'wood', 'steel', 'grain'];
-    const a = list[n % 8], b = list[(n + 3) % 8], size = k => k === 'steel' ? Math.round(amt / 4) : k === 'iron' ? Math.round(amt / 2) : amt;
+    const a = list[n % 8], b = list[(n + 3) % 8], size = k => k === 'steel' ? Math.round(amt / 4) : k === 'iron' ? Math.round(amt / 2) : k === 'wood' || k === 'stone' ? amt * 4 : amt;
     const g = [a, b].map(k => [`Bring in ${size(k)} ${RES[k].name.toLowerCase()}`, s => [s.got[k] - (base[k] || 0), size(k)], 'Counts from when the decree was read. If your stores are full, spend or sell some.']);
     if (n % 2 === 0 || this.explored() === N * N) g.push([`Reach ${22 + 2 * n} people`, s => [s.people.length, 22 + 2 * n], 'More beds, more food, more hands.']);
     else g.push([`Scout ${Math.min(N * N, this.decreeLands)} lands`, s => [s.explored(), Math.min(N * N, s.decreeLands)], 'There is still mist on the map.']);
@@ -1727,7 +1736,7 @@ class Sim {
   save() {
     const nodes = [];
     for (const n of this.nodes.values()) if (this.seen[regionOf(n.i % W, Math.floor(n.i / W))]) nodes.push(n.amt > 0 ? [n.i, n.t, n.amt, 0, n.cut ? 'cut' : 0] : [n.i, n.t, 0, Math.round(n.back || 0), n.plan ? 'plan' : n.young ? (n.cut ? 'youngcut' : 'young') : n.cut ? 'cut' : 0]);
-    const keep = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts'];
+    const keep = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear'];
     const o = { v: SAVE_VERSION, savedAt: Date.now(), nodes };
     for (const k of keep) o[k] = this[k];
     o.people = this.people.map(p => ({ ...p, path: null, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }));
@@ -1742,6 +1751,8 @@ class Sim {
     const older = !o.finds; if (older) o.springAt = undefined;
     Object.assign(this, o); this.newer();
     for (const k in RES) { this.res[k] = this.res[k] || 0; this.got[k] = this.got[k] || 0; }
+    if (!o.dear) for (const b of this.buildings) b.cheap = true;
+    this.dear = true;
     for (const k in this.tools) if (!TOOLS[k]) delete this.tools[k];   // the stone axe and pick are no longer in the game
     for (const k in this.orders) if (!TOOLS[k]) { delete this.orders[k]; for (const r in GONE) this.res[r] += GONE[r]; }
     for (const p of this.people) for (const q of ['task', 'prev']) if (p[q]?.tool && !TOOLS[p[q].tool]) p[q] = null;
