@@ -536,7 +536,7 @@ const R = 16, N = 5, W = R * N;          // region size, regions per side, world
 const HOME = 12;                          // index of the middle region
 const DAY = 900, NIGHT = 0.82;            // seconds per day, when night starts
 const PACE = 0.77, WALK = 1.75;           // how fast people work and walk. Lower is calmer
-const GATHER = 1.25, EARLY = 1.3;         // gathering from the land goes this much faster than other work, and at the Camp stage faster still
+const GATHER = 1.25, LOAD = 50;           // gathering from the land goes this much faster than other work. At the Camp stage any full load takes LOAD seconds, a minute with the walk
 const RAISE = 1.35;                       // so do buildings and tools
 const EAT = 480;                          // seconds for one of the five to eat one food. Townsfolk eat half as much
 const CREW = 5;                           // people who take orders. Everyone else lives in the town
@@ -805,7 +805,7 @@ class Sim {
     return PACE * this.toolMul(p, job) * (1 + 0.015 * (this.level(p, job) - 1)) * (p.trait === job || (job === 'brew' && p.trait === 'craft') ? 1.2 : 1) * (1 + this.helping() / 100)
       * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.hungry > 0 ? 0.5 : 1);
   }
-  pick(p, job) { return GATHER * (this.stage === 1 ? EARLY : 1) * this.rate(p, job); }   // how fast p gathers
+  pick(p, N0) { return this.stage === 1 ? Math.max(GATHER * this.rate(p, N0.job), this.carryMax(p) * N0.sec / LOAD) : GATHER * this.rate(p, N0.job); }   // how fast p gathers
   carryMax(p) { let c = 5; for (const k in this.tools) c += TOOLS[k].carry || 0; return c + (p.trait === 'strong' ? 5 : 0); }
 
   walkable(x, z) {
@@ -1493,7 +1493,7 @@ class Sim {
     t.miss = 0; p.act = N0.job; p.note = '';
     this.train(p, N0.job, dt);
     if (!p.carry && this.res[N0.res] >= this.cap()) { this.full(p, N0.res); return this.beat(p, n, N0, dt); }   // nowhere to put it: they practise, and nothing is used up
-    p.prog += dt * this.pick(p, N0.job);
+    p.prog += dt * this.pick(p, N0);
     this.beat(p, n, N0, dt);
     while (p.prog >= N0.sec && n.amt > 0 && (!p.carry || p.carry.n < full)) {
       p.prog -= N0.sec; n.amt--;
@@ -1547,7 +1547,7 @@ class Sim {
     if (t.k === 'gather') {
       const N0 = NODES[t.t], n = p.carry?.res === N0.res ? p.carry.n : 0, full = this.carryMax(p), home = !!(p.carry && t.drop);
       if (!home && p.note) return null;
-      return make(home ? 1 : (n + Math.min(1, p.prog / N0.sec)) / full, home ? null : ((full - n) * N0.sec - p.prog) / this.pick(p, N0.job), { kind: 'load', res: N0.res, n, full, home });
+      return make(home ? 1 : (n + Math.min(1, p.prog / N0.sec)) / full, home ? null : ((full - n) * N0.sec - p.prog) / this.pick(p, N0), { kind: 'load', res: N0.res, n, full, home });
     }
     if (t.k === 'build') { const b = this.building(t.b); if (!b || b.done) return null; const dig = b.dig?.length || 0; return make(b.prog, dig ? null : quick('build', BUILDINGS[b.t].sec, b.prog), { kind: 'build', b: b.id, dig }); }
     if (t.k === 'craft') { const T = TOOLS[t.tool]; if (!(t.tool in this.orders)) return null; const f = this.orders[t.tool] / T.sec; return make(f, quick(T.spell ? 'brew' : 'craft', T.sec, f), { kind: 'craft' }); }
