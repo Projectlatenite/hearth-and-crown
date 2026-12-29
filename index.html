@@ -253,6 +253,7 @@ const DATA = (() => {
     crystal:{ name: 'Moon crystal' },
     essence:{ name: 'Essence' },
     powder: { name: 'Gunpowder' },
+    carp:   { name: 'Golden carp' },
     beans:  { name: 'Coffee beans' },
     coffee: { name: 'Coffee' },
     // arms are kept in the armoury, not in the row of goods
@@ -466,6 +467,24 @@ const DATA = (() => {
     strong:{ name: 'Strong back', text: 'Carries 5 more' },
   };
 
+  // One special skill for each newcomer. No two people who work for you have the same. Those with study come from
+  // a foreign land: the library knows nothing of them, and their owner has to work them out there first.
+  const GIFTS = {
+    eye:    { name: 'Eye for rare fish', job: 'fish', text: 'Finds a golden carp in one of 5 fishing trips. Others: one in 25. Merchants pay well for them' },
+    nugget: { name: 'Nose for gold', job: 'mine', text: 'One of 10 loads they mine has a gold nugget in it' },
+    timber: { name: 'Wastes no wood', job: 'chop', text: 'Brings home 25% more wood from every load' },
+    healer: { name: 'Healer', job: 'forage', text: 'The wounded are back on their feet in half the time' },
+    tongue: { name: 'Silver tongue', text: 'Merchants pay you 20% more' },
+    tales:  { name: 'Storyteller', text: 'Evenings by the fire. Happiness is 8 higher' },
+    cook:   { name: 'Thrifty cook', job: 'farm', text: 'The whole town eats 25% less' },
+    terrace:{ name: 'Terraced fields', land: 'the eastern hills', study: true, text: 'Farms bring in 40% more grain' },
+    clock:  { name: 'Water clocks', land: 'the southern cities', study: true, text: 'Everyone works 8% faster' },
+    frames: { name: 'Cold frames', land: 'the northern snows', study: true, text: 'Berries, coffee and herbs grow back in winter too' },
+    smoke:  { name: 'Smokehouse', land: 'the western isles', study: true, text: 'Every catch of fish feeds you 25% more' },
+    blades: { name: 'Folded blades', land: 'the far desert', study: true, text: 'Everyone hits 25% harder in a raid' },
+    stride: { name: 'Post roads', land: 'the old empire', study: true, text: 'Everyone walks 15% faster' },
+  };
+
   // goal: [text, function(sim) -> [have, want], tip, guide]. guide is the guidebook id the goal amounts to,
   // or a list of what must come first (see guide.js).
   const skill = (job, lv, tip) => [`Reach ${JOBS[job].name} level ${lv}`, s => [s.best(job), lv], tip || `Any one of your five will do. Keep them at it and the level rises.`, `l:${job}:${lv}`];
@@ -532,7 +551,7 @@ const DATA = (() => {
     { name: 'Royal merchant', icon: 'gold', purse: 160, rate: 1.5, text: 'Buys for the crown and pays like it' },
   ];
   // What they take: the stage they start to and gold for ten. Kinds of fresh food are kept count of apart, though all are eaten as food.
-  const GOODS = { berry: { name: 'Berries', icon: 'food', stage: 2, price: 2 }, perch: { stage: 2, price: 2 }, trout: { stage: 2, price: 4 }, salmon: { stage: 3, price: 7 }, honey: { name: 'Honey', icon: 'food', stage: 4, price: 4 }, bigpike: { stage: 4, price: 10 }, sturgeon: { stage: 5, price: 14 }, catfish: { stage: 6, price: 18 }, food: { name: 'Other food', stage: 2 },
+  const GOODS = { berry: { name: 'Berries', icon: 'food', stage: 2, price: 2 }, perch: { stage: 2, price: 2 }, trout: { stage: 2, price: 4 }, salmon: { stage: 3, price: 7 }, carp: { stage: 2, price: 30 }, honey: { name: 'Honey', icon: 'food', stage: 4, price: 4 }, bigpike: { stage: 4, price: 10 }, sturgeon: { stage: 5, price: 14 }, catfish: { stage: 6, price: 18 }, food: { name: 'Other food', stage: 2 },
     coffee: { stage: 2 }, beans: { stage: 2 }, wood: { stage: 2 }, stone: { stage: 2 }, fibre: { stage: 2 }, grain: { stage: 3 }, herbs: { stage: 3 }, clay: { stage: 3 }, planks: { stage: 3 }, bricks: { stage: 4 }, hardwood: { stage: 4 }, ore: { stage: 4 }, coal: { stage: 5 }, iron: { stage: 5 }, steel: { stage: 6 }, crystal: { stage: 6 } };
   for (const k in GOODS) { const g = GOODS[k]; g.name = g.name || (FISH[k] || RES[k]).name; g.icon = g.icon || k; g.price = g.price || PRICES[k][0]; }
   // What they pay in instead of gold: equal worth of each thing in it.
@@ -561,7 +580,7 @@ const DATA = (() => {
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, LINKS, SPELLS, WEAPONS, TITLES, FOES, SEASONS, TECHS, TRAITS, STAGES, PRICES, NAMES, BIOMES };
+  return { VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, LINKS, SPELLS, WEAPONS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -572,7 +591,7 @@ if (typeof module !== 'undefined') module.exports = DATA;
 // so tests can run it in Node at any speed.
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
-const { VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, FOES, SEASONS, BIOMES } = D;
+const { VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, FOES, SEASONS, BIOMES } = D;
 
 const R = 16, N = 5, W = R * N;          // region size, regions per side, world size
 const HOME = 12;                          // index of the middle region
@@ -585,6 +604,7 @@ const RAISE = 1.35;                       // so do buildings and tools
 const HELPERS = 5, KEEN = 2;              // five helpers on top of the five you direct. The last two cost far more
 const INVITE = 25;                       // food to invite someone who only lives here
 const STEEP = [{ food: 600, wood: 800, stone: 800, gold: 30 }, { food: 1000, wood: 1500, stone: 1500, gold: 60 }];
+const LORE = 1000;                       // seconds of study to work out a foreign skill
 const HAND = 1 / 3;                       // how fast townsfolk gather and learn by it, next to one of the five
 const TIRED = 120;                        // seconds someone is slow for in the morning after coffee, at half speed
 const EAT = 480;                          // seconds for one of the five to eat one food. Townsfolk eat half as much
@@ -661,6 +681,8 @@ class Sim {
     this.people.forEach((p, i) => { p.owl = p.owl ?? i % OWLS === 1; }); this.recruits.forEach((r, i) => { r.owl = r.owl ?? i === 1; });
     const sum = p => Object.values(p.xp).reduce((a, b) => a + b, 0);                  // older towns had no limit on helpers: the most practised keep the job
     for (const p of this.folk().sort((a, b) => sum(b) - sum(a)).slice(HELPERS)) this.settle(p);
+    for (const p of this.hands()) if (!p.founder && p.gift === undefined) p.gift = this.freeGifts().find((k, i, a) => GIFTS[k].job === TRAITS[p.trait]?.job && GIFTS[k].job) || pick(this.freeGifts(), Math.random);   // those who came before there were such skills
+    if (this.recruits.some(r => !r.also || r.gift === undefined || (r.gift && !this.freeGifts().includes(r.gift)))) this.rollRecruits();
     this.raid = this.raid || null; this.raidN = this.raidN || 0; this.raidAt = this.raidAt ?? null; this.peace = !!this.peace; this.replant = !!this.replant;
     this.gone = this.gone || 0; this.magic = this.magic || {}; this.rest = this.rest || {};   // running spells, and when each can be cast again
     this.lastSeason = this.lastSeason || this.season; this.finds = 1;
@@ -813,6 +835,7 @@ class Sim {
     if (this.count('well')) j += BUILDINGS.well.joy;
     j -= Math.min(10, this.buildings.filter(b => b.done && BUILDINGS[b.t].beds && this.pace(b) < 1).length);   // homes without water
     j += Math.min(12, this.count('garden') * 1.5);
+    if (this.knows('tales')) j += 8;
     j += this.hungry > 0 ? -25 : this.res.food + this.res.grain > this.hands().length * 20 ? 8 : 0;
     j -= Math.max(0, this.people.length - this.beds()) * 4;
     return Math.max(0, Math.min(100, Math.round(j)));
@@ -827,6 +850,10 @@ class Sim {
   folk() { return this.people.filter(p => !p.crew && !p.guest); }
   guests() { return this.people.filter(p => p.guest); }
   hands() { return this.people.filter(p => !p.guest); }
+  // Special skills. knows: does someone who works here have this one, and worked out if it is foreign?
+  freeGifts() { return Object.keys(GIFTS).filter(k => !this.people.some(p => !p.guest && p.gift === k)); }
+  ready(p) { return !!p.gift && (!GIFTS[p.gift].study || p.lore >= 1); }
+  knows(k) { return this.people.some(p => p.gift === k && !p.guest && this.ready(p)); }
   best(job) { let l = 0; for (const p of this.people) if (p.crew) l = Math.max(l, this.level(p, job)); return l; }
   lvBlock(job, lv) { const l = this.best(job); return l >= (lv || 1) ? '' : `Needs ${JOBS[job].name} level ${lv}. Your best is ${l}`; }
   // The skill an order calls for and the level it takes: [job, level], or null when anyone can.
@@ -881,7 +908,7 @@ class Sim {
   helping() { return 5 * this.folk().length; }   // each helper lends a hand: 5% faster work, so 25% at most
   rate(p, job) {
     return PACE * this.toolMul(p, job) * (1 + 0.015 * (this.level(p, job) - 1)) * (p.trait === job || (job === 'brew' && p.trait === 'craft') ? 1.2 : 1) * (1 + this.helping() / 100)
-      * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.hungry > 0 ? 0.5 : 1) * this.pep(p);
+      * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.knows('clock') ? 1.08 : 1) * (this.hungry > 0 ? 0.5 : 1) * this.pep(p);
   }
   pep(p) { return (p.tired > this.time ? 0.5 : 1) * (p.crew ? 1 : HAND); }
   fishFor(p) { let best = 'perch'; const l = this.level(p, 'fish'); for (const k in FISH) if (this.stage >= FISH[k].stage && l >= FISH[k].lv && FISH[k].gear.some(t => this.tools[t])) best = k; return best; }   // the best fish p can land
@@ -961,6 +988,7 @@ class Sim {
       look: o.look ?? Math.floor(rand() * 1000), xp: {}, task: null, prev: null, path: null,
       carry: null, prog: 0, note: '', hidden: false, awake: false, act: '', face: null,
     };
+    p.gift = o.gift || null;
     p.guest = !p.crew && (!!o.guest || this.folk().length >= HELPERS);
     if (TRAITS[o.trait]?.job) p.xp[TRAITS[o.trait].job] = Sim.need(o.founder ? 3 : 5) + 1;
     this.people.push(p);
@@ -968,16 +996,29 @@ class Sim {
   }
 
   rollRecruits() {
-    const used = new Set(this.people.map(p => p.name));
+    const used = new Set([...this.people, ...this.recruits].map(p => p.name)), have = new Set(this.hands().map(p => p.trait));   // a gift nobody in town has yet
     this.recruits = [];
-    while (this.recruits.length < 3) {
+    const gifts = this.freeGifts(), take = test => { const of = gifts.filter(test), k = of.length ? pick(of, Math.random) : pick(gifts, Math.random); gifts.splice(gifts.indexOf(k), 1); return k; };
+    while (this.recruits.length < 3) {   // always someone with a skill that works at once and someone from a foreign land. The eye for rare fish is on offer by the Village stage at the latest
+      const i = this.recruits.length, gift = !gifts.length ? null : i === 0 ? (this.places() <= KEEN && gifts.includes('eye') ? take(k => k === 'eye') : take(k => !GIFTS[k].study)) : i === 1 ? take(k => GIFTS[k].study) : take(() => true);
+      const options = Object.keys(TRAITS).filter(t => !have.has(t)); if (!options.length) break;
       const sex = Math.random() < 0.5 ? 'm' : 'f';
       let pool = NAMES[sex].filter(n => !used.has(n));
       if (!pool.length) pool = NAMES[sex].map(n => n + ' the Younger');
       const name = pick(pool, Math.random); used.add(name);
-      const options = Object.keys(TRAITS).filter(t => !this.recruits.some(r => r.trait === t));
-      this.recruits.push({ name, sex, trait: pick(options, Math.random), look: Math.floor(Math.random() * 1000), owl: Math.random() < 1 / OWLS });
+      const fits = GIFTS[gift]?.study ? 'study' : GIFTS[gift]?.job, trait = options.includes(fits) ? fits : pick(options, Math.random), also = pick(Object.keys(JOBS).filter(j => j !== TRAITS[trait].job && !this.recruits.some(r => r.also === j)), Math.random); have.add(trait);
+      this.recruits.push({ name, sex, trait, also, gift, look: Math.floor(Math.random() * 1000), owl: Math.random() < 1 / OWLS });
     }
+  }
+  // What a newcomer can do: in every skill the average of those who work here, in their gift as good as your
+  // people are at what they do best, and a second skill halfway between the two.
+  skillsOf(r) {
+    const all = this.hands(), mean = f => Math.round(all.reduce((n, p) => n + f(p), 0) / Math.max(1, all.length)), out = {}, main = TRAITS[r.trait].job;
+    for (const j in JOBS) out[j] = mean(p => this.level(p, j));
+    const top = mean(p => Math.max(...Object.keys(JOBS).map(j => this.level(p, j))));
+    if (r.also) out[r.also] = Math.max(out[r.also], main ? Math.round((out[r.also] + top) / 2) : top);
+    if (main) out[main] = Math.max(5, top, out[main]);
+    return out;
   }
   // Someone who only lives here: no work, no fighting, no food.
   settle(p) { p.guest = true; p.crew = false; p.task = p.prev = p.carry = p.path = null; p.note = ''; if (p.gear in this.res) this.res[p.gear]++; if (p.mail) this.res.mail++; p.gear = null; p.mail = false; }
@@ -990,6 +1031,7 @@ class Sim {
   recruitBlock() {
     if (this.stage < 2) return 'Reach the Hamlet stage first';
     if (this.places() <= 0) return 'All ten places are taken';
+    if (this.places() <= KEEN && this.stage < 3) return `The last two helpers come at the ${STAGES[3].name} stage`;
     if (this.people.length >= this.beds()) return 'No free beds. Build a cottage';
     const c = this.recruitCost(), big = Object.keys(c).find(k => c[k] > this.cap()); if (big) return `Your stores hold only ${this.cap()}. Build a storehouse`;
     const k = Object.keys(c).find(k => this.res[k] < c[k]); if (k) return `Not enough ${RES[k].name.toLowerCase()}`;
@@ -1002,12 +1044,15 @@ class Sim {
   }
   invite() {
     if (this.inviteBlock()) return null;
-    this.pay({ food: INVITE }); const was = this.recruits; this.rollRecruits(); const o = this.recruits.find(r => !was.some(w => w.name === r.name)) || this.recruits[0]; this.recruits = was;
-    return this.arrive({ ...o, owl: false, guest: true });
+    this.pay({ food: INVITE }); const was = this.recruits; this.rollRecruits(); const o = this.recruits[0]; this.recruits = was;
+    return this.arrive({ ...o, owl: false, gift: null, guest: true });
   }
   recruit(i) {
     if (this.recruitBlock() || !this.recruits[i]) return null;
-    this.pay(this.recruitCost()); const p = this.arrive(this.recruits[i]); this.rollRecruits(); return p;
+    this.pay(this.recruitCost()); const r = this.recruits[i], can = this.skillsOf(r), p = this.arrive(r);
+    for (const j in can) if (can[j] > 1) p.xp[j] = Math.max(p.xp[j] || 0, Sim.need(can[j]) + 1);
+    if (can.fight >= SOLDIER) p.soldier = true; p.hp = this.maxHp(p);
+    this.rollRecruits(); return p;
   }
   arrive(o) {
     // Newcomers walk in from the edge of the known world.
@@ -1297,8 +1342,8 @@ class Sim {
     const M = MERCHANTS[this.stage], rate = M.rate * (this.count('market') ? 1.25 : 1); return { ...M, rate, left: Math.max(0, M.purse - this.trader.spent), next: this.trader.at + VISIT - this.time };
   }
   onHand(k) { if (k === 'food') return Math.floor(this.res.food - Object.entries(this.larder()).reduce((n, [q, m]) => n + m * (FISH[q]?.food || 1), 0)); return k in this.res ? Math.floor(this.res[k]) : this.larder()[k] || 0; }
-  worth(k, n) { return Math.floor(GOODS[k].price * n / 10 * this.merchant().rate + 1e-9); }
-  mostOf(k) { const M = this.merchant(); let n = Math.min(this.onHand(k), Math.floor((M.left + 1) * 10 / (GOODS[k].price * M.rate))); while (n > 0 && this.worth(k, n) > M.left) n--; return n; }   // as many as they can still pay for
+  worth(k, n) { return Math.floor(GOODS[k].price * n / 10 * this.merchant().rate * (this.knows('tongue') ? 1.2 : 1) + 1e-9); }
+  mostOf(k) { const M = this.merchant(); let n = Math.min(this.onHand(k), Math.floor((M.left + 1) * 10 / (GOODS[k].price * M.rate * (this.knows('tongue') ? 1.2 : 1)))); while (n > 0 && this.worth(k, n) > M.left) n--; return n; }   // as many as they can still pay for
   payment(gold, by) { if (by === 'gold') return { gold }; const o = {}; for (const k of BUNDLES[by].of) o[k] = Math.floor(gold / 2 * 10 / PRICES[k][1]); return o; }
   dealBlock(k, n, by) {
     const G = GOODS[k], B = BUNDLES[by]; if (this.tradeBlock()) return this.tradeBlock();
@@ -1400,7 +1445,7 @@ class Sim {
   }
   hitSoldier(p, dmg) {
     p.hp = (p.hp ?? this.maxHp(p)) - dmg * (p.mail ? 0.55 : 1) * (this.on('ward') ? 0.33 : 1);
-    if (p.hp <= 0) { p.hp = 0; p.hurt = this.time + (this.techs.medicine ? 90 : 160); p.path = null; this.emit('wounded', { p: p.id }); }
+    if (p.hp <= 0) { p.hp = 0; p.hurt = this.time + (this.techs.medicine ? 90 : 160) * (this.knows('healer') ? 0.5 : 1); p.path = null; this.emit('wounded', { p: p.id }); }
   }
   nearestOf(list, o, far = 99) { let best = null, d0 = far; for (const q of list) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= d0) { d0 = d; best = q; } } return best; }
   runRaid(dt) {
@@ -1463,7 +1508,7 @@ class Sim {
     if (!f) return;
     if (Math.hypot(f.x - p.x, f.z - p.z) <= W0.far) {
       p.path = null; p.act = 'fight'; p.face = [f.x, f.z]; this.train(p, 'fight', dt * 8);
-      if (p.cool <= 0) { p.cool = W0.every; this.emit('blow', { x: p.x, z: p.z, tx: f.x, tz: f.z, far: W0.far > 2, boom: p.gear === 'musket' }); this.hitFoe(f, W0.dmg * (1 + 0.016 * (this.level(p, 'fight') - 1)) * (p.soldier ? 1.25 : 1) * (this.on('haste') ? 1.5 : 1)); }
+      if (p.cool <= 0) { p.cool = W0.every; this.emit('blow', { x: p.x, z: p.z, tx: f.x, tz: f.z, far: W0.far > 2, boom: p.gear === 'musket' }); this.hitFoe(f, W0.dmg * (this.knows('blades') ? 1.25 : 1) * (1 + 0.016 * (this.level(p, 'fight') - 1)) * (p.soldier ? 1.25 : 1) * (this.on('haste') ? 1.5 : 1)); }
       return;
     }
     if (!p.path || p.seek <= 0) { p.seek = Math.hypot(f.x - p.x, f.z - p.z) > 12 ? 4 : 1.2 + (p.id % 5) * 0.12; const fx = Math.round(f.x), fz = Math.round(f.z); p.path = this.route(p.x, p.z, (x, z) => Math.hypot(x - fx, z - fz) <= Math.max(1.5, W0.far - 0.6), [fx, fz, W0.far]); if (!p.path?.length) p.path = null; }
@@ -1536,7 +1581,7 @@ class Sim {
     if (this.count('barracks')) for (const p of this.folk()) if (!p.soldier && !p.hurt) this.train(p, 'fight', dt * 0.4);   // helpers drill in their spare time
     if (this.techs.machines) this.runMachines(dt);
     if (!(this.time - (this.lookedAt || 0) < 2) || this.time < this.lookedAt) { this.lookedAt = this.time; for (const n of this.nodes.values()) {
-      if (n.amt <= 0 && !n.plan && this.time >= n.back && !(COLD[n.t] && this.cold)) { n.amt = NODES[n.t].amt; delete n.young; this.dirty.add(n.i); }
+      if (n.amt <= 0 && !n.plan && this.time >= n.back && !(COLD[n.t] && this.cold && !this.knows('frames'))) { n.amt = NODES[n.t].amt; delete n.young; this.dirty.add(n.i); }
     } }
     if (this.time - (this.grewAt || 0) > 30 || this.time < this.grewAt) { this.grewAt = this.time; this.dirty.add(-1); }   // saplings get taller
     if (!this.away) this.checkGoals();
@@ -1549,7 +1594,7 @@ class Sim {
   }
 
   eat(dt) {
-    this.appetite += dt * this.people.reduce((n, p) => n + (p.crew ? 1 : p.guest ? 0 : 0.5), 0) / EAT;
+    this.appetite += dt * this.people.reduce((n, p) => n + (p.crew ? 1 : p.guest ? 0 : 0.5), 0) / EAT * (this.knows('cook') ? 0.75 : 1);
     while (this.appetite >= 1) {
       this.appetite--;
       if (this.res.food >= 1) this.res.food--;
@@ -1588,7 +1633,7 @@ class Sim {
   }
 
   walk(p, dt) {
-    let left = dt * WALK * (this.on('haste') ? 1.5 : 1) * (p.trait === 'swift' ? 1.35 : 1) * (this.hungry > 0 ? 0.8 : 1) * (p.tired > this.time ? 0.75 : 1);
+    let left = dt * WALK * (this.on('haste') ? 1.5 : 1) * (p.trait === 'swift' ? 1.35 : 1) * (this.hungry > 0 ? 0.8 : 1) * (p.tired > this.time ? 0.75 : 1) * (this.knows('stride') ? 1.15 : 1);
     const o = this.occ[at(Math.round(p.x), Math.round(p.z))];
     if (o && this.building(o)?.t === 'road') left *= 1.6;
     while (p.path && p.path.length && left > 0) {
@@ -1725,8 +1770,11 @@ class Sim {
     if (!p.carry) return true;
     const b = this.buildings.filter(o => o.done && BUILDINGS[o.t].store).sort((m, n) => Math.hypot(m.x - p.x, m.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z))[0];
     if (!this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true)) return false;
-    const kind = p.carry.kind, each = FISH[kind]?.food || 1, a = this.gain(p.carry.res, p.carry.n * each);
-    if (kind) { this.larder(); this.fresh[kind] = (this.fresh[kind] || 0) + Math.floor(a / each); }
+    const kind = p.carry.kind, each = FISH[kind]?.food || 1, fish = p.task?.k === 'gather' && NODES[p.task.t].job === 'fish' || kind in FISH,
+      a = this.gain(p.carry.res, Math.round(p.carry.n * each * (p.carry.res === 'wood' && p.gift === 'timber' ? 1.25 : fish && this.knows('smoke') ? 1.25 : 1)));
+    if (fish && this.stage > 1 && p.carry.n >= this.carryMax(p) && Math.random() < (p.gift === 'eye' ? 0.2 : 0.04) && this.gain('carp', 1)) this.emit('rare', { p: p.id, res: 'carp' });
+    if (p.gift === 'nugget' && ['stone', 'clay', 'ore', 'coal'].includes(p.carry.res) && Math.random() < 0.1 && this.gain('gold', 1)) this.emit('rare', { p: p.id, res: 'gold' });
+    if (kind) { this.larder(); this.fresh[kind] = (this.fresh[kind] || 0) + Math.min(p.carry.n, Math.floor(a / each)); }
     if (a) this.emit('made', { res: p.carry.res, n: a, x: p.x, z: p.z });
     p.carry = null; p.note = ''; p.prog = 0; return true;   // what doesn't fit is left outside
   }
@@ -1758,6 +1806,7 @@ class Sim {
     if (t.k === 'farm') { const b = this.building(t.b); return b && !p.note ? make(b.grow, null, { kind: 'grow' }) : null; }
     if (t.k === 'explore') return t.r in this.scouting ? make(this.scouting[t.r] / SCOUT, (SCOUT - this.scouting[t.r]) / (this.techs.maps ? 2 : 1), { kind: 'scout' }) : null;
     if (t.k === 'tend') { const n = this.nodes.get(t.n); return n ? make((t.w || 0) / (n.plan ? 3 : EFFORT), null, { kind: 'tend' }) : null; }
+    if (t.k === 'study' && p.gift && !this.ready(p)) return make(p.lore || 0, (1 - (p.lore || 0)) * LORE / this.rate(p, 'study'), { kind: 'lore' });
     if (t.k === 'study') return p.note ? null : make(this.know % 1, (1 - this.know % 1) * 130 / this.rate(p, 'study'), { kind: 'know' });
     if (t.k === 'train') return make(this.progress(p, 'fight'), null, { kind: 'level' });
     return null;
@@ -1816,6 +1865,9 @@ class Sim {
     if (!this.emptyHands(p)) return;
     if (!this.site(p, t)) return;
     p.act = 'study'; this.train(p, 'study', dt);
+    if (p.gift && !this.ready(p)) {          // a skill from a foreign land comes first
+      p.note = ''; p.lore = Math.min(1, (p.lore || 0) + dt * this.rate(p, 'study') / LORE); if (p.lore >= 1) this.emit('lore', { p: p.id, k: p.gift }); return;
+    }
     if (this.know >= KNOW) { p.act = ''; p.note = 'The library is full of new ideas. Choose what to learn'; return; }
     p.note = ''; this.know = Math.min(KNOW, this.know + dt * this.rate(p, 'study') / 130);
   }
@@ -1840,7 +1892,7 @@ class Sim {
     b.grow += dt * this.rate(p, 'farm') * 1.25 * this.pace(b) * (this.cold ? 0.5 : 1) / 2400;
     if (b.grow >= 1) {
       b.grow = 0;
-      p.carry = { res: 'grain', n: this.techs.rotation ? 90 : 60 };
+      p.carry = { res: 'grain', n: Math.round((this.techs.rotation ? 90 : 60) * (this.knows('terrace') ? 1.4 : 1)) };
       this.emit('harvest', { b: b.id });
     }
   }
@@ -1929,7 +1981,7 @@ class Sim {
   }
 }
 
-Object.assign(Sim, { HAND, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, DAY, NIGHT, at, inside, regionOf, ringOf, rng });
+Object.assign(Sim, { LORE, HAND, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, DAY, NIGHT, at, inside, regionOf, ringOf, rng });
 if (typeof module !== 'undefined') module.exports = Sim; else globalThis.Sim = Sim;
 })();
 
@@ -2686,7 +2738,7 @@ const Models = (() => {
     sickle: tool((k, c) => k.box(0.08, 0.36, 0.05, c, 0.1, 0.98, 0, 0, 0, -0.7).box(0.08, 0.36, 0.05, c, 0.36, 0.96, 0, 0, 0, -2), C.iron),
     ...Object.fromEntries([['rod', C.plank, C.red], ['rod2', C.wood, C.gold], ['rod3', C.timber, '#8f9bab'], ['rod4', C.timber, '#7fb4e0']].map(([id, reel, float]) => [id, tool(k => { k.box(0.05, 0.5, 0.05, reel, 0, 1, 0).box(0.02, 0.9, 0.02, C.cloth, 0.3, 0.7, 0, 0, 0, 0.5).ball(0.09, float, 0.5, 0.65, 0); if (id !== 'rod') k.box(0.16, 0.16, 0.12, float, 0, 0.35, 0); }, C.wood)])),
     // fish, side on: [length, depth, back, belly, fins]
-    ...Object.fromEntries(Object.entries({ perch: [0.42, 0.2, '#7d8a45', '#d9cf9a', '#d2603a'], trout: [0.48, 0.16, '#8a6f4c', '#e3cda8', '#c97a4a'], salmon: [0.52, 0.18, '#7f93a3', '#e59a83', '#6d7f8d'], bigpike: [0.6, 0.12, '#5c7443', '#cfd2a0', '#a8683a'], sturgeon: [0.62, 0.14, '#5d6470', '#c9c6bb', '#474d57'], catfish: [0.56, 0.21, '#4d4a45', '#b9ab92', '#3a3733'] }).map(([id, [l, d, back, belly, fin]]) => [id, () => {
+    ...Object.fromEntries(Object.entries({ perch: [0.42, 0.2, '#7d8a45', '#d9cf9a', '#d2603a'], trout: [0.48, 0.16, '#8a6f4c', '#e3cda8', '#c97a4a'], salmon: [0.52, 0.18, '#7f93a3', '#e59a83', '#6d7f8d'], bigpike: [0.6, 0.12, '#5c7443', '#cfd2a0', '#a8683a'], sturgeon: [0.62, 0.14, '#5d6470', '#c9c6bb', '#474d57'], catfish: [0.56, 0.21, '#4d4a45', '#b9ab92', '#3a3733'], carp: [0.46, 0.22, '#e0962a', '#f6d683', '#c9541f'] }).map(([id, [l, d, back, belly, fin]]) => [id, () => {
       const k = kit(), blob = (a, b, c, col, x, y) => { const g = new THREE.SphereGeometry(1, 18, 12); g.scale(a, b, c); k.put(g, col, x, y, 0); }, leaf = (w, h, x, y, r) => { const g = new THREE.ConeGeometry(w, h, 4); g.scale(1, 1, 0.25); g.rotateZ(r); k.put(g, fin, x, y, 0); };
       blob(l, d, 0.11, back, 0, 0.5); blob(l * 0.93, d * 0.72, 0.114, belly, 0.01, 0.5 - d * 0.34);
       leaf(d * 0.75, 0.24, -l - 0.05, 0.58, -2.2); leaf(d * 0.75, 0.24, -l - 0.05, 0.42, -0.95); leaf(0.13, 0.18, -0.04, 0.5 + d, 0.3); leaf(0.08, 0.14, 0.08, 0.5 - d, 2.8);
@@ -3575,7 +3627,7 @@ const Sound = {
 'use strict';
 // Ties it together: the interface, touch, saving and the clock.
 {
-const { GOODS, BUNDLES, MERCHANTS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TECHS, TRAITS, STAGES, PRICES, BIOMES, SPELLS, LINKS, UNLOCKS } = DATA;
+const { GOODS, BUNDLES, MERCHANTS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TECHS, TRAITS, GIFTS, STAGES, PRICES, BIOMES, SPELLS, LINKS, UNLOCKS } = DATA;
 const armsOf = p => `${p.gear ? RES[p.gear].name.toLowerCase().replace(/s$/, '') : 'unarmed'}${p.mail ? ', mail' : ''}`, MOON = '<i class="owl" title="Works through the night"></i>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -3601,6 +3653,7 @@ const cost = c => `<div class="cost">${Object.keys(c).map(k => `<span class="${s
 const TECH_ICON = { carpentry: 'planks', rotation: 'grain', masonry: 'bricks', maps: 'know', metal: 'iron', milling: 'windmill', trade: 'market', brewing: 'tavern', medicine: 'joy', steel: 'steel', faith: 'chapel', machines: 'crane', engineering: 'castle', winter: 'farm', glass: 'greenhouse', alchemy: 'essence', powder: 'powder' };
 const an = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s;
 const span = Sim.span, SHOWN = 4;   // SHOWN: up to this many goods stand at the top. With one more, they all go into the inventory
+const strong = r => { const can = sim.skillsOf(r); return [TRAITS[r.trait].job, r.also].filter(Boolean).map(j => `${JOBS[j].name} ${can[j]}`).join(', '); };   // what a traveller is best at
 const item = (icon, name, text, extra, attrs, locked) => `<button class="item ${locked ? 'lock' : ''}" ${attrs}>${icon}<div><h3>${name}</h3><p>${text}</p>${extra}</div></button>`;
 const top = (icon, title, text) => `<div class="top">${icon}<div><h2>${title}</h2><p>${text}</p></div><button class="x" data-do="close" aria-label="Close">×</button></div>`;
 
@@ -3656,6 +3709,9 @@ function busy(p) {
 // Coffee: who is kept up by it, who is paying for it now, and the switch for each of the five.
 const pepOf = p => p.buzz ? 'Kept awake by coffee' : p.tired > sim.time ? `Tired after the coffee, half speed for ${soon(p.tired - sim.time).replace('about ', '')}` : '';
 const cup = p => !p.crew || !(sim.tools.brewer || sim.got.coffee > 0) ? '' : p.owl ? `<p class="lead">${esc(p.name)} works through the night without coffee</p>` : `<button class="item" data-do="cup" aria-pressed="${!!p.cup}" ${p.cup ? 'style="outline:3px solid var(--gold)"' : ''}>${img('coffee')}<div><h3>Coffee at night: ${p.cup ? 'on' : 'off'}</h3><p>${p.cup && sim.res.coffee < 1 ? '<span class="why">No coffee left. Brew some at the workstation.</span>' : `One cup each night to work until morning, then tired and at half speed for ${span(Sim.TIRED)}. ${Math.floor(sim.res.coffee)} left.`}</p></div></button>`;
+// The special skill someone brought along, and how far a foreign one is.
+const giftOf = p => { const G = GIFTS[p.gift]; if (!G) return ''; const on = sim.ready(p), at = Math.floor((p.lore || 0) * 100);
+  return `<p class="lead">Special skill: ${G.name}</p><p>${G.text}.${on ? '' : `<br><span class="why">From ${G.land}, so your library knows nothing of it. ${p.crew ? (sim.count('library') ? `Have ${esc(p.name)} study to work it out` : 'Build a library, then have them study') : `Take ${esc(p.name)} into your five and have them study`}. ${at}% done.</span>`}</p>`; };
 const jobOf = p => { const c = p.task && sim.calls(p.task); return c ? c[0] : sim.mainSkill(p) || 'chop'; };
 const bar = (p, j) => `<i class="lv"><u style="width:${Math.round(sim.progress(p, j) * 100)}%"></u></i>`;
 const soon = s => s < 60 ? 'under 1 min' : `about ${span(Math.ceil(s / 60) * 60)}`;
@@ -3663,7 +3719,7 @@ const soon = s => s < 60 ? 'under 1 min' : `about ${span(Math.ceil(s / 60) * 60)
 function headway(p, named) {
   const h = sim.headway(p); if (!h) return '';
   const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && (h.kind === 'load' && NODES[p.task?.t]?.job === 'fish' ? FISH[p.carry?.kind || sim.fishFor(p)] : RES[h.res]).name.toLowerCase();
-  const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', know: () => `Next knowledge${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
+  const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', know: () => `Next knowledge${left}`, lore: () => `${GIFTS[p.gift].name}, ${Math.floor(h.f * 100)}% worked out${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
   return `<div class="job">${named ? `<b>${esc(p.name)}</b> ` : ''}<span>${words}</span><i class="lv go"><u style="width:${Math.round(h.f * 100)}%"></u></i></div>`;
 }
 const hands = list => list.map(p => headway(p, true)).join('');
@@ -3720,7 +3776,7 @@ const panels = {
     if (p.guest) return head + '<p>One of the townsfolk. They live here and walk about town. They do no work, eat none of your food and run indoors when raiders come.</p>';
     if (!p.crew) {
       const room = sim.crew().length < Sim.CREW;
-      return head + `<p>One of your helpers. They fetch what you are short of by themselves, at a third of the speed of your five, make work 5% faster and defend the town. To give them orders, take them into your five.</p>${headway(p)}${skills(p, true)}<p class="lead">${room ? 'You have room for one more' : `Take ${esc(p.name)} into your five instead of`}</p>${room ? '<button class="btn" data-do="swap">Take into your five</button>' : `<div class="row">${sim.crew().map(q => `<button class="chip" data-do="swap" data-q="${q.id}">${face(q)}${esc(q.name)}<b class="title">${sim.title(q)}</b></button>`).join('')}</div>`}`;
+      return head + `<p>One of your helpers. They fetch what you are short of by themselves, at a third of the speed of your five, make work 5% faster and defend the town. To give them orders, take them into your five.</p>${giftOf(p)}${headway(p)}${skills(p, true)}<p class="lead">${room ? 'You have room for one more' : `Take ${esc(p.name)} into your five instead of`}</p>${room ? '<button class="btn" data-do="swap">Take into your five</button>' : `<div class="row">${sim.crew().map(q => `<button class="chip" data-do="swap" data-q="${q.id}">${face(q)}${esc(q.name)}<b class="title">${sim.title(q)}</b></button>`).join('')}</div>`}`;
     }
     const have = {};
     for (const n of sim.nodes.values()) if (n.amt > 0 && sim.seen[Sim.regionOf(n.i % Sim.W, Math.floor(n.i / Sim.W))]) have[n.t] = 1;
@@ -3734,7 +3790,7 @@ const panels = {
     if (sim.chores().length) chips.unshift(chip(p.task?.k === 'tend', 'data-do="tend"', 'spade', 'Plant and dig'));
     if (p.task) chips.push(chip(false, 'data-do="stop"', 'camp', 'Rest'));
     const j = jobOf(p), next = UNLOCKS[j].find(u => u[0] > sim.level(p, j));
-    return head + headway(p) + `<div class="best">${img(ICONS[j])}<div><b>${JOBS[j].name} level ${sim.level(p, j)}</b>${bar(p, j)}<small>${next ? `Level ${next[0]}: ${next[1]}` : 'Everything is unlocked'}</small></div></div><div class="row">${chips.join('')}</div>${cup(p)}${skills(p)}`;
+    return head + headway(p) + `<div class="best">${img(ICONS[j])}<div><b>${JOBS[j].name} level ${sim.level(p, j)}</b>${bar(p, j)}<small>${next ? `Level ${next[0]}: ${next[1]}` : 'Everything is unlocked'}</small></div></div><div class="row">${chips.join('')}</div>${giftOf(p)}${cup(p)}${skills(p)}`;
   },
 
   node() {
@@ -3815,8 +3871,8 @@ const panels = {
     const why = sim.recruitBlock(), c = sim.recruitCost(), shut = sim.inviteBlock();
     return top(img('cottage'), 'Your five', `${sim.people.length} of ${sim.beds()} beds taken. Happiness ${sim.joy()}`)
       + `<div class="crewlist">${sim.crew().map(p => { const j = jobOf(p); return `<button data-do="select" data-p="${p.id}">${p.owl ? MOON : ''}${face(p)}<span><b>${esc(p.name)}</b> <em>${sim.title(p)}</em><small>${esc(doing(p))}${pepOf(p) ? `. ${pepOf(p)}` : ''}</small>${headway(p)}</span><strong>${JOBS[j].name}<br>${sim.level(p, j)}</strong></button>`; }).join('')}</div>${sim.folk().length ? `<p class="lead">Helpers: ${sim.folk().length} of ${Sim.HELPERS}, so work goes ${sim.helping()}% faster</p><p>${sim.shortOf().length ? `They fetch what you are short of by themselves. Now: ${sim.shortOf().slice(0, 4).map(o => RES[o.r].name.toLowerCase()).join(', ')}.` : 'You are short of nothing they can fetch, so they rest.'} Tap one to swap them into your five.</p><div class="row all">${sim.folk().map(p => `<button class="chip" data-do="select" data-p="${p.id}">${face(p)}${esc(p.name)}<b class="title">${sim.title(p)}</b><small>${p.hurt ? 'wounded' : p.task?.auto ? `fetching ${RES[NODES[p.task.t].res].name.toLowerCase()}` : 'resting'}</small></button>`).join('')}</div>` : ''}${sim.people.some(p => p.owl) ? `<p class="key">${MOON} works through the night</p>` : ''}
-      ${sim.places() > 0 ? `<p class="lead">Travellers who would ${sim.crew().length < Sim.CREW ? 'join your five' : 'come and help'}. Places left: ${sim.places()}</p>${sim.places() <= 2 ? '<p>The last two helpers ask a lot more.</p>' : ''}${why ? `<p class="why">${why}</p>` : ''}
-      <div class="list">${sim.recruits.map((r, i) => item(face(r), `${esc(r.name)}, ${TRAITS[r.trait].name.toLowerCase()}`, TRAITS[r.trait].text + (r.owl ? '. Works through the night' : ''), cost(c), `data-do="recruit" data-i="${i}" ${why ? 'disabled' : ''}`, why)).join('')}</div>` : '<p class="lead">All ten places are taken: your five and five helpers</p>'}
+      ${sim.places() > 0 ? `<p class="lead">Travellers who would ${sim.crew().length < Sim.CREW ? 'join your five' : 'come and help'}. Places left: ${sim.places()}</p>${sim.places() <= 2 ? '<p>The last two helpers come from the Village stage on and ask a lot more.</p>' : ''}${why ? `<p class="why">${why}</p>` : ''}
+      <p>Newcomers are as skilled as your people are on average, and better at two things.</p><div class="list">${sim.recruits.map((r, i) => item(face(r), `${esc(r.name)}, ${TRAITS[r.trait].name.toLowerCase()}`, `${TRAITS[r.trait].text}${r.owl ? '. Works through the night' : ''}.<br><b>${strong(r)}</b>${GIFTS[r.gift] ? `<br><b style="color:var(--ok)">${GIFTS[r.gift].name}</b>${GIFTS[r.gift].study ? ` from ${GIFTS[r.gift].land}, once studied` : ''}: ${GIFTS[r.gift].text}` : ''}`, cost(c), `data-do="recruit" data-i="${i}" ${why ? 'disabled' : ''}`, why)).join('')}</div>` : '<p class="lead">All ten places are taken: your five and five helpers</p>'}
       ${sim.stage >= 2 ? `<p class="lead">Townsfolk: ${sim.guests().length}</p><div class="list">${item(img('cottage'), 'Invite someone to live here', 'They walk about town and count towards your goals. They do no work, eat none of your food and run indoors in a raid. Each needs a bed.', shut ? `<span class="why">${shut}</span>` : cost({ food: Sim.INVITE }), `data-do="invite" ${shut ? 'disabled' : ''}`, shut)}</div>${sim.guests().length ? `<div class="row all">${sim.guests().map(p => `<button class="chip" data-do="select" data-p="${p.id}">${face(p)}${esc(p.name)}</button>`).join('')}</div>` : ''}` : ''}`;
   },
 
@@ -4171,6 +4227,8 @@ function news() {
     else if (e.type === 'moved') { const b = sim.building(e.b); view.removeBuilding(e.b); if (b) view.syncBuilding(b, true); }
     else if (e.type === 'built') { const b = sim.building(e.b); if (b) { const m = (BUILDINGS[b.t].size - 1) / 2; view.puff(b.x + m, 0.6, b.z + m, '#ffd84d', 16); toast(`${BUILDINGS[b.t].name} finished`, 'good'); Sound.play('built'); } }
     else if (e.type === 'tool') { toast(`${TOOLS[e.k].name} made. ${TOOLS[e.k].text}`, 'good'); Sound.play('built'); }
+    else if (e.type === 'lore') { toast(`${sim.person(e.p)?.name} worked out ${GIFTS[e.k].name}: ${GIFTS[e.k].text.toLowerCase()}`, 'good'); Sound.play('learn'); }
+    else if (e.type === 'rare') toast(`${sim.person(e.p)?.name} found ${e.res === 'carp' ? 'a golden carp' : 'a gold nugget'}!`, 'good');
     else if (e.type === 'tech') { toast(`Learned ${TECHS[e.k].name}: ${TECHS[e.k].text.toLowerCase()}`, 'good'); Sound.play('learn'); }
     else if (e.type === 'level' && e.crew) { const p = sim.person(e.p), news = UNLOCKS[e.job].filter(u => u[0] === e.level).map(u => u[1].toLowerCase()); if (p && (news.length || e.level % 5 === 0 || e.level < 4)) { toast(`${p.name} reached ${JOBS[e.job].name} level ${e.level}${news.length ? `. New: ${news.slice(0, 3).join(', ')}` : ''}`, 'good'); Sound.play('learn'); } }
     else if (e.type === 'reveal' && view.scene && !view.land[e.r]) { view.addLand(e.r); view.refreshMist(); view.refreshNodes(); const h = sim.buildings[0]; view.lookBoth([h.x, h.z], middle(e.r)); toast(`${BIOMES[sim.biomes[e.r]]} is now part of your territory`, 'good'); Sound.play('learn'); }
@@ -4205,7 +4263,7 @@ function staged(stage) {
 }
 
 // ---------- the guidebook ----------
-const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. The next five are helpers: they fetch what you are short of by themselves, at a third of the speed of your five, defend the town and make work 5% faster each. They need no orders. The last two cost a lot more. Anyone else you invite is one of the townsfolk: cheap, eats none of your food, does no work and runs indoors in a raid. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>Inventory.</b> Your first four goods are shown at the top. When you get a fifth, they all go into the bag at the top left. Tap it to see them. The bag gets finer with every stage. A red dot on it means that something in there is full or that food is running low.</p><p><b>Coffee.</b> From the Hamlet stage you can plant coffee bushes from Build. Make a coffee machine in Craft, then brew the beans at the workstation. Tap one of your five and switch on Coffee at night: they drink a cup each night and work until morning, but are tired and at half speed for 2 min after. Night owls need none. Merchants buy beans and coffee.</p><p><b>Names.</b> Tap anyone, one of your five, a helper or the townsfolk, then Change name.</p><p><b>It takes time.</b> The first level takes about 1 h. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Trade.</b> From the Hamlet stage a merchant calls at your storehouse. Sell berries, fish and other goods for gold or for a bundle of materials. Each visit has a purse, and 1 h later it is full again. As your town grows, better merchants come: they buy more kinds of goods, pay more and bring finer bundles. A market makes them pay a quarter more.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap it and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it, and drag it to its new spot. It is always free, and someone puts it up again there. Your house moves at once and takes the campfire along. Any land you have discovered will do. Pulling one down gives half back.</p><p><b>Move or turn bushes.</b> Tap a berry bush, flax, herbs or a tree, then Move it or Turn it. It is free, and you can drag it to any clear spot on land you have discovered.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes are full again 5 min after they are picked clean, and new ones you plant take 5 min to grow. Fish come back after 1 h and hives after 2 h. Every fishing spot holds better fish as your town grows: new kinds need a higher Fishing level and better rods or nets, and are worth more food. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than 1 min.</p><p><b>Seasons.</b> Each lasts about 1 h while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
+const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. The next five are helpers: they fetch what you are short of by themselves, at a third of the speed of your five, defend the town and make work 5% faster each. They need no orders. The last two come from the Village stage on and cost a lot more. Newcomers are as skilled as your people are on average, and each brings a special skill nobody else has. A skill from a foreign land is not in your library: take its owner into your five and have them study to work it out. Anyone else you invite is one of the townsfolk: cheap, eats none of your food, does no work and runs indoors in a raid. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>Inventory.</b> Your first four goods are shown at the top. When you get a fifth, they all go into the bag at the top left. Tap it to see them. The bag gets finer with every stage. A red dot on it means that something in there is full or that food is running low.</p><p><b>Coffee.</b> From the Hamlet stage you can plant coffee bushes from Build. Make a coffee machine in Craft, then brew the beans at the workstation. Tap one of your five and switch on Coffee at night: they drink a cup each night and work until morning, but are tired and at half speed for 2 min after. Night owls need none. Merchants buy beans and coffee.</p><p><b>Names.</b> Tap anyone, one of your five, a helper or the townsfolk, then Change name.</p><p><b>It takes time.</b> The first level takes about 1 h. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Trade.</b> From the Hamlet stage a merchant calls at your storehouse. Sell berries, fish and other goods for gold or for a bundle of materials. Each visit has a purse, and 1 h later it is full again. As your town grows, better merchants come: they buy more kinds of goods, pay more and bring finer bundles. A market makes them pay a quarter more.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap it and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it, and drag it to its new spot. It is always free, and someone puts it up again there. Your house moves at once and takes the campfire along. Any land you have discovered will do. Pulling one down gives half back.</p><p><b>Move or turn bushes.</b> Tap a berry bush, flax, herbs or a tree, then Move it or Turn it. It is free, and you can drag it to any clear spot on land you have discovered.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes are full again 5 min after they are picked clean, and new ones you plant take 5 min to grow. Fish come back after 1 h and hives after 2 h. Every fishing spot holds better fish as your town grows: new kinds need a higher Fishing level and better rods or nets, and are worth more food. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than 1 min.</p><p><b>Seasons.</b> Each lasts about 1 h while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
