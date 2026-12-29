@@ -740,6 +740,7 @@ class Sim {
     this.raid = this.raid || null; this.raidN = this.raidN || 0; this.raidAt = this.raidAt ?? null; this.peace = !!this.peace; this.replant = !!this.replant;
     this.gone = this.gone || 0; this.magic = this.magic || {}; this.rest = this.rest || {};   // running spells, and when each can be cast again
     this.lastSeason = this.lastSeason || this.season; this.finds = 1;
+    if (!this.fresh || typeof this.fresh !== 'object') this.fresh = {};   // kinds of food in store. Until there is such a list, the name is the method above
   }
 
   // ---------- world ----------
@@ -1824,9 +1825,11 @@ class Sim {
     p.path = this.route(p.x, p.z, (x, z) => x === t.x && z === t.z, [t.x, t.z, 0]);
   }
 
+  // Berries, honey and fish are all food, but they don't share a basket: what p holds is taken home before something else is picked.
+  mixed(p, t) { const k = p.carry?.kind; return !!k && (NODES[t.t].job === 'fish' ? !(k in FISH) : k !== t.t); }
   do_gather(p, t, dt) {
     const N0 = NODES[t.t], full = this.carryMax(p);
-    if (p.carry && (p.carry.res !== N0.res || p.carry.n >= full || t.drop)) { t.drop = true; if (this.deliver(p)) t.drop = false; return; }
+    if (p.carry && (p.carry.res !== N0.res || p.carry.n >= full || t.drop || this.mixed(p, t))) { t.drop = true; if (this.deliver(p)) t.drop = false; return; }
     let n = t.n != null ? this.nodes.get(t.n) : null;
     if (!n || n.t !== t.t || n.amt <= 0) {
       if (t.wait > 0) { t.wait -= dt; this.train(p, N0.job, dt); return; }   // nothing to pick yet: they look after the plants, which is practice too, and look again soon
@@ -3895,6 +3898,7 @@ function float(x, y, z, html) {
 }
 
 // ---------- what people are doing, in words ----------
+const catching = p => FISH[p.carry?.kind] || FISH[sim.fishFor(p)];   // they may still hold berries when they are sent to fish
 function doing(p) {
   if (p.hurt) return 'Wounded, resting at home';
   if (sim.raid) return p.hurt ? 'Wounded and resting' : 'Defending the town';
@@ -3905,7 +3909,7 @@ function doing(p) {
   if (p.guest) return sim.raid ? 'Sheltering from the raiders' : p.hidden || p.act === 'sleep' ? 'Asleep' : 'Going about their day';
   if (!t) return p.crew ? 'Waiting for orders' : 'Going about their day';
   if (p.carry && t.drop) return `Carrying ${(FISH[p.carry.kind] || RES[p.carry.res]).name.toLowerCase()} home`;
-  if (t.k === 'gather' && NODES[t.t].job === 'fish') return `Fishing for ${FISH[p.carry?.kind || sim.fishFor(p)].name.toLowerCase()}`;
+  if (t.k === 'gather' && NODES[t.t].job === 'fish') return `Fishing for ${catching(p).name.toLowerCase()}`;
   const b = t.b && sim.building(t.b), name = b ? BUILDINGS[b.t].name.toLowerCase() : '';
   return { gather: () => ({ tree: 'Chopping wood', oak: 'Felling oaks', pike: 'Fishing the deeps', honey: 'Taking honey', rock: 'Mining stone', berry: 'Picking berries', coffee: 'Picking coffee beans', flax: 'Gathering flax', fish: 'Fishing', clay: 'Digging clay', ore: 'Mining iron ore', coal: 'Mining coal', gold: 'Mining gold', herb: 'Gathering herbs', sulphur: 'Digging sulphur', nitre: 'Digging saltpetre', crystal: 'Cutting crystal' })[t.t],
     build: () => `Building the ${name}`, craft: () => `Making: ${TOOLS[t.tool].name.toLowerCase()}`, work: () => `${RECIPES[t.r].name} at the ${name}`,
@@ -3943,7 +3947,7 @@ const soon = s => s < 60 ? 'under 1 min' : `about ${span(Math.ceil(s / 60) * 60)
 // The job in hand: a bar, what it leads to and how long that takes.
 function headway(p, named) {
   const h = sim.headway(p); if (!h) return '';
-  const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && (h.kind === 'load' && NODES[p.task?.t]?.job === 'fish' ? FISH[p.carry?.kind || sim.fishFor(p)] : RES[h.res]).name.toLowerCase();
+  const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && (h.kind === 'load' && NODES[p.task?.t]?.job === 'fish' ? catching(p) : RES[h.res]).name.toLowerCase();
   const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', know: () => `Next knowledge${left}`, lore: () => `${GIFTS[p.gift].name}, ${Math.floor(h.f * 100)}% worked out${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
   return `<div class="job">${named ? `<b>${esc(p.name)}</b> ` : ''}<span>${words}</span><i class="lv go"><u style="width:${Math.round(h.f * 100)}%"></u></i></div>`;
 }
