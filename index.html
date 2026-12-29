@@ -3990,11 +3990,13 @@ class View {
 'use strict';
 // Every sound is made on the spot, so there are no audio files to load.
 const Sound = {
-  on: true, music: false, ctx: null, last: {},
-  start() {
+  on: true, music: true, ctx: null, last: {},
+  start(back) { if (back && !this.ctx) return;   // back: the player has returned to the game
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}   // mix with the player's own music, and keep quiet when the phone is on silent
     if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } this.out = this.ctx.createGain(); this.out.gain.value = 0.5; this.out.connect(this.ctx.destination); }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
+  rest() { this.ctx?.suspend().catch(() => {}); },
   tone(f, d, { type = 'triangle', v = 0.2, at = 0, to } = {}) {
     const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
@@ -4033,17 +4035,65 @@ const Sound = {
       bad: () => { T(294, 0.3, { v: 0.14 }); T(233, 0.5, { v: 0.14, at: 0.2 }); },
     })[k]?.();
   },
-  // A wandering lute in the Dorian mode.
-  strum(dt) {
-    if (!this.music || !this.ctx || this.ctx.state !== 'running') return;
-    this.wait = (this.wait || 0) - dt;
-    if (this.wait > 0) return;
-    const D = [146.8, 164.8, 174.6, 196, 220, 246.9, 261.6, 293.7, 329.6, 349.2, 392, 440];
-    this.step = ((this.step || 0) + 1) % 16;
-    this.note = Math.max(3, Math.min(11, (this.note ?? 7) + Math.floor(Math.random() * 5) - 2));
-    if (this.step % 8 === 0) this.tone(D[[0, 3, 4, 1][Math.floor(Math.random() * 4)]] / 2 * (Math.random() < 0.5 ? 1 : 2), 2, { v: 0.09 });
-    this.tone(D[this.note], 0.9, { v: 0.07 });
-    this.wait = [0.3, 0.3, 0.6, 0.3, 0.9][Math.floor(Math.random() * 5)];
+  // ---------- music ----------
+  // Slow tunes made up as they are played: a small theme that comes back over a few chords, then a rest.
+  // The season sets the key, the pace and the mood. The size of the town sets who is playing.
+  volume: 0.5,
+  band() {                                  // its own soft channel, with a little echo as if from a hall
+    const c = this.ctx, bus = this.bus = c.createGain(), warm = c.createBiquadFilter(), echo = c.createDelay(1), back = c.createGain(), wet = c.createGain(), dull = c.createBiquadFilter();
+    bus.gain.value = 0; warm.type = dull.type = 'lowpass'; warm.frequency.value = 2600; dull.frequency.value = 1300; echo.delayTime.value = 0.37; back.gain.value = 0.38; wet.gain.value = 0.32;
+    bus.connect(warm).connect(c.destination); warm.connect(echo).connect(dull).connect(back).connect(echo); dull.connect(wet).connect(c.destination);
+  },
+  voice(kind, m, t, d, v) {
+    const c = this.ctx, f = 440 * 2 ** ((m - 69) / 12), g = c.createGain(), P = {
+      lute: { of: [['triangle', 1, 1], ['sine', 2, 0.25]], in: 0.012, fall: 1.7 }, harp: { of: [['sine', 1, 1], ['triangle', 2, 0.12]], in: 0.015, fall: 2.2 }, bell: { of: [['sine', 1, 1], ['sine', 2.76, 0.16]], in: 0.01, fall: 2.8 },
+      flute: { of: [['sine', 1, 1], ['triangle', 1, 0.3], ['sine', 2, 0.1]], in: 0.12, sway: 4.6 }, strings: { of: [['triangle', 0.997, 0.6], ['triangle', 1.003, 0.6], ['sine', 0.5, 0.35]], in: 1.1 }, choir: { of: [['sine', 0.996, 0.6], ['sine', 1.004, 0.6], ['sine', 2, 0.14]], in: 1.5, sway: 3.8 },
+      horn: { of: [['triangle', 1, 0.8], ['sine', 2, 0.3]], in: 0.35 }, bass: { of: [['sine', 1, 1], ['triangle', 2, 0.2]], in: 0.05, fall: 2.4 }, drum: { of: [['sine', 1, 1]], in: 0.008, fall: 0.35, drop: 0.6 } }[kind];
+    const end = t + (P.fall || d + P.in * 0.8); g.gain.setValueAtTime(0.0001, t);
+    if (P.fall) { g.gain.linearRampToValueAtTime(v, t + P.in); g.gain.exponentialRampToValueAtTime(0.0001, end); }
+    else { const up = Math.min(P.in, d * 0.5); g.gain.linearRampToValueAtTime(v, t + up); g.gain.setValueAtTime(v, Math.max(t + up, t + d - up * 0.4)); g.gain.linearRampToValueAtTime(0.0001, end); }
+    let sway; if (P.sway) { const o = c.createOscillator(); sway = c.createGain(); o.frequency.value = P.sway; sway.gain.setValueAtTime(0, t); sway.gain.linearRampToValueAtTime(f * 0.005, t + Math.min(d, 0.7)); o.connect(sway); o.start(t); o.stop(end + 0.05); }
+    for (const [type, k, a] of P.of) { const o = c.createOscillator(), q = c.createGain(); o.type = type; o.frequency.setValueAtTime(f * k, t); if (P.drop) o.frequency.exponentialRampToValueAtTime(f * P.drop, t + 0.2); if (sway) sway.connect(o.frequency); q.gain.value = a; o.connect(q).connect(g); o.start(t); o.stop(end + 0.05); }
+    g.connect(this.bus);
+  },
+  // key: the note called home. scale: its steps. beats a bar, beat: seconds. chords: steps of the scale, a bar each.
+  SCORE: {
+    Spring: { key: 62, scale: [0, 2, 4, 5, 7, 9, 11], beats: 3, beat: 0.66, chords: [[0, 5, 3, 4], [0, 3, 0, 4], [3, 0, 5, 4]], pluck: 'harp', lead: 'flute' },
+    Summer: { key: 67, scale: [0, 2, 4, 5, 7, 9, 10], beats: 4, beat: 0.62, chords: [[0, 3, 0, 6], [0, 6, 3, 0], [3, 0, 6, 0]], pluck: 'lute', lead: 'flute', full: 1.15 },
+    Autumn: { key: 62, scale: [0, 2, 3, 5, 7, 9, 10], beats: 4, beat: 0.74, chords: [[0, 6, 3, 0], [0, 3, 6, 0], [2, 6, 0, 0]], pluck: 'lute', lead: 'horn', full: 1.25 },
+    Winter: { key: 64, scale: [0, 2, 3, 5, 7, 8, 10], beats: 3, beat: 0.92, chords: [[0, 5, 2, 6], [0, 5, 3, 0], [5, 6, 0, 0]], pluck: 'bell', lead: 'flute' },
+  },
+  theme(S) {                                // two bars of tune: [beat, beats long, steps from the chord]
+    const any = a => a[Math.floor(Math.random() * a.length)], shapes = S.beats === 3 ? [[2, 1], [3], [1, 1, 1], [1, 2]] : [[2, 2], [3, 1], [2, 1, 1], [4], [1, 1, 2]];
+    let at = any([0, 2, 4]); return [0, 1].map(bar => { let b = 0; return (bar ? any([shapes[0], [S.beats]]) : any(shapes)).map(len => { const n = [b, len, b === 0 ? [0, 2, 4, 7][Math.min(3, Math.round(at / 2.2))] : at]; b += len; at = Math.max(0, Math.min(7, at + any([-2, -1, -1, 1, 1, 2]))); return n; }); });
+  },
+  // One bar, written down a moment before it is heard.
+  bar(M, t, now) {
+    const S = M.S, L = M.level, n = M.n, part = Math.floor(n / 4) % 7, turn = S.beats * S.beat, chord = M.chords[n % 4], N = (d, up = 0) => S.key + 12 * up + 12 * Math.floor(d / 7) + S.scale[((d % 7) + 7) % 7], low = chord > 3 ? chord - 7 : chord, calm = (now.night ? 0.7 : 1) * (S.full || 1) * (1.36 - 0.06 * L), loose = () => t + Math.random() * 0.018;
+    const sing = part === 1 || part === 2 || part === 4 || part === 5, B = i => i * S.beat;
+    // the plucked part: a broken chord, fuller as the town grows
+    const roll = S.beats === 3 ? (L >= 3 ? [0, 2, 4] : [0, 4]) : (L >= 3 ? [0, 2, 4, 2] : [0, 4, 2]); if (!(now.night && n % 2)) roll.forEach((d, i) => this.voice(S.pluck, N(chord + d, d === 0 ? -1 : 0), loose() + B(S.beats === 4 && L < 3 && i ? i + 1 : i), 1, (i ? 0.05 : 0.075) * calm));
+    if (L < 4) { if (n % 2 === 0) this.voice('bass', N(chord, -1) - (S.key > 64 ? 12 : 0), t, 2, 0.06 * calm); } else this.voice('bass', N(chord, -1) - (S.key > 64 ? 12 : 0), t, 2, 0.08 * calm);
+    // the tune: plucked in a camp, then blown
+    if (sing && !(now.night && part > 2)) for (const [b, len, d] of (part === 2 || part === 5 ? M.b : M.a)[n % 2]) { const last = n % 4 === 3 && b === 0, high = N(low + (last ? 0 : d), S.key > 64 ? 0 : 1), m = high > 83 ? high - 12 : high;   // never shrill
+      if (L < 2) this.voice(S.pluck, m, loose() + B(b), len, 0.07 * calm); else this.voice(S.lead, m - (S.lead === 'horn' ? 12 : 0), loose() + B(b), len * S.beat * 0.92, (S.lead === 'horn' ? 0.05 : 0.042) * calm); if (last) break; }
+    if (L >= 3 && !now.night && part && S.pluck !== 'bell') { this.voice('drum', 38, t, 1, 0.1); if (n % 2) this.voice('drum', 43, t + B(S.beats - 1), 1, 0.045); }   // a soft hand drum, never at night or in the snow
+    if (L >= 4) for (const d of [0, 2, 4]) this.voice('strings', N(chord + d, d === 0 ? 0 : -1), t, turn, 0.017 * calm);
+    if (L >= 5 && n % 2 === 0 && !sing) [4, 7].forEach((d, i) => this.voice('bell', N(low + d, S.key > 64 ? 0 : 1), loose() + B(i * 1.5), 1, 0.022 * calm));
+    if (L >= 6 && n % 4 === 0) for (const d of [0, 4]) this.voice('choir', N(chord + d), t, turn * 2, 0.018 * calm);
+    return turn;
+  },
+  // Called all the time: keeps a bar ahead, and fades for raids, nights and when it is switched off.
+  score(now) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; if (!this.bus) { if (!this.music) return; this.band(); }
+    const want = !this.music ? 0 : this.volume * (now.raid ? 0.25 : 1); if (want !== this.loud) { this.loud = want; this.bus.gain.cancelScheduledValues(c.currentTime); this.bus.gain.setTargetAtTime(want, c.currentTime, want ? 0.9 : 0.15); }
+    if (!this.music) { this.piece = null; return; }
+    let M = this.piece; const t = c.currentTime;
+    if (M && M.at < t) M.at = t + 0.1;        // the phone was asleep
+    if (M && M.at - t > 0.5) return;
+    if (M && M.n % 4 === 0 && (M.n >= 56 || M.season !== now.season || M.level !== now.stage)) { this.quiet = M.at + (M.n >= 56 ? 12 + Math.random() * 14 : 2.5); M = this.piece = null; }   // twice through and a rest, or a change of season or town
+    if (!M) { if (t < (this.quiet || 0) - 0.3) return; const S = this.SCORE[now.season] || this.SCORE.Spring; M = this.piece = { S, season: now.season, level: now.stage, n: 0, at: t + 0.3, chords: S.chords[Math.floor(Math.random() * S.chords.length)], a: this.theme(S), b: this.theme(S) }; }
+    M.at += this.bar(M, M.at, now); M.n++;
   },
 };
 
@@ -4724,7 +4774,7 @@ function ask(...a) { if ($('modal').hidden) modal(...a); else queue.push(a); }
 function menu() {
   modal(`<h2>Paused</h2><p>Your town saves by itself. When you close the game, everyone keeps working in real time.</p>
     <div class="btns" style="flex-direction:column"><button class="btn" data-ok>Back to town</button>
-    <button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Lute music: ${Sound.music ? 'on' : 'off'}</button>
+    <button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
     ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
@@ -4872,7 +4922,7 @@ function bookTap(e) {
 
 // ---------- saving: this device at once, and your Claude account when it is there ----------
 let cloud = null, cloudReady = false, cloudAt = 0, savedAt = 0, writing = false;
-function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, music: Sound.music, lite: !!game.lite })); } catch {} }
+function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, tunes: Sound.music, lite: !!game.lite })); } catch {} }
 function store(now) {
   if (!sim || game.catching || game.stopped) return;                   // never save half a catch-up
   const o = sim.save(); savedAt = o.savedAt;
@@ -4985,7 +5035,8 @@ function loop(now) {
     if ((saveWait += dt) > 8) { saveWait = 0; store(); }
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
-  fillFaces(); if (!game.book) view.frame(dt, game);          // the book covers the world, so save the battery Sound.strum(dt);
+  fillFaces(); if (!game.book) view.frame(dt, game);          // the book covers the world, so save the battery
+  Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid });
 }
 function boot(hot) {
   const last = read('-start'); tries = last?.at === 'playing' ? 0 : last?.n || 0;
@@ -4994,7 +5045,7 @@ function boot(hot) {
   try { launch(hot); } catch (e) { console.error(e); trouble(e); }
 }
 function launch(hot) {
-  try { const p = JSON.parse(localStorage.getItem(KEY + '-prefs')); if (p) { Sound.on = p.sound; Sound.music = p.music; game.lite = game.lite || !!p.lite; } } catch {}
+  try { const p = JSON.parse(localStorage.getItem(KEY + '-prefs')); if (p) { Sound.on = p.sound; Sound.music = p.tunes ?? true; game.lite = game.lite || !!p.lite; } } catch {}
   tries++; note('drawing'); $('world').addEventListener('webglcontextlost', drawingLost);
   try { view = game.view = new View($('world'), game.lite); } catch (e) { console.error(e); if (!game.stopped) trouble('This browser can\'t draw 3D right now. Closing other tabs, or restarting the phone, often helps'); return; }
   note('town');
@@ -5018,7 +5069,7 @@ function launch(hot) {
   $('modal').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) return menuDo[m.dataset.m](); if (e.target.closest('[data-ok]')) { shut(); if (queue.length) modal(...queue.shift()); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) { if ($('modal').querySelector('[data-ok]')) shut(); } else if (game.book) closeBook(); else close(); } });
   addEventListener('resize', () => view.resize());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { store(true); if (running) note(null); } else { if (running) note('playing'); last = performance.now(); cloudCheck(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.rest(); store(true); if (running) note(null); } else { Sound.start(true); if (running) note('playing'); last = performance.now(); cloudCheck(); } });
   addEventListener('pagehide', () => { store(); if (running) note(null); });
   running = true; setTimeout(() => { if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
   setInterval(() => { const b = read('-before'); if (running && !game.catching && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
