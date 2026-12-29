@@ -275,13 +275,14 @@ const DATA = (() => {
 
   // land = level at which scouts can reach it, from = where to look, for the guidebook.
   // Things found in the world. sec = seconds per unit with bare hands, regrow = seconds until it bears again.
-  // Without regrow it is gone once used up. plant = what sowing a new one costs, grow = seconds until it is ripe.
+  // load: seconds to gather as much as someone can carry, whoever does it.
+  // endless: gathering never uses it up, only digging it up removes it. Without either it is gone once used up. plant = what sowing a new one costs, grow = seconds until it is ripe.
   const NODES = {
-    tree:  { name: 'Tree', res: 'wood', job: 'chop', lv: 1, amt: 60, sec: 45, plant: { food: 5 }, grow: 10800, order: 'Chop wood' },
-    oak:   { name: 'Old oak', res: 'hardwood', job: 'chop', lv: 15, amt: 60, sec: 75, plant: { food: 15 }, grow: 21600, order: 'Fell oaks', from: 'Old oaks stand among the trees near home and in the forests.' },
-    rock:  { name: 'Boulder', res: 'stone', job: 'mine', lv: 1, amt: 60, sec: 50, regrow: 3600, order: 'Mine stone' },
-    berry: { name: 'Berry bush', res: 'food', job: 'forage', lv: 1, amt: 30, sec: 30, regrow: 3600, plant: { food: 15 }, grow: 5400, order: 'Pick berries' },
-    flax:  { name: 'Wild flax', res: 'fibre', job: 'forage', lv: 1, amt: 25, sec: 35, plant: { food: 5 }, grow: 5400, order: 'Gather flax' },
+    tree:  { name: 'Tree', res: 'wood', job: 'chop', lv: 1, amt: 60, endless: true, sec: 45, plant: { food: 5 }, grow: 10800, order: 'Chop wood' },
+    oak:   { name: 'Old oak', res: 'hardwood', job: 'chop', lv: 15, amt: 60, endless: true, sec: 75, plant: { food: 15 }, grow: 21600, order: 'Fell oaks', from: 'Old oaks stand among the trees near home and in the forests.' },
+    rock:  { name: 'Boulder', res: 'stone', job: 'mine', lv: 1, amt: 60, endless: true, sec: 50, order: 'Mine stone' },
+    berry: { name: 'Berry bush', res: 'food', job: 'forage', lv: 1, amt: 30, sec: 30, load: 10, regrow: 3600, plant: { food: 15 }, grow: 5400, order: 'Pick berries' },
+    flax:  { name: 'Wild flax', res: 'fibre', job: 'forage', lv: 1, amt: 25, sec: 35, load: 10, plant: { food: 5 }, grow: 5400, order: 'Gather flax' },
     fish:  { name: 'Fishing spot', res: 'food', job: 'fish', lv: 1, amt: 80, sec: 28, regrow: 3600, order: 'Catch fish', tool: 'rod' },
     pike:  { name: 'Deep shoal', res: 'food', job: 'fish', lv: 15, amt: 160, sec: 16, regrow: 3600, order: 'Fish the deeps', tool: 'rod' },
     clay:  { name: 'Clay bank', res: 'clay', job: 'mine', lv: 10, amt: 200, sec: 45, order: 'Dig clay', tool: 'pick1', land: 2, from: 'Scout the Red Banks, then dig with a stone pick.' },
@@ -451,7 +452,7 @@ const DATA = (() => {
       ['Make a stone axe', s => [s.tools.axe1 ? 1 : 0, 1], 'Pick some flax (blue flowers), then open Craft.', 't:axe1'],
       ['Make a stone pick', s => [s.tools.pick1 ? 1 : 0, 1], 'Open Craft. Someone will make it at the workstation.', 't:pick1'],
       ['Gather 60 wood', s => [s.got.wood, 60], 'All the wood you ever bring in counts, spent or not.'],
-      ['Gather 40 stone', s => [s.got.stone, 40], 'Boulders fill up again an hour after they are mined out.'],
+      ['Gather 40 stone', s => [s.got.stone, 40], 'Boulders and trees never run out.'],
       skill('chop', 4), skill('mine', 4, 'At level 10 a miner can dig clay.'),
     ] },
     { name: 'Hamlet', about: 'A few homes around a farm. Newcomers join you, and you look beyond your own land for the first time.', unlock: 'Cottages, farms and storehouses. You can welcome newcomers and scout the land nearby. The first three join you to make your five.', goals: [
@@ -805,7 +806,7 @@ class Sim {
     return PACE * this.toolMul(p, job) * (1 + 0.015 * (this.level(p, job) - 1)) * (p.trait === job || (job === 'brew' && p.trait === 'craft') ? 1.2 : 1) * (1 + this.helping() / 100)
       * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.hungry > 0 ? 0.5 : 1);
   }
-  pick(p, N0) { return this.stage === 1 ? Math.max(GATHER * this.rate(p, N0.job), this.carryMax(p) * N0.sec / LOAD) : GATHER * this.rate(p, N0.job); }   // how fast p gathers
+  pick(p, N0) { if (N0.load) return this.carryMax(p) * N0.sec / N0.load; return this.stage === 1 ? Math.max(GATHER * this.rate(p, N0.job), this.carryMax(p) * N0.sec / LOAD) : GATHER * this.rate(p, N0.job); }   // how fast p gathers
   carryMax(p) { let c = 5; for (const k in this.tools) c += TOOLS[k].carry || 0; return c + (p.trait === 'strong' ? 5 : 0); }
 
   walkable(x, z) {
@@ -1472,7 +1473,7 @@ class Sim {
     if (p.carry && (p.carry.res !== N0.res || p.carry.n >= full || t.drop)) { t.drop = true; if (this.deliver(p)) t.drop = false; return; }
     let n = t.n != null ? this.nodes.get(t.n) : null;
     if (!n || n.t !== t.t || n.amt <= 0) {
-      if (t.wait > 0) { t.wait -= dt; return; }   // nothing to do yet, look again soon
+      if (t.wait > 0) { t.wait -= dt; this.train(p, N0.job, dt); return; }   // nothing to pick yet: they look after the plants, which is practice too, and look again soon
       const crowd = {};
       for (const q of this.people) if (q !== p && q.task?.k === 'gather' && q.task.n != null) crowd[q.task.n] = (crowd[q.task.n] || 0) + 1;
       const landOf = m => regionOf(m.i % W, Math.floor(m.i / W)), left = t.land != null && [...this.nodes.values()].some(m => m.t === t.t && !m.plan && landOf(m) === t.land);
@@ -1498,7 +1499,7 @@ class Sim {
       if (!got) {
         if (p.carry) { t.drop = true; return; }
         const word = { tree: 'trees', oak: 'oaks', pike: 'deep shoals', honey: 'wild hives', berry: 'berries', herb: 'herbs', flax: 'flax' }[t.t] || N0.name.toLowerCase() + 's';
-        if ((N0.regrow || N0.plant) && [...this.nodes.values()].some(m => m.t === t.t && m.amt <= 0 && !m.plan && this.seen[regionOf(m.i % W, Math.floor(m.i / W))])) { p.note = `Waiting for more ${word}`; t.wait = 6; return; }   // it will be back, so they wait however long it takes
+        if ((N0.regrow || N0.plant) && [...this.nodes.values()].some(m => m.t === t.t && m.amt <= 0 && !m.plan && this.seen[regionOf(m.i % W, Math.floor(m.i / W))])) { p.note = `Waiting for more ${word}, practising meanwhile`; t.wait = 6; return; }   // it will be back, so they wait however long it takes
         this.say(`${p.name} found no more ${word}.${N0.plant ? ' Plant some from the Build menu' : ''}`);
         return this.finish(p);
       }
@@ -1514,7 +1515,7 @@ class Sim {
     p.prog += dt * this.pick(p, N0);
     this.beat(p, n, N0, dt);
     while (p.prog >= N0.sec && n.amt > 0 && (!p.carry || p.carry.n < full)) {
-      p.prog -= N0.sec; n.amt--;
+      p.prog -= N0.sec; if (!N0.endless) n.amt--;
       if (!p.carry) p.carry = { res: N0.res, n: 0 };
       p.carry.n++;
       if (n.amt <= 0) {
@@ -1722,7 +1723,8 @@ class Sim {
     for (const k in RES) { this.res[k] = this.res[k] || 0; this.got[k] = this.got[k] || 0; }
     this.makeWorld();
     for (const i of [...this.nodes.keys()]) if (this.seen[regionOf(i % W, Math.floor(i / W))]) this.nodes.delete(i);
-    for (const [i, t, amt, back, how] of nodes) {
+    for (let [i, t, amt, back, how] of nodes) {
+      if (NODES[t]?.endless && !/plan|young/.test(how || '')) amt = NODES[t].amt;   // worn down in an older version: whole again
       if (!NODES[t] || (amt <= 0 && !NODES[t].regrow && !/plan|young/.test(how || ''))) continue;   // old stumps are cleared away
       const n = { i, t, amt, back }; if (how === 'plan') n.plan = true; else if (how) { if (/young/.test(how)) n.young = true; if (/cut/.test(how)) n.cut = true; }
       this.nodes.set(i, n);
@@ -3431,7 +3433,7 @@ function making(k) {
 }
 
 // ---------- what a building is connected to ----------
-const PLANTS = Object.keys(NODES).filter(k => NODES[k].plant), PLANT_NAME = { tree: 'Trees', flax: 'Flax', berry: 'Berry bushes', herb: 'Herbs' };
+const PLANTS = Object.keys(NODES).filter(k => NODES[k].plant), PLANT_NAME = { tree: 'Trees', oak: 'Oaks', flax: 'Flax', berry: 'Berry bushes', herb: 'Herbs' };
 function joined(t, x, z, id) {
   const need = BUILDINGS[t].near; if (!need) return '';
   const all = need.map(k => [LINKS[k], sim.near(t, x, z, k, id)]), dry = all.some(a => !a[1]);
@@ -3448,7 +3450,7 @@ function strips(t, x, z, id) {
 }
 const things = list => { const c = {}; list.forEach(n => { c[n.t] = (c[n.t] || 0) + 1; }); return Object.keys(c).map(t => `${c[t]} ${NODES[t].name.toLowerCase()}${c[t] > 1 && !/s$|flax/i.test(NODES[t].name) ? (/bush$/.test(NODES[t].name) ? 'es' : 's') : ''}`).join(', '); };
 
-const replanting = t => `<button class="item" data-do="replant">${img('sapling')}<div><h3>Replant as you go: ${sim.replant ? 'on' : 'off'}</h3><p>${sim.replant ? 'Everyone plants a new one wherever they fell or pick one. It takes hours to grow' : 'Nothing grows back, and each spot is left clear to build on'}</p></div></button>`;
+const replanting = t => `<button class="item" data-do="replant">${img('sapling')}<div><h3>Replant as you go: ${sim.replant ? 'on' : 'off'}</h3><p>${sim.replant ? 'Everyone plants a new one wherever they pick the last of one. It takes over an hour to grow' : 'Nothing grows back, and each spot is left clear to build on'}</p></div></button>`;
 // Every skill as a bar. Tapping one shows what it opens up.
 function skills(p, still) {
   const js = Object.keys(JOBS).sort((a, b) => (p.xp[b] || 0) - (p.xp[a] || 0)), show = game.panel.job;
@@ -3482,10 +3484,10 @@ const panels = {
   node() {
     const n = sim.nodes.get(game.panel.i); if (!n) return null;
     const N = NODES[n.t], why = sim.nodeBlock(n.t);
-    const wait = Math.max(0, (n.back || 0) - sim.time), word = N.job === 'fish' ? '' : `<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : n.cut ? 'Leave it after all' : `Dig it up for good`}</button></div>${n.plan || n.cut ? '' : `<p style="margin:6px 0 0">Whatever is left in it is lost, and the ground is free to build on.</p>`}`;
+    const wait = Math.max(0, (n.back || 0) - sim.time), word = N.job === 'fish' ? '' : `<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : n.cut ? 'Leave it after all' : `Dig it up for good`}</button></div>${n.plan || n.cut ? '' : `<p style="margin:6px 0 0">It is gone for good then, and the ground is free to build on.${N.plant ? ` You can plant new ones wherever you like: open Build, then tap ${PLANT_NAME[n.t]}.` : ''}</p>`}`;
     if (n.plan) return top(img('sapling'), N.name, 'Waiting for someone to plant it.') + who('tendwork', null, 'Plant it', true) + word;
-    const head = top(img(N.res), N.name, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : n.amt > 0 ? `${n.amt} ${RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ rock: 'Mined out. New stone', honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
-    return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow ? replanting(n.t) : '') : '') + word;
+    const head = top(img(N.res), N.name, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
+    return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow && !N.endless ? replanting(n.t) : '') : '') + word;
   },
 
   building() {
@@ -3521,7 +3523,7 @@ const panels = {
   build() {
     const keys = Object.keys(BUILDINGS).filter(k => !BUILDINGS[k].fixed);
     const ready = keys.filter(k => !sim.buildBlock(k)), later = keys.filter(k => sim.buildBlock(k) && !(BUILDINGS[k].unique && sim.count(k)));
-    return top(img('bench'), 'Build', 'Pick one, then choose where it goes.') + `<p class="lead">The land</p><div class="row"><button class="chip" data-do="land" data-t="dig">${img('spade')}Dig up<small>clear land</small></button>${PLANTS.map(k => `<button class="chip" data-do="land" data-t="${k}">${img(k === 'tree' ? 'sapling' : NODES[k].res)}${PLANT_NAME[k]}<small>plant, ${NODES[k].plant.food} food</small></button>`).join('')}</div><p class="lead">Buildings</p><div class="list">${ready.map(k => item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, cost(BUILDINGS[k].cost) + big(BUILDINGS[k].cost), `data-do="placing" data-t="${k}"`, !sim.has(BUILDINGS[k].cost))).join('')
+    return top(img('bench'), 'Build', 'Pick one, then choose where it goes.') + `<p class="lead">The land</p><div class="row"><button class="chip" data-do="land" data-t="dig">${img('spade')}Dig up<small>clear land</small></button>${PLANTS.map(k => `<button class="chip" data-do="land" data-t="${k}">${img(k === 'tree' ? 'sapling' : NODES[k].res)}${PLANT_NAME[k]}<small>plant, ${NODES[k].plant.food} food, ${NODES[k].grow / 3600} h</small></button>`).join('')}</div><p class="lead">Buildings</p><div class="list">${ready.map(k => item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, cost(BUILDINGS[k].cost) + big(BUILDINGS[k].cost), `data-do="placing" data-t="${k}"`, !sim.has(BUILDINGS[k].cost))).join('')
       + later.map(k => item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, `<span class="why">${sim.buildBlock(k)}</span>`, 'disabled', true)).join('')}</div>`;
   },
 
@@ -3903,7 +3905,7 @@ function staged(stage) {
 }
 
 // ---------- the guidebook ----------
-const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Move a building.</b> Tap it, then Move it. The first move of each building is free, and after that it costs half the materials. Pulling one down gives half back.</p><p><b>Plant again.</b> Felled trees, oaks, flax and herbs are gone for good, and their ground is free to build on. Switch on Replant when you tap one, or plant more from Build. Berry bushes, hives and boulders come back by themselves, unless you dig them up.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
+const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Move a building.</b> Tap it, then Move it. The first move of each building is free, and after that it costs half the materials. Pulling one down gives half back.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes, hives and fish come back after an hour or two. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
