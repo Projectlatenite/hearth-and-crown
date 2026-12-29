@@ -535,6 +535,7 @@ const R = 16, N = 5, W = R * N;          // region size, regions per side, world
 const HOME = 12;                          // index of the middle region
 const DAY = 900, NIGHT = 0.82;            // seconds per day, when night starts
 const PACE = 0.77, WALK = 1.75;           // how fast people work and walk. Lower is calmer
+const GATHER = 1.25;                      // gathering from the land goes this much faster than other work
 const EAT = 480;                          // seconds for one of the five to eat one food. Townsfolk eat half as much
 const CREW = 5;                           // people who take orders. Everyone else lives in the town
 const MAXLV = 50, STEP = 56, CURVE = 2.31;    // level L takes STEP * (L-1)^CURVE seconds of practice: 10 is 2.5 hours, 20 is 14, 30 is 37, 40 is 74
@@ -1489,7 +1490,7 @@ class Sim {
     t.miss = 0; p.act = N0.job; p.note = '';
     this.train(p, N0.job, dt);
     if (!p.carry && this.res[N0.res] >= this.cap()) { this.full(p, N0.res); return this.beat(p, n, N0, dt); }   // nowhere to put it: they practise, and nothing is used up
-    p.prog += dt * this.rate(p, N0.job);
+    p.prog += dt * GATHER * this.rate(p, N0.job);
     this.beat(p, n, N0, dt);
     while (p.prog >= N0.sec && n.amt > 0 && (!p.carry || p.carry.n < full)) {
       p.prog -= N0.sec; n.amt--;
