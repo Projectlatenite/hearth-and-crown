@@ -173,6 +173,9 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 .crewlist .owl{position:absolute;left:40px;top:3px;z-index:1}
 #five .held{border-color:#e39a1c}#five .held span{background:#ffd982;border-color:#e39a1c}
 .job{margin:0 0 7px;font-size:15px;line-height:1.2}.lv.go{background:#5c4632;border-radius:5px}.lv.go u{background:#ffc93c}.job .lv{height:11px;margin:4px 0 0;border:1.5px solid #2a1a10}.crewlist .job{margin:2px 0;font-size:13.5px}.crewlist .job .lv{height:9px}#five .lv{height:8px}
+
+.trade .btn small{display:block;font-weight:600;font-size:12px;line-height:1.1}.part{margin:16px 0 0;font-size:20px}
+.trade.deal{grid-template-columns:44px 1fr 1fr}.trade.deal img{grid-row:span 2}.trade.deal span{grid-column:2/4}
 </style>
 </head>
 <body>
@@ -280,10 +283,10 @@ const DATA = (() => {
     tree:  { name: 'Tree', res: 'wood', job: 'chop', lv: 1, amt: 60, endless: true, steady: true, sec: 45, plant: { food: 5 }, grow: 10800, order: 'Chop wood' },
     oak:   { name: 'Old oak', res: 'hardwood', job: 'chop', lv: 15, amt: 60, endless: true, sec: 75, plant: { food: 15 }, grow: 21600, order: 'Fell oaks', from: 'Old oaks stand among the trees near home and in the forests.' },
     rock:  { name: 'Boulder', res: 'stone', job: 'mine', lv: 1, amt: 60, endless: true, steady: true, sec: 50, order: 'Mine stone' },
-    berry: { name: 'Berry bush', res: 'food', job: 'forage', lv: 1, amt: 30, sec: 30, load: 10, regrow: 3600, plant: { food: 15 }, grow: 5400, order: 'Pick berries' },
+    berry: { name: 'Berry bush', res: 'food', job: 'forage', lv: 1, amt: 30, sec: 30, load: 10, regrow: 300, plant: { food: 15 }, grow: 300, order: 'Pick berries' },
     flax:  { name: 'Wild flax', res: 'fibre', job: 'forage', lv: 1, amt: 25, sec: 35, load: 10, plant: { food: 5 }, grow: 5400, order: 'Gather flax' },
-    fish:  { name: 'Fishing spot', res: 'food', job: 'fish', lv: 1, amt: 80, sec: 28, regrow: 3600, order: 'Catch fish', tool: 'rod' },
-    pike:  { name: 'Deep shoal', res: 'food', job: 'fish', lv: 15, amt: 160, sec: 16, regrow: 3600, order: 'Fish the deeps', tool: 'rod' },
+    fish:  { name: 'Fishing spot', res: 'food', job: 'fish', lv: 1, amt: 80, steady: true, sec: 28, regrow: 3600, order: 'Catch fish', tool: 'rod' },
+    pike:  { name: 'Deep shoal', res: 'food', job: 'fish', lv: 15, amt: 160, steady: true, sec: 16, regrow: 3600, order: 'Fish the deeps', tool: 'rod' },
     clay:  { name: 'Clay bank', res: 'clay', job: 'mine', lv: 10, amt: 200, sec: 45, order: 'Dig clay', land: 2, from: 'Scout the Red Banks. Digging it takes a level 10 miner.' },
     ore:   { name: 'Iron vein', res: 'ore', job: 'mine', lv: 20, amt: 200, sec: 60, order: 'Mine iron ore', tech: 'metal', land: 2, from: 'Scout the Iron Hills. A quarry can mine it too.' },
     coal:  { name: 'Coal seam', res: 'coal', job: 'mine', lv: 25, amt: 200, sec: 65, order: 'Mine coal', tool: 'pick2', land: 4, from: 'Scout Greypeak or the Golden Fells in the far lands. A quarry can mine it too.' },
@@ -295,6 +298,17 @@ const DATA = (() => {
     crystal:{ name: 'Moon crystal', res: 'crystal', job: 'mine', lv: 33, amt: 60, sec: 110, order: 'Cut crystal', tool: 'pick2', tech: 'alchemy', land: 4, from: 'Scout Greypeak or the Golden Fells in the far lands. A quarry can cut it too.' },
   };
 
+  // What swims in every fishing spot. A fisher lands the best one they can: it takes the stage, the level and any one of the gear.
+  // All take as long to catch, and food is what one of them is worth.
+  const FISH = {
+    perch:    { name: 'Perch', stage: 1, lv: 1, gear: ['rod', 'rod2', 'rod3', 'rod4'], food: 1 },
+    trout:    { name: 'Trout', stage: 2, lv: 5, gear: ['rod2', 'rod3', 'rod4'], food: 2 },
+    salmon:   { name: 'Salmon', stage: 3, lv: 12, gear: ['net', 'net2'], food: 3 },
+    bigpike:  { name: 'Pike', stage: 4, lv: 18, gear: ['rod3', 'rod4'], food: 4 },
+    sturgeon: { name: 'Sturgeon', stage: 5, lv: 26, gear: ['net2'], food: 5 },
+    catfish:  { name: 'Great catfish', stage: 6, lv: 32, gear: ['rod4'], food: 6 },
+  };
+
   // eff: how much practice the maker or builder gets from it, whatever it costs.
   // One-off tools and improvements. Everyone in town benefits once made.
   const TOOLS = {
@@ -302,7 +316,8 @@ const DATA = (() => {
     basket: { name: 'Woven baskets', at: 'bench', lv: 1, cost: { fibre: 30, wood: 30 }, eff: 45, sec: 12, carry: 3, text: 'Everyone carries 3 more' },
     hoe:    { name: 'Hoe', at: 'bench', lv: 4, cost: { wood: 125, stone: 75, fibre: 15 }, eff: 48, sec: 12, job: 'farm', mul: 1.1, text: 'Lets you plant farms' },
     rod:    { name: 'Fishing rods', at: 'bench', lv: 3, cost: { wood: 125, fibre: 30 }, eff: 45, sec: 12, text: 'Lets people catch fish' },
-    net:    { name: 'Fishing nets', at: 'bench', lv: 12, cost: { fibre: 120, wood: 200 }, eff: 120, sec: 14, job: 'fish', use: 10, mul: 1.5, text: 'Fish 50% faster, from Fishing level 10' },
+    rod2:   { name: 'Line rods', at: 'bench', lv: 7, cost: { wood: 200, fibre: 60 }, eff: 70, sec: 14, text: 'Strong enough for trout, from Fishing level 5' },
+    net:    { name: 'Fishing nets', at: 'bench', lv: 12, cost: { fibre: 120, wood: 200 }, eff: 120, sec: 14, job: 'fish', use: 10, mul: 1 / 0.7, text: 'Fishing takes 30% less time, from Fishing level 10. Lands salmon' },
     sickle: { name: 'Sickle', at: 'bench', lv: 6, cost: { wood: 150, stone: 200, fibre: 15 }, eff: 80, sec: 14, job: 'forage', mul: 1.3, text: 'Gather herbs and honey 30% faster' },
     barrow: { name: 'Wheelbarrows', at: 'bench', tech: 'carpentry', lv: 12, cost: { planks: 120, wood: 300 }, eff: 140, sec: 22, carry: 5, text: 'Everyone carries 5 more' },
     axe2:   { name: 'Iron axe', at: 'smithy', lv: 18, cost: { iron: 45, wood: 300 }, eff: 90, sec: 24, job: 'chop', use: 15, mul: 1 / 0.7, text: 'Chopping takes 30% less time, from Woodcutting level 15' },
@@ -311,6 +326,9 @@ const DATA = (() => {
     saw:    { name: 'Iron tools', at: 'smithy', lv: 20, cost: { iron: 75, planks: 75 }, eff: 100, sec: 28, job: 'craft', use: 15, mul: 1.4, text: 'Craft 40% faster, from Crafting level 15' },
     axe3:   { name: 'Steel axe', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 60, wood: 600 }, eff: 160, sec: 36, job: 'chop', use: 28, mul: 2, text: 'Chopping takes 50% less time, from Woodcutting level 28' },
     pick3:  { name: 'Steel pick', at: 'smithy', tech: 'steel', lv: 28, cost: { steel: 75, wood: 600 }, eff: 170, sec: 36, job: 'mine', use: 28, mul: 2, text: 'Mining takes 50% less time, from Mining level 28' },
+    rod3:   { name: 'Iron-hooked rods', at: 'smithy', lv: 18, cost: { iron: 45, wood: 300, fibre: 60 }, eff: 90, sec: 24, text: 'Holds a pike, from Fishing level 18' },
+    net2:   { name: 'Drag nets', at: 'smithy', tech: 'steel', lv: 26, cost: { steel: 60, wood: 600, fibre: 180 }, eff: 160, sec: 36, job: 'fish', use: 26, mul: 2, text: 'Fishing takes 50% less time, from Fishing level 26. Lands sturgeon' },
+    rod4:   { name: 'Steel-hooked rods', at: 'smithy', tech: 'steel', lv: 30, cost: { steel: 75, hardwood: 150, fibre: 120 }, eff: 170, sec: 36, text: 'Holds a great catfish, from Fishing level 32' },
     crane:  { name: 'Builder\'s crane', at: 'bench', tech: 'machines', lv: 28, cost: { steel: 60, planks: 300, fibre: 180 }, eff: 360, sec: 40, job: 'build', learn: 1.6, text: 'Builders learn 60% more from each building' },
     // spells are written once at the alchemist's tower, then cast from the Magic menu
     growth: { name: 'Verdant Growth', at: 'alchemy', lv: 1, cost: { essence: 20, herbs: 40 }, sec: 24, spell: true, text: 'Every field ripens and every bush fills, even in winter' },
@@ -454,7 +472,7 @@ const DATA = (() => {
       ['Gather 40 stone', s => [s.got.stone, 40], 'Boulders and trees never run out.'],
       skill('chop', 4), skill('mine', 4, 'At level 10 a miner can dig clay.'),
     ] },
-    { name: 'Hamlet', about: 'A few homes around a farm. Newcomers join you, and you look beyond your own land for the first time.', unlock: 'Cottages, farms and storehouses. You can welcome newcomers and scout the land nearby. The first three join you to make your five.', goals: [
+    { name: 'Hamlet', about: 'A few homes around a farm. Newcomers join you, and you look beyond your own land for the first time.', unlock: 'Cottages, farms and storehouses. You can welcome newcomers and scout the land nearby. The first three join you to make your five. New in the water: trout. A peddler calls at your storehouse to trade.', goals: [
       ['Make a hoe and plant a farm', s => [s.count('farm'), 1], 'Craft the hoe at your workstation first. Put the farm near the pond or a well.', 'b:farm'],
       ['Build a storehouse', s => [s.count('store'), 1], 'When stores are full nothing more comes in, so this matters most while you are away.', 'b:store'],
       ['Reach 4 people', s => [s.people.length, 4], 'Build cottages for beds, then open People and welcome newcomers.', ['b:cottage']],
@@ -463,7 +481,7 @@ const DATA = (() => {
       ['Gather 40 clay', s => [s.got.clay, 40], 'Look for clay banks beyond your land. A miner needs level 10.', ['r:clay']],
       skill('mine', 10, 'Mining level 20 is what it takes to dig iron.'), skill('craft', 6, 'Making planks is good practice.'),
     ] },
-    { name: 'Village', about: 'A working community with a library, machines and metal. Raiders begin to notice you.', unlock: 'The first machines. But word of your town is spreading: raiders may come. Everyone will fight, so make spears and bows for them.', goals: [
+    { name: 'Village', about: 'A working community with a library, machines and metal. Raiders begin to notice you.', unlock: 'The first machines. But word of your town is spreading: raiders may come. Everyone will fight, so make spears and bows for them. New in the water: salmon. The peddler becomes a trader.', goals: [
       ['Research 4 ideas', s => [s.techCount(), 4], 'Send someone to study at the library, then open Learn.', ['b:library']],
       ['Build a sawmill', s => [s.count('sawmill'), 1], 'Needs Carpentry.', 'b:sawmill'],
       ['Reach 9 people', s => [s.people.length, 9], 'Beds and food first, then welcome newcomers. They settle down as townsfolk.', ['b:cottage']],
@@ -472,7 +490,7 @@ const DATA = (() => {
       ['Smelt 60 iron', s => [s.got.iron, 60], 'Iron ore takes a level 20 miner, and smelting a level 15 crafter.', ['r:iron']],
       skill('mine', 20), skill('chop', 15, 'Level 15 lets a forester fell old oaks for hardwood.'), skill('craft', 16),
     ] },
-    { name: 'Town', about: 'Brick houses, bread, trade and soldiers. The far lands open up, with coal, gold and moon crystal.', unlock: 'Townhouses, windmill, market and tavern. The far lands are open to scouts.', goals: [
+    { name: 'Town', about: 'Brick houses, bread, trade and soldiers. The far lands open up, with coal, gold and moon crystal.', unlock: 'Townhouses, windmill, market and tavern. The far lands are open to scouts. New in the water: pike. A real merchant takes over the trade.', goals: [
       ['Forge an iron axe', s => [s.tools.axe2 ? 1 : 0, 1], 'Smelt iron at the smithy.', 't:axe2'],
       ['Forge an iron pick', s => [s.tools.pick2 ? 1 : 0, 1], 'It lets you reach coal and gold.', 't:pick2'],
       ['Build a windmill', s => [s.count('windmill'), 1], 'Needs Milling.', 'b:windmill'],
@@ -482,7 +500,7 @@ const DATA = (() => {
       ['Gather 400 hardwood', s => [s.got.hardwood, 400], 'Fell old oaks with a level 15 forester.', ['r:hardwood']],
       skill('mine', 28, 'Coal takes level 25, and gold level 30.'), skill('craft', 26, 'Steel takes level 25.'), skill('build', 24),
     ] },
-    { name: 'City', about: 'Steel, magic and machines that run themselves, all building up to a castle.', unlock: 'The chapel, and plans for a castle.', goals: [
+    { name: 'City', about: 'Steel, magic and machines that run themselves, all building up to a castle.', unlock: 'The chapel, and plans for a castle. New in the water: sturgeon. A guild merchant comes with iron.', goals: [
       ['Forge 400 steel', s => [s.got.steel, 400], 'Needs Steelmaking and coal from the far lands.', ['r:steel']],
       ['Build a chapel', s => [s.count('chapel'), 1], 'Needs Cathedral craft.', 'b:chapel'],
       ['Write a spell', s => [Object.keys(SPELLS).some(k => s.tools[k]) ? 1 : 0, 1], 'Needs Alchemy, an alchemist\'s tower and moon crystal from the far lands.', ['b:alchemy', 'r:essence']],
@@ -491,11 +509,27 @@ const DATA = (() => {
       ['Raise the castle', s => [s.count('castle'), 1], 'Needs Engineering, a level 30 builder and storehouses that hold 2000 of each good.', 'b:castle'],
       skill('mine', 36), skill('craft', 32), skill('study', 34),
     ] },
-    { name: 'Kingdom', about: 'You wear the crown. The town carries on for as long as you like, with new royal decrees to fulfil.', unlock: 'You built a civilization from one campfire. Keep growing as long as you like.', goals: [] },
+    { name: 'Kingdom', about: 'You wear the crown. The town carries on for as long as you like, with new royal decrees to fulfil.', unlock: 'You built a civilization from one campfire. Keep growing as long as you like. New in the water: great catfish. The royal merchant calls.', goals: [] },
   ];
 
   // Market prices in gold per 10 units: what it pays you, what it charges.
   const PRICES = { wood: [1, 3], hardwood: [4, 9], stone: [1, 3], fibre: [1, 3], food: [1, 4], grain: [1, 3], clay: [1, 4], planks: [3, 7], bricks: [3, 7], ore: [3, 7], coal: [3, 8], iron: [7, 15], steel: [16, 34], herbs: [1, 4], sulphur: [3, 8], nitre: [3, 8], crystal: [6, 14], powder: [8, 18] };
+
+  // Who calls at the storehouse, by stage. purse: gold's worth of goods they take in a visit. rate: how well they pay.
+  const VISIT = 3600;
+  const MERCHANTS = [null, null,
+    { name: 'Peddler', icon: 'barrow', purse: 20, rate: 1, text: 'A pack on their back and a small purse' },
+    { name: 'Trader', icon: 'barrow', purse: 40, rate: 1.1, text: 'A handcart of goods and a better price' },
+    { name: 'Merchant', icon: 'market', purse: 70, rate: 1.2, text: 'A stall of their own and an eye for rare fish' },
+    { name: 'Guild merchant', icon: 'market', purse: 110, rate: 1.35, text: 'Wagons, scales and iron from afar' },
+    { name: 'Royal merchant', icon: 'gold', purse: 160, rate: 1.5, text: 'Buys for the crown and pays like it' },
+  ];
+  // What they take: the stage they start to and gold for ten. Kinds of fresh food are kept count of apart, though all are eaten as food.
+  const GOODS = { berry: { name: 'Berries', icon: 'food', stage: 2, price: 2 }, perch: { stage: 2, price: 2 }, trout: { stage: 2, price: 4 }, salmon: { stage: 3, price: 7 }, honey: { name: 'Honey', icon: 'food', stage: 4, price: 4 }, bigpike: { stage: 4, price: 10 }, sturgeon: { stage: 5, price: 14 }, catfish: { stage: 6, price: 18 }, food: { name: 'Other food', stage: 2 },
+    wood: { stage: 2 }, stone: { stage: 2 }, fibre: { stage: 2 }, grain: { stage: 3 }, herbs: { stage: 3 }, clay: { stage: 3 }, planks: { stage: 3 }, bricks: { stage: 4 }, hardwood: { stage: 4 }, ore: { stage: 4 }, coal: { stage: 5 }, iron: { stage: 5 }, steel: { stage: 6 }, crystal: { stage: 6 } };
+  for (const k in GOODS) { const g = GOODS[k]; g.name = g.name || (FISH[k] || RES[k]).name; g.icon = g.icon || k; g.price = g.price || PRICES[k][0]; }
+  // What they pay in instead of gold: equal worth of each thing in it.
+  const BUNDLES = { builder: { name: 'Builder\'s bundle', stage: 2, of: ['wood', 'stone'] }, mason: { name: 'Mason\'s bundle', stage: 3, of: ['clay', 'planks'] }, joiner: { name: 'Joiner\'s bundle', stage: 4, of: ['hardwood', 'bricks'] }, smith: { name: 'Smith\'s bundle', stage: 5, of: ['iron', 'coal'] }, royal: { name: 'Royal bundle', stage: 6, of: ['steel', 'crystal'] } };
 
   const NAMES = {
     m: ['Aldric', 'Bram', 'Cedric', 'Dunstan', 'Edmund', 'Finn', 'Godric', 'Hugh', 'Ivo', 'Jory', 'Leofric', 'Merek', 'Osric', 'Perrin', 'Roland', 'Simon', 'Tobin', 'Ulric', 'Wystan', 'Gareth'],
@@ -511,6 +545,7 @@ const DATA = (() => {
   const UNLOCKS = {}; for (const j in JOBS) UNLOCKS[j] = [];
   const opens = (job, lv, name, icon) => { if (lv > 1) UNLOCKS[job].push([lv, name, icon]); };
   for (const k in NODES) opens(NODES[k].job, NODES[k].lv, NODES[k].order, k === 'pike' ? 'rod' : NODES[k].res);
+  for (const k in FISH) opens('fish', FISH[k].lv, `Catch ${FISH[k].name.toLowerCase()}`, k);
   for (const k in RECIPES) if (RECIPES[k].at !== 'quarry' || k === 'qstone') opens(RECIPES[k].job || 'craft', RECIPES[k].lv, RECIPES[k].name, Object.keys(RECIPES[k].out)[0]);
   for (const k in BUILDINGS) if (BUILDINGS[k].lv) opens('build', BUILDINGS[k].lv, BUILDINGS[k].name, k);
   for (const k in TOOLS) { opens(TOOLS[k].spell ? 'brew' : 'craft', TOOLS[k].lv, TOOLS[k].name, k); if (TOOLS[k].use) opens(TOOLS[k].job, TOOLS[k].use, `Use the ${TOOLS[k].name.toLowerCase()}`, k); }
@@ -519,7 +554,7 @@ const DATA = (() => {
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { UNLOCKS, RES, JOBS, NODES, TOOLS, RECIPES, BUILDINGS, LINKS, SPELLS, WEAPONS, TITLES, FOES, SEASONS, TECHS, TRAITS, STAGES, PRICES, NAMES, BIOMES };
+  return { VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, LINKS, SPELLS, WEAPONS, TITLES, FOES, SEASONS, TECHS, TRAITS, STAGES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -530,7 +565,7 @@ if (typeof module !== 'undefined') module.exports = DATA;
 // so tests can run it in Node at any speed.
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
-const { RES, NODES, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, FOES, SEASONS, BIOMES } = D;
+const { VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, FOES, SEASONS, BIOMES } = D;
 
 const R = 16, N = 5, W = R * N;          // region size, regions per side, world size
 const HOME = 12;                          // index of the middle region
@@ -808,6 +843,7 @@ class Sim {
     return PACE * this.toolMul(p, job) * (1 + 0.015 * (this.level(p, job) - 1)) * (p.trait === job || (job === 'brew' && p.trait === 'craft') ? 1.2 : 1) * (1 + this.helping() / 100)
       * (this.on('haste') ? 2 : 1) * (0.75 + this.joy() / 200) * (this.techs.medicine ? 1.15 : 1) * (this.hungry > 0 ? 0.5 : 1);
   }
+  fishFor(p) { let best = 'perch'; const l = this.level(p, 'fish'); for (const k in FISH) if (this.stage >= FISH[k].stage && l >= FISH[k].lv && FISH[k].gear.some(t => this.tools[t])) best = k; return best; }   // the best fish p can land
   pick(p, N0) {                           // how fast p gathers
     const full = this.carryMax(p) * N0.sec;
     if (N0.load) return full / N0.load;
@@ -1168,6 +1204,38 @@ class Sim {
     if (this.people.some(q => q.task?.k === 'explore' && q.task.r === r)) return 'Someone is already scouting there';
     if (!(r in this.scouting)) { this.pay(this.scoutCost(r)); this.scouting[r] = 0; }
     return this.order(p, { k: 'explore', r });
+  }
+  // How many of each kind of fresh food are left. What is eaten or paid comes out of the other food first, then the plainest kinds.
+  larder() {
+    const F = this.fresh = this.fresh || {}, kinds = Object.keys(GOODS).filter(k => F[k]).sort((a, b) => GOODS[a].price - GOODS[b].price), worth = k => FISH[k]?.food || 1;
+    let over = kinds.reduce((n, k) => n + F[k] * worth(k), 0) - this.res.food;
+    for (const k of kinds) if (over > 0) { const n = Math.min(F[k], Math.ceil(over / worth(k))); F[k] -= n; over -= n * worth(k); }
+    return F;
+  }
+  // The merchant at the storehouse. One visit's purse is spent, and the next comes an hour after.
+  tradeBlock() { return this.stage < 2 ? 'Reach the Hamlet stage first' : this.count('store') ? '' : 'Needs a storehouse'; }
+  merchant() {
+    if (!this.trader || this.time - this.trader.at >= VISIT || this.time < this.trader.at) this.trader = { at: this.time, spent: 0 };
+    const M = MERCHANTS[this.stage], rate = M.rate * (this.count('market') ? 1.25 : 1); return { ...M, rate, left: Math.max(0, M.purse - this.trader.spent), next: this.trader.at + VISIT - this.time };
+  }
+  onHand(k) { if (k === 'food') return Math.floor(this.res.food - Object.entries(this.larder()).reduce((n, [q, m]) => n + m * (FISH[q]?.food || 1), 0)); return k in this.res ? Math.floor(this.res[k]) : this.larder()[k] || 0; }
+  worth(k, n) { return Math.floor(GOODS[k].price * n / 10 * this.merchant().rate + 1e-9); }
+  mostOf(k) { const M = this.merchant(); let n = Math.min(this.onHand(k), Math.floor((M.left + 1) * 10 / (GOODS[k].price * M.rate))); while (n > 0 && this.worth(k, n) > M.left) n--; return n; }   // as many as they can still pay for
+  payment(gold, by) { if (by === 'gold') return { gold }; const o = {}; for (const k of BUNDLES[by].of) o[k] = Math.floor(gold / 2 * 10 / PRICES[k][1]); return o; }
+  dealBlock(k, n, by) {
+    const G = GOODS[k], B = BUNDLES[by]; if (this.tradeBlock()) return this.tradeBlock();
+    if (this.stage < G.stage || (B && this.stage < B.stage)) return `Comes at the ${STAGES[Math.max(G.stage, B?.stage || 0)].name} stage`;
+    if (n < 1 || this.onHand(k) < n) return 'Not enough to sell';
+    const gold = this.worth(k, n), pay = this.payment(gold, by); if (gold > this.merchant().left) return 'Their purse is empty';
+    if (gold < 1 || Object.values(pay).some(m => m < 1)) return 'Too little for that';
+    return Object.keys(pay).some(r => this.res[r] + pay[r] > this.cap()) ? 'No room in your stores' : '';
+  }
+  deal(k, n, by = 'gold') {
+    const why = this.dealBlock(k, n, by); if (why) return why;
+    const gold = this.worth(k, n), pay = this.payment(gold, by); this.merchant(); this.trader.spent += gold;
+    if (k in this.res) this.res[k] -= n; else { this.fresh[k] -= n; this.res.food -= n * (FISH[k]?.food || 1); }
+    for (const r in pay) if (r === 'gold') this.gain(r, pay[r]); else this.res[r] += pay[r];   // bundles are not "gathered"
+    return '';
   }
   sell(k) { if (!this.count('market') || this.res[k] < 10 || this.res.gold >= this.cap()) return false; this.res[k] -= 10; this.gain('gold', PRICES[k][0]); return true; }
   buy(k) { if (!this.count('market') || this.res.gold < PRICES[k][1] || this.res[k] + 10 > this.cap()) return false; this.res.gold -= PRICES[k][1]; this.res[k] += 10; return true; }
@@ -1540,7 +1608,7 @@ class Sim {
     this.beat(p, n, N0, dt);
     while (p.prog >= N0.sec && n.amt > 0 && (!p.carry || p.carry.n < full)) {
       p.prog -= N0.sec; if (!N0.endless) n.amt--;
-      if (!p.carry) p.carry = { res: N0.res, n: 0 };
+      if (!p.carry) { p.carry = { res: N0.res, n: 0 }; if (N0.res === 'food') p.carry.kind = N0.job === 'fish' ? this.fishFor(p) : t.t; }
       p.carry.n++;
       if (n.amt <= 0) {
         this.emit('fell', { i: n.i, t: n.t });
@@ -1568,7 +1636,8 @@ class Sim {
     if (!p.carry) return true;
     const b = this.buildings.filter(o => o.done && BUILDINGS[o.t].store).sort((m, n) => Math.hypot(m.x - p.x, m.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z))[0];
     if (!this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true)) return false;
-    const a = this.gain(p.carry.res, p.carry.n);
+    const kind = p.carry.kind, each = FISH[kind]?.food || 1, a = this.gain(p.carry.res, p.carry.n * each);
+    if (kind) { this.larder(); this.fresh[kind] = (this.fresh[kind] || 0) + Math.floor(a / each); }
     if (a) this.emit('made', { res: p.carry.res, n: a, x: p.x, z: p.z });
     p.carry = null; p.note = ''; p.prog = 0; return true;   // what doesn't fit is left outside
   }
@@ -1736,7 +1805,7 @@ class Sim {
   save() {
     const nodes = [];
     for (const n of this.nodes.values()) if (this.seen[regionOf(n.i % W, Math.floor(n.i / W))]) nodes.push(n.amt > 0 ? [n.i, n.t, n.amt, 0, n.cut ? 'cut' : 0] : [n.i, n.t, 0, Math.round(n.back || 0), n.plan ? 'plan' : n.young ? (n.cut ? 'youngcut' : 'young') : n.cut ? 'cut' : 0]);
-    const keep = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear'];
+    const keep = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader'];
     const o = { v: SAVE_VERSION, savedAt: Date.now(), nodes };
     for (const k of keep) o[k] = this[k];
     o.people = this.people.map(p => ({ ...p, path: null, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }));
@@ -1761,6 +1830,7 @@ class Sim {
     for (let [i, t, amt, back, how] of nodes) {
       if (NODES[t]?.endless && !/plan|young/.test(how || '')) amt = NODES[t].amt;   // worn down in an older version: whole again
       if (!NODES[t] || (amt <= 0 && !NODES[t].regrow && !/plan|young/.test(how || ''))) continue;   // old stumps are cleared away
+      if (back) back = Math.min(back, this.time + Math.max(NODES[t].regrow || 0, NODES[t].grow || 0));   // older versions made them wait longer
       const n = { i, t, amt, back }; if (how === 'plan') n.plan = true; else if (how) { if (/young/.test(how)) n.young = true; if (/cut/.test(how)) n.cut = true; }
       this.nodes.set(i, n);
     }
@@ -2502,7 +2572,17 @@ const Models = (() => {
     hammer: tool(mallet, C.plank), saw: tool(mallet, '#8f9bab'),
     hoe: tool((k, c) => k.box(0.34, 0.08, 0.14, c, 0.13, 0.98, 0).box(0.14, 0.26, 0.05, c, 0.28, 0.76, 0), C.stone),
     sickle: tool((k, c) => k.box(0.08, 0.36, 0.05, c, 0.1, 0.98, 0, 0, 0, -0.7).box(0.08, 0.36, 0.05, c, 0.36, 0.96, 0, 0, 0, -2), C.iron),
-    rod: tool((k) => k.box(0.05, 0.5, 0.05, C.plank, 0, 1, 0).box(0.02, 0.9, 0.02, C.cloth, 0.3, 0.7, 0, 0, 0, 0.5).ball(0.09, C.red, 0.5, 0.65, 0), C.wood),
+    ...Object.fromEntries([['rod', C.plank, C.red], ['rod2', C.wood, C.gold], ['rod3', C.timber, '#8f9bab'], ['rod4', C.timber, '#7fb4e0']].map(([id, reel, float]) => [id, tool(k => { k.box(0.05, 0.5, 0.05, reel, 0, 1, 0).box(0.02, 0.9, 0.02, C.cloth, 0.3, 0.7, 0, 0, 0, 0.5).ball(0.09, float, 0.5, 0.65, 0); if (id !== 'rod') k.box(0.16, 0.16, 0.12, float, 0, 0.35, 0); }, C.wood)])),
+    // fish, side on: [length, depth, back, belly, fins]
+    ...Object.fromEntries(Object.entries({ perch: [0.42, 0.2, '#7d8a45', '#d9cf9a', '#d2603a'], trout: [0.48, 0.16, '#8a6f4c', '#e3cda8', '#c97a4a'], salmon: [0.52, 0.18, '#7f93a3', '#e59a83', '#6d7f8d'], bigpike: [0.6, 0.12, '#5c7443', '#cfd2a0', '#a8683a'], sturgeon: [0.62, 0.14, '#5d6470', '#c9c6bb', '#474d57'], catfish: [0.56, 0.21, '#4d4a45', '#b9ab92', '#3a3733'] }).map(([id, [l, d, back, belly, fin]]) => [id, () => {
+      const k = kit(), blob = (a, b, c, col, x, y) => { const g = new THREE.SphereGeometry(1, 18, 12); g.scale(a, b, c); k.put(g, col, x, y, 0); }, leaf = (w, h, x, y, r) => { const g = new THREE.ConeGeometry(w, h, 4); g.scale(1, 1, 0.25); g.rotateZ(r); k.put(g, fin, x, y, 0); };
+      blob(l, d, 0.11, back, 0, 0.5); blob(l * 0.93, d * 0.72, 0.114, belly, 0.01, 0.5 - d * 0.34);
+      leaf(d * 0.75, 0.24, -l - 0.05, 0.58, -2.2); leaf(d * 0.75, 0.24, -l - 0.05, 0.42, -0.95); leaf(0.13, 0.18, -0.04, 0.5 + d, 0.3); leaf(0.08, 0.14, 0.08, 0.5 - d, 2.8);
+      for (const z of [-0.1, 0.1]) k.ball(0.026, '#1c1a18', l * 0.72, 0.53, z);
+      if (id === 'catfish') for (const z of [-0.06, 0.06]) k.box(0.26, 0.014, 0.014, fin, l + 0.06, 0.42, z, 0, 0, -0.5);
+      if (id === 'sturgeon') for (let i = 0; i < 5; i++) leaf(0.04, 0.07, -0.34 + i * 0.16, 0.5 + d * (1 - Math.abs(i - 2) * 0.12), 0);
+      return k; }])),
+    net2: () => ICON.net().cyl(0.05, 0.05, 0.16, '#7fb4e0', -0.3, 0.22, 0, 8).cyl(0.05, 0.05, 0.16, '#7fb4e0', 0.3, 0.22, 0, 8).ball(0.08, '#7fb4e0', 0, 0.14, 0),
     net: () => { const k = kit(), g = new THREE.TorusGeometry(0.42, 0.035, 7, 26); g.rotateX(0.5); k.put(g, C.wood, 0, 0.62, 0); for (let i = -3; i < 4; i++) { const l = 2 * Math.sqrt(Math.max(0.01, 0.17 - i * i * 0.0144)); k.box(0.016, l, 0.016, C.cloth, i * 0.12, 0.62 - l / 2, 0, 0, 0.5).box(l, 0.016, 0.016, C.cloth, 0, 0.62 + i * 0.12, i * 0.06, 0, 0); } return k.cyl(0.035, 0.035, 0.5, C.timber, 0, -0.02, -0.2, 7); },
     basket: () => { const k = kit().cyl(0.42, 0.3, 0.42, C.thatch, 0, 0, 0, 10).cyl(0.45, 0.45, 0.07, C.wood, 0, 0.4, 0, 10); for (let i = 0; i < 5; i++) k.ball(0.13, i % 2 ? C.red : C.leaf, Math.cos(i * 1.25) * 0.2, 0.5, Math.sin(i * 1.25) * 0.2); return k; },
     barrow: () => kit().box(0.7, 0.3, 0.5, C.wood, 0, 0.28, 0).box(0.6, 0.05, 0.4, C.stone, 0, 0.56, 0).ball(0.16, C.stone, -0.1, 0.62, 0).ball(0.14, C.stone2, 0.14, 0.62, 0.05).cyl(0.2, 0.2, 0.08, C.timber, 0.46, 0.14, 0, 10, Math.PI / 2).box(0.6, 0.06, 0.06, C.timber, -0.55, 0.44, 0.2).box(0.6, 0.06, 0.06, C.timber, -0.55, 0.44, -0.2),
@@ -3370,7 +3450,7 @@ const Sound = {
 'use strict';
 // Ties it together: the interface, touch, saving and the clock.
 {
-const { RES, JOBS, NODES, TOOLS, RECIPES, BUILDINGS, TECHS, TRAITS, STAGES, PRICES, BIOMES, SPELLS, LINKS, UNLOCKS } = DATA;
+const { GOODS, BUNDLES, MERCHANTS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TECHS, TRAITS, STAGES, PRICES, BIOMES, SPELLS, LINKS, UNLOCKS } = DATA;
 const armsOf = p => `${p.gear ? RES[p.gear].name.toLowerCase().replace(/s$/, '') : 'unarmed'}${p.mail ? ', mail' : ''}`, MOON = '<i class="owl" title="Works through the night"></i>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -3422,7 +3502,8 @@ function doing(p) {
   const t = p.task;
   if (sim.night && !p.awake && !(p.owl && t)) return 'Heading home for the night';
   if (!t) return p.crew ? 'Waiting for orders' : 'Going about their day';
-  if (p.carry && t.drop) return `Carrying ${RES[p.carry.res].name.toLowerCase()} home`;
+  if (p.carry && t.drop) return `Carrying ${(FISH[p.carry.kind] || RES[p.carry.res]).name.toLowerCase()} home`;
+  if (t.k === 'gather' && NODES[t.t].job === 'fish') return `Fishing for ${FISH[p.carry?.kind || sim.fishFor(p)].name.toLowerCase()}`;
   const b = t.b && sim.building(t.b), name = b ? BUILDINGS[b.t].name.toLowerCase() : '';
   return { gather: () => ({ tree: 'Chopping wood', oak: 'Felling oaks', pike: 'Fishing the deeps', honey: 'Taking honey', rock: 'Mining stone', berry: 'Picking berries', flax: 'Gathering flax', fish: 'Fishing', clay: 'Digging clay', ore: 'Mining iron ore', coal: 'Mining coal', gold: 'Mining gold', herb: 'Gathering herbs', sulphur: 'Digging sulphur', nitre: 'Digging saltpetre', crystal: 'Cutting crystal' })[t.t],
     build: () => `Building the ${name}`, craft: () => `Making: ${TOOLS[t.tool].name.toLowerCase()}`, work: () => `${RECIPES[t.r].name} at the ${name}`,
@@ -3452,7 +3533,7 @@ const soon = s => s < 60 ? `about ${Math.max(1, Math.ceil(s / 10)) * 10} seconds
 // The job in hand: a bar, what it leads to and how long that takes.
 function headway(p, named) {
   const h = sim.headway(p); if (!h) return '';
-  const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && RES[h.res].name.toLowerCase();
+  const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && (h.kind === 'load' && NODES[p.task?.t]?.job === 'fish' ? FISH[p.carry?.kind || sim.fishFor(p)] : RES[h.res]).name.toLowerCase();
   const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', know: () => `Next knowledge${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
   return `<div class="job">${named ? `<b>${esc(p.name)}</b> ` : ''}<span>${words}</span><i class="lv go"><u style="width:${Math.round(h.f * 100)}%"></u></i></div>`;
 }
@@ -3491,6 +3572,10 @@ function strips(t, x, z, id) {
 }
 const things = list => { const c = {}; list.forEach(n => { c[n.t] = (c[n.t] || 0) + 1; }); return Object.keys(c).map(t => `${c[t]} ${NODES[t].name.toLowerCase()}${c[t] > 1 && !/s$|flax/i.test(NODES[t].name) ? (/bush$/.test(NODES[t].name) ? 'es' : 's') : ''}`).join(', '); };
 
+// What can be caught, and what each kind still takes.
+const shoals = () => '<p class="lead">What swims here. Each person lands the best they can</p><div class="list">' + Object.entries(FISH).map(([k, F]) => {
+  const lv = sim.best('fish') >= F.lv, gear = F.gear.some(t => sim.tools[t]), lacks = [sim.stage < F.stage && `the ${STAGES[F.stage].name} stage`, !lv && `Fishing level ${F.lv}`, !gear && TOOLS[F.gear[0]].name.toLowerCase()].filter(Boolean);
+  return `<div class="item ${lacks.length ? 'off' : ''}">${img(k)}<div><h3>${F.name}</h3><p>${F.food} food each</p>${lacks.length ? `<span class="why">Needs ${lacks.join(', ')}</span>` : `<b style="color:var(--ok)">Can be caught</b>`}</div></div>`; }).join('') + '</div>';
 const replanting = t => `<button class="item" data-do="replant">${img('sapling')}<div><h3>Replant as you go: ${sim.replant ? 'on' : 'off'}</h3><p>${sim.replant ? 'Everyone plants a new one wherever they pick the last of one. It takes over an hour to grow' : 'Nothing grows back, and each spot is left clear to build on'}</p></div></button>`;
 // Every skill as a bar. Tapping one shows what it opens up.
 function skills(p, still) {
@@ -3527,8 +3612,8 @@ const panels = {
     const N = NODES[n.t], why = sim.nodeBlock(n.t);
     const wait = Math.max(0, (n.back || 0) - sim.time), word = N.job === 'fish' ? '' : `<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : n.cut ? 'Leave it after all' : `Dig it up for good`}</button></div>${n.plan || n.cut ? '' : `<p style="margin:6px 0 0">It is gone for good then, and the ground is free to build on.${N.plant ? ` You can plant new ones wherever you like: open Build, then tap ${PLANT_NAME[n.t]}.` : ''}</p>`}`;
     if (n.plan) return top(img('sapling'), N.name, 'Waiting for someone to plant it.') + who('tendwork', null, 'Plant it', true) + word;
-    const head = top(img(N.res), N.name, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
-    return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow && !N.endless ? replanting(n.t) : '') : '') + word;
+    const head = top(img(N.res), N.name, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${N.job === 'fish' ? 'fish' : RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
+    return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, N.job === 'fish' ? 'Fish here' : `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow && !N.endless ? replanting(n.t) : '') : '') + (N.job === 'fish' ? shoals() : '') + word;
   },
 
   building() {
@@ -3542,6 +3627,7 @@ const panels = {
       if (crew.length) h += hands(crew) || `<p class="lead">Here now: ${crew.map(p => esc(p.name)).join(', ')}</p>`;
       if (B.beds) h += `<p class="lead">${sim.people.length} people, ${sim.beds()} beds in town</p>`;
       if (B.store) h += `<p class="lead">Your stores hold ${sim.cap()} of each good</p>`;
+      if (b.t === 'store' && !sim.tradeBlock()) h += `<div class="btns"><button class="btn" data-do="trade">Trade with the ${sim.merchant().name.toLowerCase()}</button></div>`;
       if (b.t === 'farm') h += `<div class="meter"><i style="width:${Math.round(b.grow * 100)}%"></i></div>` + (sim.cold && !sim.techs.winter ? '<p class="why">Frozen until spring. Learn Winter crops or build a greenhouse.</p>' : '') + who('farmwork', { k: 'farm', b: b.id }, 'Send the best farmer');
       if (b.t === 'library') h += `<p class="lead">${Math.floor(sim.know)} knowledge gathered</p>` + who('studywork', { k: 'study', b: b.id }, 'Send the best scholar') + `<div class="btns"><button class="btn" data-do="learn">Choose what to learn</button></div>`;
       if (b.t === 'barracks') h += `<p class="lead">${sim.soldiers().length} soldiers. Fighting level ${Sim.SOLDIER} makes one. Townsfolk drill here by themselves, more slowly.</p>` + who('trainwork', { k: 'train', b: b.id }, 'Send the best fighter') + `<div class="btns"><button class="btn" data-do="army">Soldiers and arms</button></div>`;
@@ -3607,8 +3693,16 @@ const panels = {
   },
 
   trade() {
-    return top(img('gold'), 'Market', `${sim.res.gold} gold. Goods trade ten at a time.`)
-      + (sim.count('market') ? Object.keys(PRICES).filter(k => sim.got[k] > 0 || sim.res[k] > 0).map(k => `<div class="trade">${img(k)}<span><b>${RES[k].name}</b><br>${sim.res[k]}</span><button class="btn soft" data-do="sell" data-k="${k}" ${sim.res[k] < 10 ? 'disabled' : ''}>Sell for ${PRICES[k][0]}</button><button class="btn" data-do="buy" data-k="${k}" ${sim.res.gold < PRICES[k][1] || sim.res[k] + 10 > sim.cap() ? 'disabled' : ''}>Buy for ${PRICES[k][1]}</button></div>`).join('') : '<p>Build a market first.</p>');
+    const why = sim.tradeBlock(), stall = !sim.count('market') ? '' : `<h3 class="part">Market stall</h3><p class="lead">Buys and sells anything, ten at a time, as often as you like</p>` + Object.keys(PRICES).filter(k => sim.got[k] > 0 || sim.res[k] > 0).map(k => `<div class="trade">${img(k)}<span><b>${RES[k].name}</b><br>${Math.floor(sim.res[k])}</span><button class="btn soft" data-do="sell" data-k="${k}" ${sim.res[k] < 10 ? 'disabled' : ''}>Sell for ${PRICES[k][0]}</button><button class="btn" data-do="buy" data-k="${k}" ${sim.res.gold < PRICES[k][1] || sim.res[k] + 10 > sim.cap() ? 'disabled' : ''}>Buy for ${PRICES[k][1]}</button></div>`).join('');
+    if (why) return top(img('gold'), 'Trade', `${sim.res.gold} gold`) + (stall || `<p class="why">${why}</p>`);
+    const M = sim.merchant(), by = BUNDLES[game.pay]?.stage <= sim.stage ? game.pay : 'gold', next = MERCHANTS[sim.stage + 1];
+    const got = (k, n) => Object.entries(sim.payment(sim.worth(k, n), by)).map(([r, m]) => `+${m} ${RES[r].name.toLowerCase()}`).join(', ');
+    const sell = (k, n, word) => { const no = sim.dealBlock(k, n, by); return `<button class="btn ${word ? '' : 'soft'}" data-do="deal" data-k="${k}" data-n="${n}" ${no ? 'disabled' : ''}>${word || `Sell ${n}`}<small>${no && no !== 'Not enough to sell' ? no : got(k, n)}</small></button>`; };
+    const list = Object.keys(GOODS).filter(k => sim.stage >= GOODS[k].stage && sim.onHand(k) > 0);
+    return top(img(M.icon), M.name, `${M.text}.`) + `<p class="lead">You have ${Math.floor(sim.res.gold)} gold. ${M.left ? `They can still buy ${M.left} gold's worth` : 'Their purse is empty'}. The next visit is in about ${span(M.next)}.</p>`
+      + `<p class="lead">Paid in</p><div class="row"><button class="chip ${by === 'gold' ? 'on' : ''}" data-do="payin" data-k="gold">${img('gold')}Gold</button>${Object.entries(BUNDLES).map(([k, B]) => `<button class="chip ${by === k ? 'on' : ''}" data-do="payin" data-k="${k}" ${B.stage > sim.stage ? 'disabled' : ''}>${img(B.of[0])}${B.name}<small>${B.stage > sim.stage ? STAGES[B.stage].name : B.of.map(r => RES[r].name.toLowerCase()).join(', ')}</small></button>`).join('')}</div>`
+      + (list.length ? list.map(k => { const n = sim.mostOf(k); return `<div class="trade deal">${img(GOODS[k].icon)}<span><b>${GOODS[k].name}</b> ${sim.onHand(k)}</span>${sell(k, 20)}${sell(k, n, `Sell ${n}`)}</div>`; }).join('') : '<p>Nothing to sell yet. Pick berries or catch some fish.</p>')
+      + (next ? `<p class="lead">At the ${STAGES[sim.stage + 1].name} stage: ${next.name.toLowerCase()}, who buys more, pays better and brings the ${Object.values(BUNDLES).find(B => B.stage === sim.stage + 1).name.toLowerCase()}</p>` : '') + stall;
   },
 
   map() {
@@ -3693,6 +3787,7 @@ const actions = {
   },
   recruit: d => { const p = sim.recruit(+d.i); if (p) { Sound.play('built'); view.look(p.x, p.z); draw(); } },
   tech: d => { if (!sim.learn(d.t)) { toast(`Needs ${TECHS[d.t].cost} knowledge`, 'bad'); Sound.play('no'); } draw(); },
+  payin: d => { game.pay = d.k; draw(); }, deal: d => { const why = sim.deal(d.k, +d.n, BUNDLES[game.pay]?.stage <= sim.stage ? game.pay : 'gold'); if (why) toast(why, 'bad'); Sound.play(why ? 'no' : 'store'); draw(); },
   sell: d => { if (sim.sell(d.k)) Sound.play('store'); draw(); }, buy: d => { if (sim.buy(d.k)) Sound.play('store'); draw(); },
   scout: d => { const r = game.panel.r, why = sim.scout(r, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
   placing: d => startPlacing(d.t),
@@ -3852,7 +3947,7 @@ function draw(fresh) {
   const canLearn = sim.count('library') && Object.keys(TECHS).some(k => !sim.techs[k] && !sim.techBlock(k) && sim.know >= TECHS[k].cost);
   const canCraft = Object.keys(TOOLS).some(k => !TOOLS[k].spell && !sim.tools[k] && !sim.toolBlock(k) && !(k in sim.orders) && sim.has(TOOLS[k].cost));
   const nav = list => list.map(([k, n, i, dot]) => `<button data-do="${k}" aria-label="${n}" class="${game.panel?.k === k ? 'on' : ''} ${dot ? 'dot' : ''}">${img(i)}${k === 'build' || k === 'craft' ? n : ''}</button>`).join('');
-  set($('tabs'), nav([['people', 'People', 'cottage', !sim.recruitBlock()], ['learn', 'Learn', 'know', canLearn], ...(sim.stage >= 3 ? [['army', 'Defence', 'army', !sim.peace && sim.armed() < pop / 2]] : []), ...(sim.count('alchemy') ? [['magic', 'Magic', 'essence']] : []), ...(sim.count('market') ? [['trade', 'Trade', 'gold']] : [])]));
+  set($('tabs'), nav([['people', 'People', 'cottage', !sim.recruitBlock()], ['learn', 'Learn', 'know', canLearn], ...(sim.stage >= 3 ? [['army', 'Defence', 'army', !sim.peace && sim.armed() < pop / 2]] : []), ...(sim.count('alchemy') ? [['magic', 'Magic', 'essence']] : []), ...(!sim.tradeBlock() || sim.count('market') ? [['trade', 'Trade', 'gold']] : [])]));
   set($('dock'), `<button data-do="guide" aria-label="Guidebook: ${met} of ${goals.length} goals done">${img('guide')}Guide<em>${met}/${goals.length}</em></button>` + nav([['craft', 'Craft', 'hammer', canCraft], ['build', 'Build', 'house']]));
   $('dock').hidden = $('five').hidden = !!game.panel; $('side').hidden = $('tabs').hidden = ['build', 'craft', 'people', 'learn', 'trade', 'building', 'army', 'magic', 'map'].includes(game.panel?.k);
   const G = game.place, B = game.panel?.k === 'building' && sim.building(game.panel.id);
@@ -3954,7 +4049,7 @@ function staged(stage) {
 }
 
 // ---------- the guidebook ----------
-const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap a finished one and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it. The first move of each building is free, and after that it costs half the materials. Your house always moves for free, at once and with the campfire, to any land you have discovered. Pulling one down gives half back.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes, hives and fish come back after an hour or two. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
+const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Trade.</b> From the Hamlet stage a merchant calls at your storehouse. Sell berries, fish and other goods for gold or for a bundle of materials. Each visit has a purse, and an hour later it is full again. As your town grows, better merchants come: they buy more kinds of goods, pay more and bring finer bundles. A market makes them pay a quarter more.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap a finished one and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it. The first move of each building is free, and after that it costs half the materials. Your house always moves for free, at once and with the campfire, to any land you have discovered. Pulling one down gives half back.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes are full again five minutes after they are picked clean, and new ones you plant take five minutes to grow. Fish and hives come back after an hour or two. Every fishing spot holds better fish as your town grows: new kinds need a higher Fishing level and better rods or nets, and are worth more food. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
