@@ -657,6 +657,7 @@ const STEEP = [{ food: 600, wood: 800, stone: 800, gold: 30 }, { food: 1000, woo
 const LORE = 1000;                       // seconds of study to work out a foreign skill
 const DECORS = 60;                       // decorations a town can hold, so that older phones keep up
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]], LONGEST = 30;   // the four ways a path runs, and the most of it laid in one go
+const SOONER = 711, QUICKEST = 237;      // seconds of tending: with the walking between rows that is 15 and 5 minutes on the clock
 const BARGAIN = 1 / 3, TRIPLE = 3;       // how often a merchant comes looking for one thing in particular, and how many times the price they pay for it
 const HAND = 1 / 3;                       // how fast townsfolk gather and learn by it, next to one of the five
 const TIRED = 120;                        // seconds someone is slow for in the morning after a night awake, at half speed
@@ -2003,6 +2004,12 @@ class Sim {
     p.note = ''; this.know = Math.min(KNOW, this.know + dt * this.rate(p, 'study') / 130);
   }
 
+  tending(p, b) { return this.rate(p, 'farm') * 1.25 * this.pace(b) * (this.cold ? 0.5 : 1) / 2400; }   // how much of a harvest p brings on in a second
+  // Every harvest comes SOONER seconds earlier than the work alone would bring it, however many tend it, but never in under QUICKEST.
+  sooner(b, p) {
+    const all = this.people.filter(q => q === p || (q.task?.k === 'farm' && q.task.b === b.id && !q.carry && !q.hidden && (q.act === 'farm' || q.act === 'walk'))), T = 1 / all.reduce((n, q) => n + this.tending(q, b), 0);
+    return T / Math.max(Math.min(T, QUICKEST), T - SOONER);
+  }
   do_farm(p, t, dt) {
     if (p.carry) { this.deliver(p); return; }
     const b = this.building(t.b);
@@ -2020,7 +2027,7 @@ class Sim {
     if (!on) return;
     if (this.cold && !this.techs.winter && b.grow < 1) { p.note = 'The ground is frozen. Nothing will grow until spring'; return; }
     p.note = ''; p.act = 'farm'; this.train(p, 'farm', dt);
-    b.grow += dt * this.rate(p, 'farm') * 1.25 * this.pace(b) * (this.cold ? 0.5 : 1) / 2400;
+    b.grow += dt * this.tending(p, b) * this.sooner(b, p);
     if (b.grow >= 1) {
       b.grow = 0;
       p.carry = { res: 'grain', n: Math.round((this.techs.rotation ? 90 : 60) * (this.knows('terrace') ? 1.4 : 1)) };
