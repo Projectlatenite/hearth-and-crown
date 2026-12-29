@@ -1033,13 +1033,13 @@ class Sim {
     return this.lvBlock('build', b.lv);
   }
   // dig: things in the way are fine, the builder digs them up first. Fish and other buildings never are.
-  canPlace(t, x, z, dig) {
+  canPlace(t, x, z, dig, self) {            // self: a building being moved, which may overlap where it stood
     const s = BUILDINGS[t].size;
     for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) {
       const X = x + a, Z = z + b;
       if (!inside(X, Z) || !this.seen[regionOf(X, Z)]) return false;
       const i = at(X, Z), n = this.nodes.get(i);
-      if (this.ground[i] === 1 || this.occ[i] || (n && (!dig || NODES[n.t].job === 'fish'))) return false;
+      if (this.ground[i] === 1 || (this.occ[i] && this.occ[i] !== self) || (n && (!dig || NODES[n.t].job === 'fish'))) return false;
     }
     return true;
   }
@@ -1069,10 +1069,28 @@ class Sim {
     const b = this.addBuilding(t, x, z, B.sec === 0, this.inTheWay(t, x, z));
     return b;
   }
+  // Moving a building. The first time costs nothing, after that half its materials. It is put up again at the new spot.
+  moveCost(b) { const c = {}; if (b.moved) for (const k in BUILDINGS[b.t].cost) c[k] = Math.ceil(BUILDINGS[b.t].cost[k] / 2); return c; }
+  moveBlock(b) {
+    if (BUILDINGS[b.t].fixed || b.t === 'road') return 'This stays where it is';
+    if (!b.done) return 'Finish it first';
+    if (this.raid) return 'Not while raiders are about';
+    return this.lvBlock('build', BUILDINGS[b.t].lv) || (this.has(this.moveCost(b)) ? '' : 'Not enough materials');
+  }
+  move(id, x, z) {
+    const b = this.building(id); if (!b || this.moveBlock(b) || (b.x === x && b.z === z) || !this.canPlace(b.t, x, z, true, id)) return false;
+    this.pay(this.moveCost(b));
+    const dig = this.inTheWay(b.t, x, z), s = BUILDINGS[b.t].size; delete b.dig; if (dig.length) b.dig = dig.map(n => n.i);
+    for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === id) this.occ[i] = 0;
+    for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) this.occ[at(x + a, z + c)] = id;
+    Object.assign(b, { x, z, done: false, prog: 0, effort: 0, moved: true, mended: true }); this.known = null;   // mended: putting it up again teaches nothing new
+    for (const p of this.people) { p.path = null; if (p.hidden) p.hidden = false; }
+    this.emit('moved', { b: id }); return true;
+  }
   demolish(id) {
     const b = this.building(id);
     if (!b || BUILDINGS[b.t].fixed) return false;
-    for (const k in BUILDINGS[b.t].cost) this.gain0(k, Math.floor(BUILDINGS[b.t].cost[k] * (b.done ? 0.5 : 1)));
+    for (const k in BUILDINGS[b.t].cost) this.gain0(k, Math.floor(BUILDINGS[b.t].cost[k] * (b.done && b.t !== 'road' ? 0.5 : b.moved && !b.done ? 0.5 : 1)));
     this.buildings = this.buildings.filter(o => o !== b); this.known = null;
     for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === id) this.occ[i] = 0;
     for (const p of this.people) {
@@ -1534,6 +1552,8 @@ class Sim {
   site(p, t) {                            // the building a task belongs to, once p stands at it
     const b = this.building(t.b);
     if (!b) { this.finish(p); return null; }
+    if (!b.done && t.k !== 'build') { p.act = ''; p.path = null; p.note = `Waiting for the ${BUILDINGS[b.t].name.toLowerCase()} to be put up`; return null; }
+    if (p.note.startsWith('Waiting for the ')) p.note = '';
     const r = this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true);
     return r ? b : null;
   }
@@ -1621,6 +1641,7 @@ class Sim {
     if (p.carry) { this.deliver(p); return; }
     const b = this.building(t.b);
     if (!b) return this.finish(p);
+    if (!b.done) return void this.site(p, t);
     const on = p.x >= b.x && p.z >= b.z && p.x <= b.x + 2 && p.z <= b.z + 2;
     t.stay = (t.stay || 0) - dt;
     if (!on || t.stay <= 0) {             // move between rows while tending
@@ -3225,7 +3246,7 @@ class View {
   }
 
   // ---------- placing a building ----------
-  setGhost(t, x, z) {
+  setGhost(t, x, z, self) {
     if (!t) { if (this.ghost) this.scene.remove(this.ghost); this.ghost = null; return; }
     const size = DATA.BUILDINGS[t].size, mid = (size - 1) / 2;
     if (!this.ghost || this.ghost.t !== t) {
@@ -3235,7 +3256,7 @@ class View {
       this.scene.add(g);
     }
     this.ghost.position.set(x + mid, 0.05, z + mid);
-    this.ghost.pad.material.color.set(this.sim.canPlace(t, x, z) ? '#6dff6a' : this.sim.canPlace(t, x, z, t !== 'road') ? '#ffd23d' : '#ff4a3d');
+    this.ghost.pad.material.color.set(this.sim.canPlace(t, x, z, false, self) ? '#6dff6a' : this.sim.canPlace(t, x, z, t !== 'road', self) ? '#ffd23d' : '#ff4a3d');
   }
 }
 
@@ -3492,7 +3513,8 @@ const panels = {
       }
       if (b.t === 'bench' || b.t === 'smithy') h += `<div class="btns"><button class="btn" data-do="craft">Make tools</button></div>`;
     }
-    if (!B.fixed) h += `<div class="btns"><button class="btn soft" data-do="remove">${game.panel.sure ? 'Tap again to pull it down' : b.done ? 'Pull down (half the materials back)' : 'Cancel (all materials back)'}</button></div>`;
+    if (!B.fixed && b.done && b.t !== 'road') { const why = sim.moveBlock(b); h += `<div class="btns"><button class="btn" data-do="move" ${why ? 'disabled' : ''}>Move it${b.moved ? '' : ', free the first time'}</button></div>` + (b.moved ? `<p class="lead">Moving it again costs half its materials</p>${cost(sim.moveCost(b))}` : '') + (why ? `<p class="why">${why}</p>` : ''); }
+    if (!B.fixed) h += `<div class="btns"><button class="btn soft" data-do="remove">${game.panel.sure ? 'Tap again to pull it down' : b.t === 'road' ? 'Lift it (all materials back)' : b.done || b.moved ? 'Pull down (half the materials back)' : 'Cancel (all materials back)'}</button></div>`;
     return h;
   },
 
@@ -3570,9 +3592,10 @@ const panels = {
       return top(img(k === 'dig' ? 'spade' : k === 'tree' ? 'sapling' : NODES[k].res), k === 'dig' ? 'Dig up' : `Plant ${PLANT_NAME[k].toLowerCase()}`, k === 'dig' ? 'Tap trees, bushes, rocks or ore to clear them for good. Tap again to change your mind.' : 'Tap clear ground, spot after spot. Tap a spot again to take it back.')
         + (k === 'dig' ? '' : cost(NODES[k].plant)) + `<p class="lead">${left ? `${left} still to do, ${busy ? `${busy} working on it` : 'nobody free to do it'}` : 'Nothing marked'}</p><div class="btns"><button class="btn" data-do="close">Done</button></div>`;
     }
-    const t = game.place.t, B = BUILDINGS[t], ok = sim.canPlace(t, game.place.x, game.place.z, t !== 'road'), dig = ok && t !== 'road' ? sim.inTheWay(t, game.place.x, game.place.z) : [], rich = sim.has(B.cost);
-    return top(img(t), B.name, t === 'road' ? 'Tap the ground to lay path. Tap a path to lift it.' : ok ? 'Tap the ground to move it.' : 'Something is in the way. Tap a clear spot.')
-      + cost(B.cost) + big(B.cost) + (t === 'road' ? '' : joined(t, game.place.x, game.place.z)) + (dig.length ? `<p class="why">The builder will first dig up ${things(dig)}, for good.</p>` : '') + (t === 'road' ? '' : `<div class="btns"><button class="btn soft" data-do="close">Cancel</button><button class="btn" data-do="confirm" ${ok && rich ? '' : 'disabled'}>${rich ? 'Build here' : 'Not enough materials'}</button></div>`);
+    const mv = game.place.move && sim.building(game.place.move); if (game.place.move && !mv) return null;
+    const t = game.place.t, B = BUILDINGS[t], price = mv ? sim.moveCost(mv) : B.cost, same = mv && mv.x === game.place.x && mv.z === game.place.z, ok = !same && sim.canPlace(t, game.place.x, game.place.z, t !== 'road', mv?.id), dig = ok && t !== 'road' ? sim.inTheWay(t, game.place.x, game.place.z) : [], rich = sim.has(price);
+    return top(img(t), mv ? `Move the ${B.name.toLowerCase()}` : B.name, same ? 'Tap where it should go.' : t === 'road' ? 'Tap the ground to lay path. Tap a path to lift it.' : ok ? 'Tap the ground to move it.' : 'Something is in the way. Tap a clear spot.')
+      + (mv && !mv.moved ? '<p class="lead">Free the first time. Someone puts it up again at the new spot.</p>' : cost(price) + (mv ? '' : big(B.cost))) + (t === 'road' ? '' : joined(t, game.place.x, game.place.z, mv?.id)) + (dig.length ? `<p class="why">The builder will first dig up ${things(dig)}, for good.</p>` : '') + (t === 'road' ? '' : `<div class="btns"><button class="btn soft" data-do="close">Cancel</button><button class="btn" data-do="confirm" ${ok && rich ? '' : 'disabled'}>${!rich ? 'Not enough materials' : mv ? 'Move here' : 'Build here'}</button></div>`);
   },
 };
 
@@ -3628,8 +3651,9 @@ const actions = {
   sell: d => { if (sim.sell(d.k)) Sound.play('store'); draw(); }, buy: d => { if (sim.buy(d.k)) Sound.play('store'); draw(); },
   scout: d => { const r = game.panel.r, why = sim.scout(r, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
   placing: d => startPlacing(d.t),
+  move: () => { const b = sim.building(game.panel.id); if (!b || sim.moveBlock(b)) return Sound.play('no'); game.panel = { k: 'place' }; game.selected = null; game.place = { t: b.t, x: b.x, z: b.z, move: b.id }; view.setGhost(b.t, b.x, b.z, b.id); Sound.play('tap'); draw(true); },
   confirm: () => {
-    const { t, x, z } = game.place, b = sim.place(t, x, z); if (!b) return Sound.play('no');
+    const { t, x, z, move } = game.place, b = move ? sim.move(move, x, z) && sim.building(move) : sim.place(t, x, z); if (!b) return Sound.play('no');
     const p = sim.choose({ k: 'build', b: b.id }, true);
     close(); Sound.play('yes');
     if (p) { sim.order(p, { k: 'build', b: b.id }); toast(`${p.name} will build it`, 'good'); }
@@ -3703,7 +3727,7 @@ function tap(px, py) {
     if (t === 'road') {
       const b = Sim.inside(x, z) && sim.building(sim.occ[Sim.at(x, z)]);
       if (b?.t === 'road') sim.demolish(b.id); else if (sim.place('road', x, z)) Sound.play('store'); else { Sound.play('no'); if (!sim.has(BUILDINGS.road.cost)) toast('Out of stone', 'bad'); }
-    } else { Object.assign(game.place, { x, z }); view.setGhost(t, x, z); Sound.play('tap'); }
+    } else { Object.assign(game.place, { x, z }); view.setGhost(t, x, z, game.place.move); Sound.play('tap'); }
     return draw();
   }
   const sel = game.selected && sim.person(game.selected), p = sel?.crew ? sel : null, hit = view.pick(px, py, !!p);
@@ -3784,7 +3808,7 @@ function draw(fresh) {
   set($('dock'), nav([['craft', 'Craft', 'hammer', canCraft], ['build', 'Build', 'house']]));
   $('dock').hidden = $('five').hidden = !!game.panel; $('side').hidden = $('tabs').hidden = ['build', 'craft', 'people', 'learn', 'trade', 'building', 'army', 'magic', 'map'].includes(game.panel?.k);
   const G = game.place, B = game.panel?.k === 'building' && sim.building(game.panel.id);
-  view.showLinks(G?.t && G.t !== 'road' ? strips(G.t, G.x, G.z) : B ? strips(B.t, B.x, B.z, B.id) : null);
+  view.showLinks(G?.t && G.t !== 'road' ? strips(G.t, G.x, G.z, G.move) : B ? strips(B.t, B.x, B.z, B.id) : null);
   const sheet = $('sheet');
   let html = game.panel ? panels[game.panel.k]() : '';
   if (html === null) { game.panel = null; game.selected = null; endPlacing(); html = ''; }
@@ -3843,6 +3867,7 @@ function news() {
     else if (e.type === 'made') { float(e.x, 1, e.z, `+${e.n}${img(e.res)}`); Sound.play('store'); }
     else if (e.type === 'building') view.syncBuilding(sim.building(e.b));
     else if (e.type === 'removed') view.removeBuilding(e.id);
+    else if (e.type === 'moved') { const b = sim.building(e.b); view.removeBuilding(e.b); if (b) view.syncBuilding(b, true); }
     else if (e.type === 'built') { const b = sim.building(e.b); if (b) { const m = (BUILDINGS[b.t].size - 1) / 2; view.puff(b.x + m, 0.6, b.z + m, '#ffd84d', 16); toast(`${BUILDINGS[b.t].name} finished`, 'good'); Sound.play('built'); } }
     else if (e.type === 'tool') { toast(`${TOOLS[e.k].name} made. ${TOOLS[e.k].text}`, 'good'); Sound.play('built'); }
     else if (e.type === 'tech') { toast(`Learned ${TECHS[e.k].name}: ${TECHS[e.k].text.toLowerCase()}`, 'good'); Sound.play('learn'); }
@@ -3878,7 +3903,7 @@ function staged(stage) {
 }
 
 // ---------- the guidebook ----------
-const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Plant again.</b> Felled trees, oaks, flax and herbs are gone for good, and their ground is free to build on. Switch on Replant when you tap one, or plant more from Build. Berry bushes, hives and boulders come back by themselves, unless you dig them up.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
+const HELP = `<p><b>Your five.</b> Up to five people take orders from you. They are always shown at the bottom, with what they are doing. Everyone else is townsfolk: they live here, defend the town and make work a little faster, but need no orders. Tap one of them to bring them into your five instead of someone else.</p><p><b>Give orders.</b> Tap a tree, rock, bush, field or building. Press the big button and the best one free goes, or choose who. You can also tap a person first and then the thing.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>It takes time.</b> The first level takes about an hour. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Move a building.</b> Tap it, then Move it. The first move of each building is free, and after that it costs half the materials. Pulling one down gives half back.</p><p><b>Plant again.</b> Felled trees, oaks, flax and herbs are gone for good, and their ground is free to build on. Switch on Replant when you tap one, or plant more from Build. Berry bushes, hives and boulders come back by themselves, unless you dig them up.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order any of your five at night and they will get up and work too.</p><p><b>Time never stops.</b> Your five carry on in real time while the game is closed. Once you have the materials, no building takes more than a minute.</p><p><b>Seasons.</b> Each lasts about an hour while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
