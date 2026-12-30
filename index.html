@@ -563,7 +563,7 @@ const DATA = (() => {
     farm:    { name: 'Farm', size: 3, near: ['water'], stage: 2, tool: 'hoe', lv: 2, cost: { wood: 200, fibre: 25 }, eff: 55, sec: 18, text: 'Grows grain for as long as someone tends it. Needs water nearby.' },
     well:    { name: 'Well', size: 1, stage: 2, lv: 3, cost: { stone: 450, wood: 200 }, eff: 130, sec: 22, joy: 6, text: 'Fresh water for everything within 7 tiles. The first one makes people happier. Homes by a lake have no need of it.' },
     commons: { name: 'Village for the people', size: 3, stage: 2, lv: 5, cost: { wood: 500, stone: 350, fibre: 40 }, eff: 200, sec: 50, unique: true, joy: 4, text: 'Lodgings for people who hope to join your kingdom. Three arrive when it is ready and three more at every new stage. They walk about town until you take them on.' },
-    road:    { name: 'Cobbles', size: 1, stage: 2, lv: 1, cost: { stone: 10 }, eff: 5, sec: 0, path: true, text: 'Paved streets and squares, in any length. People walk 60% faster.' },
+    road:    { name: 'Cobbles', size: 1, stage: 2, lv: 1, cost: { stone: 10 }, eff: 5, sec: 0, path: true, text: 'Paved streets and squares, in any length. People walk 60% faster. You can build on top of them.' },
     bridge:  { name: 'Bridge', size: 1, stage: 2, lv: 3, cost: { wood: 40, stone: 10 }, eff: 20, sec: 0, path: true, water: true, text: 'Planks over water, as long as you need. People can cross, and fish from it.' },
     boat:    { name: 'Fishing boat', size: 2, float: true, stage: 4, tech: 'ships', lv: 20, cost: { planks: 450, hardwood: 150, fibre: 250, iron: 30 }, eff: 650, sec: 50, text: 'Two people can sail out and fish the open water. It needs 24 joined squares of water and a mooring beside the shore. In winter it freezes in where it floats.' },
     library: { name: 'Library', size: 3, stage: 2, lv: 6, cost: { planks: 45, stone: 350, fibre: 30 }, eff: 120, sec: 60, unique: true, text: 'Scholars study here to unlock new knowledge.' },
@@ -1063,6 +1063,7 @@ class Sim {
     this.ground = new Uint8Array(W * W);  // 0 grass, 1 water, 2 sand, 3 rocky, 4 clay soil, 5 forest floor
     this.nodes = new Map();
     this.occ = new Int32Array(W * W);     // building id on each tile
+    this.pave = new Int32Array(W * W);    // cobbles lie underneath, so that things can stand on them
     const rand = rng(this.seed);
     const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     // Lands touching home always include forest, iron, clay and a lake.
@@ -1086,7 +1087,7 @@ class Sim {
       for (let tries = 0; left > 0 && tries < 400; tries++) {
         const spread = 4 + tries / 40, x = Math.round(cx + (rand() + rand() - 1) * spread), z = Math.round(cz + (rand() + rand() - 1) * spread), i = at(ox + x, oz + z);
         const path = Math.abs(x - 7.5 - 2 * Math.sin(z / 15 * Math.PI * 2)) < 1.1 || Math.abs(z - 7.5 - 2 * Math.sin(x / 15 * Math.PI * 2)) < 1.1;
-        if (x < 0 || z < 0 || x >= R || z >= R || this.nodes.has(i) || this.occ[i] || (this.ground[i] === 1) !== (t === 'pike') || (t === 'pike' && !this.shore(ox + x, oz + z)) || (path && SOLID[t])) continue;
+        if (x < 0 || z < 0 || x >= R || z >= R || this.nodes.has(i) || this.occ[i] || this.pave[i] || (this.ground[i] === 1) !== (t === 'pike') || (t === 'pike' && !this.shore(ox + x, oz + z)) || (path && SOLID[t])) continue;
         if (this.biomes[r] === 'home' && Math.hypot(x - 8, z - 8) < 5) continue;
         this.nodes.set(i, { t, i, amt: NODES[t].amt }); left--;
       }
@@ -1805,7 +1806,7 @@ class Sim {
   }
   // Why this square can't be dug, or ''. Water may never cut anyone off or shut in a building.
   lakeBlock(i, drawn) {
-    const x = i % W, z = Math.floor(i / W); if (this.occ[i]) return this.ground[i] === 1 ? `There is a ${this.building(this.occ[i])?.t === 'boat' ? 'boat moored' : 'bridge'} on it` : 'Something is built there';
+    const x = i % W, z = Math.floor(i / W); if (this.occ[i] || this.pave[i]) return this.ground[i] === 1 ? `There is a ${this.building(this.occ[i])?.t === 'boat' ? 'boat moored' : 'bridge'} on it` : 'Something is built there';
     if (this.ground[i] === 1) { const n = this.nodes.get(i); return n && NODES[n.t].job === 'fish' && this.fishRoom(i) == null && [...this.nodes.values()].filter(m => NODES[m.t].job === 'fish' && this.seen[regionOf(m.i % W, Math.floor(m.i / W))]).length < 2 ? 'This is your last fishing spot' : ''; }   // any water can be filled in
     const n = this.nodes.get(i); if (n) return n.plan ? 'Something is to be planted there' : `Dig up the ${NODES[n.t].name.toLowerCase()} first`;
     for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) if (!inside(x + a, z + c) || !this.seen[regionOf(x + a, z + c)]) return 'Too close to the edge of the land';
@@ -1922,7 +1923,7 @@ class Sim {
     if (NODES[t].stage > this.stage) return `Unlocks at the ${STAGES[NODES[t].stage].name} stage`;
     if (!inside(x, z) || !this.seen[regionOf(x, z)]) return 'Too far away';
     const i = at(x, z);
-    if (this.ground[i] === 1 || this.occ[i] || this.nodes.has(i)) return 'Something is there already';
+    if (this.ground[i] === 1 || this.occ[i] || this.pave[i] || this.nodes.has(i)) return 'Something is there already';
     return this.has(NODES[t].plant) ? '' : 'Not enough food to spare for seed';
   }
   sow(t, x, z) {                          // marks the spot; someone has to come and plant it
@@ -1942,7 +1943,7 @@ class Sim {
   static facing(i) { const h = Math.sin(i * 12.9898) * 43758.5453; return Math.floor((h - Math.floor(h)) * 8); }   // eighths of a turn, for one nobody has turned
   static moves(n) { return !!n && (!!NODES[n.t].plant || n.t === 'rock'); }   // what grows, and boulders. Veins stay where they are
   turnPlant(i, rot) { const n = this.nodes.get(i); if (!Sim.moves(n)) return false; n.rot = (rot ?? (n.rot ?? Sim.facing(i)) + 1) & 7; this.dirty.add(i); return true; }
-  plantFits(x, z) { return inside(x, z) && !!this.seen[regionOf(x, z)] && this.ground[at(x, z)] !== 1 && !this.occ[at(x, z)] && !this.nodes.has(at(x, z)); }
+  plantFits(x, z) { return inside(x, z) && !!this.seen[regionOf(x, z)] && this.ground[at(x, z)] !== 1 && !this.occ[at(x, z)] && !this.pave[at(x, z)] && !this.nodes.has(at(x, z)); }
   movePlant(i, x, z, rot) {
     const n = this.nodes.get(i); if (!Sim.moves(n) || !this.plantFits(x, z)) return false;
     const to = at(x, z); this.nodes.delete(i); n.rot = (rot ?? n.rot ?? Sim.facing(i)) & 7; n.look = n.look ?? i; n.i = to;   // look: where it first grew, which decides its kind, size and colour
@@ -1989,6 +1990,13 @@ class Sim {
     return this.lvBlock('build', b.lv);
   }
   decors() { return this.buildings.filter(b => BUILDINGS[b.t].decor).length; }
+  // Cobbles lie on a level of their own. Anything but a field can stand on them, and they can be laid under decorations, fences and walls.
+  layer(t) { return t === 'road' ? this.pave : this.occ; }
+  onTile(t, i, own) {                      // the building that keeps a t off this square, if any. own: ids that don't count
+    const other = id => id && !own(id) ? this.building(id) : null, o = other(this.occ[i]), p = other(this.pave[i]);
+    if (t === 'road') return p || (o && !BUILDINGS[o.t].decor && !BUILDINGS[o.t].wall ? o : null);
+    return o || (t === 'farm' ? p : null);
+  }
   // dig: things in the way are fine, the builder digs them up first. Fish and other buildings never are.
   canPlace(t, x, z, dig, self) {            // self: a building being moved, which may overlap where it stood
     const s = BUILDINGS[t].size; if (BUILDINGS[t].path) return !this.pathBlock(t, x, z, self); if (BUILDINGS[t].float) return !this.boatBlock(x, z, self);
@@ -1996,7 +2004,7 @@ class Sim {
       const X = x + a, Z = z + b;
       if (!inside(X, Z) || !this.seen[regionOf(X, Z)]) return false;
       const i = at(X, Z), n = this.nodes.get(i);
-      if (this.ground[i] === 1 || (this.occ[i] && this.occ[i] !== self) || (n && (!dig || NODES[n.t].job === 'fish'))) return false;
+      if (this.ground[i] === 1 || this.onTile(t, i, id => id === self) || (n && (!dig || NODES[n.t].job === 'fish'))) return false;
     }
     return true;
   }
@@ -2004,7 +2012,7 @@ class Sim {
   // Why a piece can't go here. A fishing spot is no bother to a bridge: the fish move over.
   pathBlock(t, x, z, self) {
     if (!inside(x, z) || !this.seen[regionOf(x, z)]) return 'Scout that land first';
-    const i = at(x, z), n = this.nodes.get(i), wet = this.ground[i] === 1, o = this.occ[i] && this.occ[i] !== self && this.building(this.occ[i]);
+    const i = at(x, z), n = this.nodes.get(i), wet = this.ground[i] === 1, o = this.onTile(t, i, id => id === self);
     if (wet && !BUILDINGS[t].water) return BUILDINGS[t].wall ? 'It needs dry land' : 'Cobbles need dry land. Build a bridge to cross water';
     if (!wet && BUILDINGS[t].water) return 'A bridge goes over water';
     if (o) return `The ${BUILDINGS[o.t].name.toLowerCase()} is in the way`;
@@ -2020,7 +2028,7 @@ class Sim {
     const [dx, dz] = DIRS[rot & 3], lay = [], bad = []; let why = '', there = 0, dry = 0;
     for (let n = 0; n < len; n++) {
       const X = x + dx * n, Z = z + dz * n;
-      if (inside(X, Z) && this.building(this.occ[at(X, Z)])?.t === t) { there++; continue; }
+      if (inside(X, Z) && this.building(this.layer(t)[at(X, Z)])?.t === t) { there++; continue; }
       if (BUILDINGS[t].water && inside(X, Z) && this.seen[regionOf(X, Z)] && this.ground[at(X, Z)] !== 1) { dry++; continue; }   // a bridge starts and ends on land
       const no = this.pathBlock(t, X, Z); if (no) { bad.push([X, Z]); why = why || no; } else lay.push([X, Z]);
     }
@@ -2053,7 +2061,7 @@ class Sim {
   }
   stretch(id) {                            // every piece joined to this one
     const b = this.building(id), out = b ? [b] : [], seen = new Set([id]);
-    for (const o of out) for (const [a, c] of DIRS) { const q = inside(o.x + a, o.z + c) && this.building(this.occ[at(o.x + a, o.z + c)]); if (q && (q.t === b.t || (BUILDINGS[q.t].wall && BUILDINGS[b.t].wall)) && !seen.has(q.id)) { seen.add(q.id); out.push(q); } }
+    for (const o of out) for (const [a, c] of DIRS) { const q = inside(o.x + a, o.z + c) && this.building(this.layer(b.t)[at(o.x + a, o.z + c)]); if (q && (q.t === b.t || (BUILDINGS[q.t].wall && BUILDINGS[b.t].wall)) && !seen.has(q.id)) { seen.add(q.id); out.push(q); } }
     return out;
   }
   // Nobody is left in the water, or cut off, when a bridge goes.
@@ -2074,7 +2082,7 @@ class Sim {
     const s = BUILDINGS[t].size;
     for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) {
       const i = at(x + a, z + c);
-      this.occ[i] = b.id;
+      this.layer(t)[i] = b.id;
       if (!b.dig && this.nodes.delete(i)) this.dirty.add(i);
     }
     for (const p of this.people) p.path = null;
@@ -2083,7 +2091,7 @@ class Sim {
   }
   place(t, x, z, rot = 0) {              // rot: quarter turns, only for looks, as every building is square
     const B = BUILDINGS[t];
-    if (B.path) return this.lay(t, x, z, rot, 1) ? this.building(this.occ[at(x, z)]) : null;
+    if (B.path) return this.lay(t, x, z, rot, 1) ? this.building(this.layer(t)[at(x, z)]) : null;
     if (this.buildBlock(t) || !this.has(B.cost) || !this.canPlace(t, x, z, B.sec > 0)) return null;
     this.pay(B.cost); if (B.float) this.berth(x, z);
     const b = this.addBuilding(t, x, z, B.sec === 0, this.inTheWay(t, x, z)); if (rot & 3) b.rot = rot & 3;
@@ -2121,8 +2129,8 @@ class Sim {
     const b = this.building(id); if (!b || this.moveBlock(b) || (b.x === x && b.z === z) || !this.canPlace(b.t, x, z, !now, id)) return false;
     const roams = BUILDINGS[b.t].roams || BUILDINGS[b.t].float || now, path = BUILDINGS[b.t].path, dig = path ? [] : this.inTheWay(b.t, x, z), s = BUILDINGS[b.t].size; delete b.dig; if (path) this.shoo(at(x, z)); if (BUILDINGS[b.t].float) { this.berth(x, z); b.at = b.path = null; b.home = false; b.hold = 0; }
     if (roams) dig.forEach(n => this.uproot(n)); else if (dig.length) b.dig = dig.map(n => n.i);
-    for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === id) this.occ[i] = 0;
-    for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) this.occ[at(x + a, z + c)] = id;
+    const on = this.layer(b.t); for (let i = 0; i < on.length; i++) if (on[i] === id) on[i] = 0;
+    for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) on[at(x + a, z + c)] = id;
     if (rot != null) b.rot = rot & 3;
     Object.assign(b, { x, z }, roams || path ? {} : { done: false, prog: 0, effort: 0, moved: true, mended: true }); this.known = null;   // mended: putting it up again teaches nothing new
     for (const p of this.people) { p.path = null; if (p.hidden && !p.hurt) p.hidden = false; }
@@ -2134,15 +2142,15 @@ class Sim {
   // What stands on the water stays there.
   groupBlock(b) { return BUILDINGS[b.t].float || BUILDINGS[b.t].water ? 'This stays on the water' : this.moveBlock(b); }
   groupBad(ids, plants, dx, dz) {          // the squares, as 'x,z', where something can't stand. Where the group itself stands now is free
-    const own = new Set(ids), go = new Set(plants), bad = [], one = (x, z) => { const i = inside(x, z) ? at(x, z) : -1; if (i < 0 || !this.seen[regionOf(x, z)] || this.ground[i] === 1 || (this.occ[i] && !own.has(this.occ[i])) || (this.nodes.has(i) && !go.has(i))) bad.push(`${x},${z}`); };
-    for (const id of ids) { const b = this.building(id), s = b ? BUILDINGS[b.t].size : 0; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) one(b.x + dx + a, b.z + dz + c); }
+    const own = new Set(ids), go = new Set(plants), bad = [], one = (x, z, t = 'farm') => { const i = inside(x, z) ? at(x, z) : -1; if (i < 0 || !this.seen[regionOf(x, z)] || this.ground[i] === 1 || this.onTile(t, i, id => own.has(id)) || (this.nodes.has(i) && !go.has(i))) bad.push(`${x},${z}`); };
+    for (const id of ids) { const b = this.building(id), s = b ? BUILDINGS[b.t].size : 0; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) one(b.x + dx + a, b.z + dz + c, b.t); }
     for (const i of plants) one(i % W + dx, Math.floor(i / W) + dz); return bad;
   }
   moveGroup(ids, plants, dx, dz) {
     if ((!dx && !dz) || this.raid || plants.some(i => !Sim.moves(this.nodes.get(i)) || this.nodes.get(i).plan) || ids.some(id => !this.building(id) || this.groupBlock(this.building(id))) || this.groupBad(ids, plants, dx, dz).length) return false;
     const to = new Map();
     const bs = ids.map(id => this.building(id)), ns = plants.map(i => this.nodes.get(i)), tiles = f => { for (const b of bs) { const s = BUILDINGS[b.t].size; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) f(at(b.x + a, b.z + c), b); } };
-    tiles(i => { this.occ[i] = 0; }); for (const b of bs) { delete b.dig; b.x += dx; b.z += dz; } tiles((i, b) => { this.occ[i] = b.id; });
+    tiles((i, b) => { this.layer(b.t)[i] = 0; }); for (const b of bs) { delete b.dig; b.x += dx; b.z += dz; } tiles((i, b) => { this.layer(b.t)[i] = b.id; });
     for (const n of ns) this.nodes.delete(n.i);
     for (const n of ns) { const i = n.i; n.rot = (n.rot ?? Sim.facing(i)) & 7; n.look = n.look ?? i; n.i = i + dx + dz * W; to.set(i, n.i); this.nodes.set(n.i, n); }
     for (const [i, j] of to) { this.dirty.add(i); this.dirty.add(j); }
@@ -2161,7 +2169,7 @@ class Sim {
     const C = BUILDINGS[b.t].cost, cheap = b.cheap ? BUILDINGS[b.t].eff / Object.values(C).reduce((a, n) => a + n, 0) : 1;   // cheap: built before prices went up, so it gives back about what it cost
     for (const k in C) this.gain0(k, Math.floor(C[k] * cheap * (b.done && !BUILDINGS[b.t].path ? 0.5 : b.moved && !b.done ? 0.5 : 1)));
     this.buildings = this.buildings.filter(o => o !== b); this.known = null;
-    for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === id) this.occ[i] = 0;
+    const on = this.layer(b.t); for (let i = 0; i < on.length; i++) if (on[i] === id) on[i] = 0;
     for (const p of this.people) {
       if (p.prev?.b === id) p.prev = null;
       if (p.task?.b === id) this.finish(p);
@@ -2727,8 +2735,7 @@ class Sim {
 
   walk(p, dt) {
     let left = dt * WALK * (this.on('haste') ? 1.5 : 1) * (p.trait === 'swift' ? 1.35 : 1) * (this.hungry > 0 ? 0.8 : 1) * (p.tired > this.time ? 0.75 : 1) * (this.knows('stride') ? 1.15 : 1);
-    const o = this.occ[at(Math.round(p.x), Math.round(p.z))];
-    const on = o && BUILDINGS[this.building(o)?.t]; if (on?.path && !on.wall) left *= 1.6;
+    const under = at(Math.round(p.x), Math.round(p.z)), on = this.pave[under] || this.building(this.occ[under])?.t === 'bridge'; if (on) left *= 1.6;
     while (p.path && p.path.length && left > 0) {
       const [tx, tz] = p.path[0], dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
       p.face = [tx, tz];
@@ -2851,7 +2858,7 @@ class Sim {
       if (n.amt <= 0) {
         this.emit('fell', { i: n.i, t: n.t });
         if (N0.regrow) n.back = this.time + N0.regrow;
-        else if (N0.plant && this.replant && !n.cut && !this.occ[n.i]) { n.young = true; n.back = this.time + N0.grow; }
+        else if (N0.plant && this.replant && !n.cut && !this.occ[n.i] && !this.pave[n.i]) { n.young = true; n.back = this.time + N0.grow; }
         else { this.nodes.delete(n.i); this.fewer(n.t); }
         this.dirty.add(n.i);
       }
@@ -3149,7 +3156,7 @@ class Sim {
       if (how === 'plan') n.plan = true; else if (how) { if (/young/.test(how)) n.young = true; if (/cut/.test(how)) n.cut = true; }
       this.nodes.set(i, n);
     }
-    for (const b of this.buildings) for (let a = 0; a < BUILDINGS[b.t].size; a++) for (let c = 0; c < BUILDINGS[b.t].size; c++) this.occ[at(b.x + a, b.z + c)] = b.id;
+    for (const b of this.buildings) for (let a = 0; a < BUILDINGS[b.t].size; a++) for (let c = 0; c < BUILDINGS[b.t].size; c++) this.layer(b.t)[at(b.x + a, b.z + c)] = b.id;
     this.was = null; this.flood(); this.about = this.lacks = null;
     for (const p of this.people) { if (p.taught?.job && !p.mentors) p.mentors = { [p.taught.job]: p.taught.by }; delete p.taught; delete p.pupil; }   // pairs from when mentors found their own pupils
     if (this.recruits.some(r => !r.also || !r.post || !this.isTrade(r.post) || r.gift === undefined || (r.gift && !this.freeGifts().includes(r.gift)))) this.rollRecruits();
@@ -5143,7 +5150,7 @@ class View {
     if (!Sim.inside(x, z)) return { kind: 'none' };
     const r = Sim.regionOf(x, z);
     if (!s.seen[r]) return s.open(r) ? { kind: 'mist', r } : { kind: 'none' };
-    const b = s.occ[Sim.at(x, z)]; if (b) { const B = s.building(b); if (!DATA.BUILDINGS[B.t].path) return { kind: 'building', b: B }; return { kind: 'ground', x, z, road: B }; }
+    const b = s.occ[Sim.at(x, z)] || s.pave[Sim.at(x, z)]; if (b) { const B = s.building(b); if (!DATA.BUILDINGS[B.t].path) return { kind: 'building', b: B }; return { kind: 'ground', x, z, road: B }; }
     // a near miss on a bush or rock still counts
     let near = null, nd = 0.8;
     for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { const n = Sim.inside(x + a, z + c) && s.nodes.get(Sim.at(x + a, z + c)); if (n && (land || n.amt > 0)) { const d = Math.hypot(x + a - g.x, z + c - g.z); if (d < nd) { nd = d; near = n; } } }
@@ -6351,7 +6358,7 @@ const actions = {
   lineup: () => { sim.lineUp(game.panel.id); Sound.play('tap'); draw(); },
   shorter: () => { game.place.len--; ghost(); Sound.play('tap'); draw(); },
   longer: () => { game.place.len++; ghost(); Sound.play('tap'); draw(); },
-  takeup: () => { const G = game.place, b = sim.building(sim.occ[Sim.at(G.x, G.z)]); Sound.play(b && sim.demolish(b.id) ? 'store' : 'no'); ghost(); draw(); },
+  takeup: () => { const G = game.place, b = sim.building(sim.layer(G.t)[Sim.at(G.x, G.z)]); Sound.play(b && sim.demolish(b.id) ? 'store' : 'no'); ghost(); draw(); },
   removerun: () => { if (!game.panel.all) { game.panel.all = true; return draw(); } const run = sim.stretch(game.panel.id); run.forEach((b, i) => sim.demolish(b.id, i < run.length - 1)); Sound.play('store'); close(); },
   swing: () => { const G = game.place;
     if (G.len) { const over = BUILDINGS[G.t].water && G.tap && sim.crossing(...G.tap, (G.rot & 1) ^ 1); if (over) Object.assign(G, over); else G.rot = (G.rot + 1) & 3; G.own = true; ghost(); Sound.play('tap'); return draw(); }
@@ -6393,7 +6400,8 @@ function startPlacing(t, from) {
   let x = Math.round(c.x), z = Math.round(c.z);
   const near = [[0, 0]], far = BUILDINGS[t].float ? 24 : 9; for (let a = -far; a <= far; a++) for (let b = -far; b <= far; b++) near.push([a, b]);
   near.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
-  const s = near.find(([a, b]) => sim.canPlace(t, x + a, z + b)) || near.find(([a, b]) => sim.canPlace(t, x + a, z + b, true)); if (s) { x += s[0]; z += s[1]; }
+  const n = BUILDINGS[t].size, bare = ([a, b]) => { for (let c = 0; c < n; c++) for (let d = 0; d < n; d++) if (sim.pave[Sim.at(x + a + c, z + b + d)]) return false; return true; };   // a house is offered a spot beside the street first
+  const s = (!BUILDINGS[t].decor && near.find(q => sim.canPlace(t, x + q[0], z + q[1]) && bare(q))) || near.find(([a, b]) => sim.canPlace(t, x + a, z + b)) || near.find(([a, b]) => sim.canPlace(t, x + a, z + b, true)); if (s) { x += s[0]; z += s[1]; }
   game.panel = { k: 'place' }; game.selected = null; game.place = { t, x, z, rot: game.rot || 0 };
   view.setGhost(t, x, z, undefined, game.place.rot); if (BUILDINGS[t].float && s) view.look(x, z);
   Sound.play('tap'); draw(true);
@@ -6410,7 +6418,7 @@ function drawWorld() {
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) if (sim.seen[Sim.regionOf(x, z)]) { f.fillStyle = tone[sim.ground[Sim.at(x, z)]] || tone[0]; f.fillRect(x * 4, z * 4, 4, 4); }
   const dot = { tree: '#3f6330', oak: '#24401f', ironwood: '#5a2f3c', honey: '#f3bd3b', pike: '#9fd0e4', berry: '#c23b3b', coffee: '#6e4024', flax: '#6d7fd0', herb: '#4f9a6a', rock: '#7d7a78', clay: '#a4552f', ore: '#a0532c', coal: '#33333c', gold: '#e2ab2c', sulphur: '#d9c93a', nitre: '#efe9dc', crystal: '#9a6fd6', fish: '#dff2fa' };
   for (const n of sim.nodes.values()) { const x = n.i % W, z = Math.floor(n.i / W); if (n.amt > 0 && sim.seen[Sim.regionOf(x, z)]) { f.fillStyle = dot[n.t] || '#555'; f.fillRect(x * 4 + 0.5, z * 4 + 0.5, 3, 3); } }
-  for (const b of sim.buildings) { const s = BUILDINGS[b.t].size * 4; f.fillStyle = b.t === 'road' ? '#d8d2c6' : b.t === 'bridge' ? '#8a5f38' : b.t === 'farm' ? '#dcb347' : BUILDINGS[b.t].wall ? (b.broke ? '#c6362b' : '#5a4a3c') : b.t === 'camp' ? '#f0843a' : '#3f5f94'; f.fillRect(b.x * 4, b.z * 4, s, s); if (s > 4 && b.t !== 'farm') { f.strokeStyle = '#2c2118'; f.lineWidth = 1; f.strokeRect(b.x * 4 + 0.5, b.z * 4 + 0.5, s - 1, s - 1); } }
+  for (const b of [...sim.buildings].sort((p, q) => (q.t === 'road') - (p.t === 'road'))) { const s = BUILDINGS[b.t].size * 4; f.fillStyle = b.t === 'road' ? '#d8d2c6' : b.t === 'bridge' ? '#8a5f38' : b.t === 'farm' ? '#dcb347' : BUILDINGS[b.t].wall ? (b.broke ? '#c6362b' : '#5a4a3c') : b.t === 'camp' ? '#f0843a' : '#3f5f94'; f.fillRect(b.x * 4, b.z * 4, s, s); if (s > 4 && b.t !== 'farm') { f.strokeStyle = '#2c2118'; f.lineWidth = 1; f.strokeRect(b.x * 4 + 0.5, b.z * 4 + 0.5, s - 1, s - 1); } }
   const x = c.getContext('2d'), yaw = view.yawTo, S = Math.min(w / (W * 1.44), h / (W * 1.44 * 0.62)), m = [Math.cos(yaw) * S, Math.sin(yaw) * S * 0.62, -Math.sin(yaw) * S, Math.cos(yaw) * S * 0.62];
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
   const to = (a, b) => [w / 2 + (a - W / 2 + 0.5) * m[0] + (b - W / 2 + 0.5) * m[2], h / 2 + (a - W / 2 + 0.5) * m[1] + (b - W / 2 + 0.5) * m[3]];
