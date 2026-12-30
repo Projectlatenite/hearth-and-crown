@@ -7031,7 +7031,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   const wall = Date.now(), gap = (wall - wallAt) / 1000; wallAt = wall;
-  if (game.duel) { try { Battle.frame(dt); } catch (e) { console.error(e); } fillFaces(); return; }
+  if (game.duel) { fillFaces(); try { Battle.frame(dt); } catch (e) { console.error(e); } return; }
   if (game.visit) { try { if (!game.paused) { acc = Math.min(3, acc + dt); while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; } if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; } } passing(); news(); if ((uiWait += dt) > 0.3) { uiWait = 0; draw(); } view.frame(dt, game); Sound.score({ season: sim.season, stage: sim.stage, night: sim.night }); } catch (e) { goHome(e); } return; }
   if (gap > 3) { cloudCheck(); catchUp(gap); }                            // the tab was hidden or the phone asleep
   if (game.catching) return;
@@ -7043,7 +7043,8 @@ function loop(now) {
     if ((saveWait += dt) > 8) { Online.tick(saveWait); Battle.look(); saveWait = 0; store(); }
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
-  if (!game.book) view.frame(dt, game); pins(); fillFaces();          // the book covers the world, so save the battery
+  fillFaces(); if (!game.book) view.frame(dt, game); pins();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
+  // The book covers the world, so save the battery
   Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid, fierce: !!sim.raid && sim.hands().filter(p => p.hurt).length * 3 >= sim.hands().length });
 }
 function boot(hot) {
