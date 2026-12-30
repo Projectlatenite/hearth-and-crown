@@ -55,7 +55,8 @@ img{display:block;pointer-events:none}
 #raid button{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 9px 0 4px;border-radius:12px;background:linear-gradient(#f9ecd2,#e8d2ab);color:var(--deep);font-weight:800;font-size:18px}#raid button:disabled{opacity:.45}#raid img{width:36px;height:36px}
 .gains{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.gains span{display:flex;align-items:center;justify-content:center;gap:3px;background:var(--soft);border-radius:10px;font-weight:800;color:var(--ok);padding:2px}.gains .less{color:var(--bad)}.gains img{width:36px;height:36px}
 
-.stack{position:fixed;top:calc(var(--t) + 130px);display:grid;gap:9px}
+/* as many columns as it takes to stay above the bar at the bottom */
+.stack{--at:130px;position:fixed;top:calc(var(--t) + var(--at));bottom:calc(var(--b) + var(--foot,78px));display:grid;gap:9px;grid-template-rows:repeat(auto-fill,54px);grid-auto-flow:column;align-content:start;pointer-events:none}.stack button{pointer-events:auto}#side{direction:rtl}
 #tabs{left:calc(var(--l) + 9px)}#side{right:calc(var(--r) + 9px)}
 .stack button{width:54px;height:54px;position:relative}
 .stack svg{width:27px;height:27px}.stack img{width:44px;height:44px}
@@ -80,7 +81,7 @@ img{display:block;pointer-events:none}
 #sheet.tall{max-height:74vh}#sheet{background:var(--linen);border:2.5px solid var(--brown);border-radius:16px;box-shadow:inset 0 0 0 1.5px #fff9,0 4px 18px #0006;max-height:min(52vh,470px);overflow:auto;padding:12px;overscroll-behavior:contain;scrollbar-width:thin}
 .top{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .top>img{width:58px;height:58px;border-radius:12px;background:var(--soft);flex:none}
-.top>div{flex:1}.top h2{font-size:25px}.top p{margin:1px 0 0;color:var(--mute);line-height:1.2}
+#sheet>.top{position:sticky;top:-12px;z-index:3;background:var(--linen);margin:-12px -12px 8px;padding:12px 12px 4px}.top>div{flex:1;min-width:0}.top h2{font-size:25px}.top p{margin:1px 0 0;color:var(--mute);line-height:1.2}
 .x{width:44px;height:44px;flex:none;align-self:flex-start;border-radius:12px;background:var(--soft);font-size:24px;line-height:1}
 .row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 0 3px;margin:0 -12px;padding-inline:12px}
 .row::-webkit-scrollbar{display:none}
@@ -109,14 +110,18 @@ img{display:block;pointer-events:none}
 .lv{display:block;width:100%;height:7px;border-radius:4px;background:#b99f74;overflow:hidden;margin:3px 0}.lv u{display:block;height:100%;background:var(--ok)}
 .best{display:grid;grid-template-columns:48px 1fr;gap:9px;align-items:center;margin:0 0 6px;line-height:1.15}.best img{width:48px;height:48px}.best small{font-size:14px;color:var(--mute)}
 .btn.auto{display:block;width:100%;padding:8px 12px;font-size:18px;line-height:1.15}.btn.auto small{display:block;font-size:14px;font-weight:500}.btn.auto:disabled{background:var(--soft);color:var(--mute);box-shadow:none}
-.row.five{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;overflow:visible}.row.five .chip{width:auto;min-width:0;padding-left:3px;padding-right:3px;font-size:13px;overflow:hidden}.five .chip .title{font-size:18px}.five .chip:disabled{opacity:.5}
+.row.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible}.row.five .chip{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;width:auto;min-width:0;padding-left:3px;padding-right:3px;font-size:13px;overflow:hidden}.five .chip .title{font-size:18px}.five .chip:disabled{opacity:.5}
 .crewlist{display:grid;gap:4px}.crewlist button{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:left;background:var(--soft);border-radius:12px;padding:4px 10px 4px 4px;line-height:1.15}.crewlist button>img{width:46px;height:46px}.crewlist span b{font-size:17px}.crewlist em{font-style:normal;color:var(--red);font-size:14px}.crewlist small{display:block;font-weight:500;font-size:14px;color:var(--mute)}.crewlist small img{display:inline-block;width:19px;height:19px;margin:-2px 4px -2px 0;vertical-align:middle}.crewlist strong{text-align:center;font-size:12.5px;font-weight:600;color:var(--mute)}.crewlist strong b{display:block;font-size:19px;color:var(--ink)}.crewlist .lv{height:6px;margin:3px 0 1px}.crewlist .free{box-shadow:inset 0 0 0 2.5px #c6362b}.crewlist .free small{color:var(--red);font-weight:700}.crewlist .hurt>img{filter:grayscale(.8)}
 #base{display:flex;align-items:flex-end;justify-content:space-between;gap:5px;pointer-events:none}#base>*{pointer-events:auto}
 .trade{display:grid;grid-template-columns:44px 1fr auto auto;gap:7px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.trade img{width:42px;height:42px}.trade .btn{padding:4px 9px;font-size:15px}
 #modal{position:fixed;inset:0;background:#2a190fa6;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);padding:calc(var(--t) + 12px) 16px calc(var(--b) + 12px);z-index:10}
-.card{background:var(--linen);border:3px solid var(--brown);border-radius:20px;padding:0 20px 20px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:hidden auto;overscroll-behavior:contain;animation:in .25s}
-/* on a small screen the middle scrolls, and the title and buttons stay in sight */
-.card>h2:first-child{position:sticky;top:0;z-index:2}.card>.btn:last-child{position:sticky;bottom:0;z-index:2;box-shadow:inset 0 -2.5px 0 var(--deep),0 22px 0 6px var(--linen)}.card>.btns:last-child:not([style]){position:sticky;bottom:-20px;z-index:2;background:linear-gradient(#f6ead500,var(--linen) 10px);margin:0 -20px -20px;padding:12px 20px 20px}
+.card{background:var(--linen);border:3px solid var(--brown);border-radius:20px;padding:0 20px 20px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:hidden;display:flex;flex-direction:column;animation:in .25s}
+/* the title and the buttons always stay in sight. Between them the lists give way first and scroll by themselves, and only then the whole middle */
+.card>*{flex:none}.card>.mid{flex:0 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;margin:0 -20px;padding:0 20px 2px;scrollbar-width:thin}.mid>*{flex:none}
+.mid .board,.mid>.row.all,.mid>.packs{grid-auto-rows:max-content;flex:0 1 auto;min-height:min(118px,var(--all,118px));max-height:none;overflow:hidden auto;overscroll-behavior:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}#board{display:contents}
+.mid>.row.all{margin:0 -4px;padding:2px 4px 3px}.mid .board{border:1.5px solid var(--line);border-radius:12px;padding:0 4px}.mid .board li:last-child{border-bottom:0}
+.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),#0002);mask-image:linear-gradient(#000 calc(100% - 26px),#0002)}
+.mid>.row.all+*,.mid>.packs+*{margin-top:9px}.card .seg button{padding:4px 1px;font-size:min(16px,3.8vw)}.card p:empty{margin:0}.card>#netsay{margin:8px 0 0}
 .card h2{font-size:38px;background:var(--red);color:#fff;margin:0 -20px 14px;padding:16px 12px 18px;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%)}
 .card p{margin:0 0 10px;font-size:17px}.card .btn{font-size:18px}
 .card .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.card .pair img{width:128px;height:128px;margin:auto}
@@ -163,10 +168,11 @@ textarea{height:110px;font-size:16px;font-weight:500;text-align:left}
 .node em,.head em{position:absolute;top:3px;left:calc(50% - 38px);z-index:1;min-width:24px;height:24px;border-radius:12px;padding:0 4px;background:#b85c0c;color:#fff;border:2px solid var(--linen);font:800 13px/20px "Alegreya Sans",system-ui,sans-serif;text-align:center}.head em{left:-1px;top:-5px}
 #note{flex:none;max-height:46%;overflow:auto;overscroll-behavior:contain;border-top:3px solid var(--brown);background:#fbf4e4;padding:12px 12px calc(var(--b) + 14px);box-shadow:0 -4px 12px #0003}
 #note .top h2{font-size:22px}#note .top{margin:0}#note>.btn{width:100%;margin-top:8px}
-body.warned .stack,body.warned #toasts{top:calc(var(--t) + 200px)}
-body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
+body.warned .stack{--at:200px}body.warned #toasts{top:calc(var(--t) + 200px)}
+body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#floats span{animation:up 1.3s steps(1) forwards!important}}
-@media(max-height:480px){#bookin{padding-left:var(--l);padding-right:var(--r)}#booktop{grid-template-columns:auto 1fr auto}#booktop nav{grid-column:2;grid-row:1}#toasts{top:calc(var(--t) + 104px)}#sheet{max-height:56vh}body:not(.raiding,.warned) .stack{top:calc(var(--t) + 104px)}.stack{grid-auto-flow:column}#dock button{height:50px}#dock img{width:38px;height:38px}}
+@media(max-height:640px){.sheeted #tabs,.sheeted #side{display:none}}
+@media(max-height:480px){.card{max-width:560px}.card h2{font-size:26px;padding:8px 12px 12px;margin-bottom:8px}.mid .board,.mid>.row.all,.mid>.packs{flex:none;overflow:visible}.mid .more{mask-image:none;-webkit-mask-image:none}#bookin{padding-left:var(--l);padding-right:var(--r)}#booktop{grid-template-columns:auto 1fr auto}#booktop nav{grid-column:2;grid-row:1}body #toasts{top:calc(var(--t) + 58px)!important}#toasts div{max-width:60vw}#sheet{max-height:56vh}.stack,body.raiding #side,body.warned #side{--at:104px!important}.raiding #tabs,.warned #tabs{display:none}#dock button{height:50px}#dock img{width:38px;height:38px}}
 @media(max-width:430px){#joy{display:none}}
 
 .crewlist .owl{position:absolute;left:40px;top:3px;z-index:1}
@@ -175,7 +181,7 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 .trade .btn small{display:block;font-weight:600;font-size:12px;line-height:1.1}.part{margin:16px 0 0;font-size:20px}
 .trade.deal{grid-template-columns:44px 1fr 1fr}.trade.deal img{grid-row:span 2}.trade.deal span{grid-column:2/4}
 .stock .chip{padding-bottom:8px}.stock .chip b{font-size:18px;font-variant-numeric:tabular-nums}.stock .full b,.stock .full small{color:var(--red)}.stock .none{opacity:.6}
-.packed .stack{top:calc(var(--t) + 88px)}.packed #goods{display:none}
+.packed .stack{--at:88px}.packed #goods{display:none}
 
 .tints { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px }
 .tints button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff8; box-shadow: 0 1px 4px #0005 }
@@ -214,14 +220,14 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 
 /* online */
 .nick{width:100%;min-height:50px;margin:4px 0 12px;text-align:center;font-size:20px}.card .small{font-size:14px;line-height:1.35}
-.board{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto;text-align:left}.board li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line);font-size:17px}.board li.you{background:var(--gold);border-radius:10px}.board i{font-style:normal;font-weight:700;text-align:center}.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board span{text-align:right;font-weight:700}.board b small{overflow:hidden;text-overflow:ellipsis}.board small{display:block;font-weight:500;font-size:13px}
+.board{list-style:none;margin:0;padding:0;text-align:left}.board li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line);font-size:17px}.board li.you{background:var(--gold);border-radius:10px}.board i{font-style:normal;font-weight:700;text-align:center}.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board span{text-align:right;font-weight:700}.board b small{overflow:hidden;text-overflow:ellipsis}.board small{display:block;font-weight:500;font-size:13px}
 .visiting #hud,.visiting #tabs,.visiting #foot,.visiting #pins,.visiting #map,.visiting #arrange,.visiting #where{display:none!important}
 #visit{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}#visit[hidden]{display:none}
 #visit>div{background:rgba(43,30,20,.86);color:#fff;border-radius:16px;padding:9px 16px;text-align:center;max-width:440px}#visit b{display:block;font:800 22px/1.15 Alegreya,serif}#visit small{display:block;font-size:15px;line-height:1.3;margin-top:2px}#visit .btn{pointer-events:auto;min-width:190px;width:auto}.visiting #toasts{top:calc(118px + env(safe-area-inset-top))}
-.code{font-size:30px;font-weight:800;letter-spacing:2px;margin:0 0 8px!important;user-select:all;-webkit-user-select:all}.addpal{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 6px}.addpal input{text-transform:uppercase}.addpal .btn,.pals .btn{width:auto;min-height:44px;padding:6px 16px;margin:0}
-.board.aid li{grid-template-columns:46px 1fr auto}.board.aid img{width:46px;height:46px}.board.aid b small{text-align:left;white-space:normal}.board.aid li span{display:grid;gap:5px}.board.aid .btn{padding:7px 10px;font-size:15px;min-height:44px}
+.mycode{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left}.mycode p{margin:0;line-height:1.2}.mycode .btn{width:auto}.code{display:block;font-size:26px;font-weight:800;letter-spacing:2px;user-select:all;-webkit-user-select:all}.addpal{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 6px}.addpal input{text-transform:uppercase}.addpal .btn,.pals .btn{width:auto;min-height:44px;padding:6px 16px;margin:0}
+.board.aid li{grid-template-columns:46px 1fr auto}.board.aid img{width:46px;height:46px}.board.aid b small{text-align:left;white-space:normal}.board.aid li span{display:grid;gap:5px}.board.aid li.part{display:block;margin:0;font-weight:700;border:0;padding:10px 4px 2px}.board.aid li.part small{font-size:14px;line-height:1.3}.board.aid .btn{padding:7px 10px;font-size:15px;min-height:44px}
 #visit>.acts .btn{min-width:0;width:150px;margin:0}#visit>.acts{background:none;max-width:100%;padding:0;display:flex;gap:10px}
-.board.pals li{grid-template-columns:1fr auto 44px}.board.pals b small{text-align:left;white-space:normal}.pals .x{position:static;width:44px;height:44px}
+.board.pals li{grid-template-columns:1fr auto 44px}.board.pals b small{text-align:left;white-space:normal}.pals .x{position:static;align-self:center;width:44px;height:44px}
 #rank{pointer-events:auto;cursor:pointer;min-width:0}#stage{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:1px}.named #stage{font-size:19px}.named #day{font-size:13px}
 
 /* who teaches whom: a row for each skill */
@@ -5462,14 +5468,14 @@ const Online = (() => {
   const askShare = () => on.modal(`<h2>Friends and visits</h2><p>Swap codes with a friend, then walk around each other's towns, take a small gift home every day, send some of your villagers to help, and challenge each other to battles.</p><p class="small">Friends can visit a copy of your town: the land, buildings, stores, and your people with the names you gave them. They also see your nickname, how far you are and when the copy was made. The copy is kept on the game's server, and the maker of the game sees how many friends you have. Nobody can change your town or take anything from it. Friends can also send some of their villagers to help in your town, and you can send yours: their names, looks and skills then show there, as they do in a battle. Only people with your code can add you, and both of you can then visit. You can stop at any time, and the copy is deleted.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="palson">Agree and turn on</button><button class="btn soft" data-ok>Not now</button></div>`);
   function circle(o) {
     if (!o.on) { keep({ share: null, pals: 0 }); return askShare(); } list = o.list; keep({ share: 1, pals: list.length }); sendTown(true);
-    on.modal(`<h2>Friends</h2><p>Your friend code</p><p class="code">${pretty(on.esc(o.code))}</p><div class="btns"><button class="btn soft" data-m="palsend" data-code="${pretty(on.esc(o.code))}">Send my code</button></div>
+    on.modal(`<h2>Friends</h2><div class="mycode"><p>Your friend code<b class="code">${pretty(on.esc(o.code))}</b></p><button class="btn soft" data-m="palsend" data-code="${pretty(on.esc(o.code))}">Send</button></div>
       <div class="addpal"><input id="palcode" maxlength="12" placeholder="Friend's code" aria-label="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-m="paladd">Add</button></div><p id="netsay" role="status"></p>
-      ${list.length ? `<ol class="board pals">${list.map((f, i) => `<li><b>${on.esc(f.nick)}<small>${f.place ? `${on.esc(f.place)}. ` : ''}${STAGES[f.stage]?.name || ''}, ${f.at ? `town from ${ago((o.now - f.at) / 1000)}` : 'town not here yet'}</small></b><button class="btn" data-m="palgo" data-i="${i}" ${f.at ? '' : 'disabled'}>Visit</button><button class="btn soft" data-m="duel" data-ref="${on.esc(f.ref)}">Battle</button><button class="x" data-m="palout" data-i="${i}" aria-label="Remove ${on.esc(f.nick)}">×</button></li>`).join('')}</ol>` : '<p>No friends yet. Send your code to someone who plays, or type theirs above.</p>'}${list.length ? `<div class="btns"><button class="btn soft" data-m="aid">Villagers helping out${away() ? ` (${away()})` : ''}</button></div>` : ''}
+      ${list.length ? `<ol class="board pals">${list.map((f, i) => `<li><b>${on.esc(f.nick)}<small>${f.place ? `${on.esc(f.place)}. ` : ''}${STAGES[f.stage]?.name || ''}, ${f.at ? ago((o.now - f.at) / 1000) : 'town not here yet'}</small></b><button class="btn" data-m="palgo" data-i="${i}" ${f.at ? '' : 'disabled'}>Visit</button><button class="btn soft" data-m="duel" data-ref="${on.esc(f.ref)}">Battle</button><button class="x" data-m="palout" data-i="${i}" aria-label="Remove ${on.esc(f.nick)}">×</button></li>`).join('')}</ol>` : '<p>No friends yet. Send your code to someone who plays, or type theirs above.</p>'}${list.length ? `<div class="btns"><button class="btn soft" data-m="aid">Villagers helping out${away() ? ` (${away()})` : ''}</button></div>` : ''}
       <div class="btns"><button class="btn soft" data-m="palsoff">Stop sharing</button><button class="btn" data-ok>Done</button></div>`);
   }
   async function pals() {
     if (!me.key) { then = pals; return joining(); } on.modal('<h2>Friends</h2><p>Looking…</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-ok>Done</button></div>'); const here = document.getElementById('netsay');
-    try { const o = await call('GET', '/v1/friends'); if (here.isConnected) circle(o); } catch (e) { if (!here.isConnected) return; if (e.status === 401) { gone(); then = pals; return joining(); } here.previousElementSibling.textContent = ''; say(e.message, true); }
+    try { const o = await call('GET', '/v1/friends'); if (here.isConnected) circle(o); } catch (e) { if (!here.isConnected) return; if (e.status === 401) { gone(); then = pals; return joining(); } here.closest('.card').querySelector('p').textContent = ''; say(e.message, true); }
   }
   async function change(body, wait, done) { if (busy) return; busy = true; say(wait); const here = document.getElementById('netsay'); try { const o = await call('POST', '/v1/friends', body); if (here.isConnected) { circle(o); if (body.do !== 'on') lookIn(); if (done) say(done(o)); } } catch (e) { say(e.message, true); } finally { busy = false; } }
   const addPal = () => change({ do: 'add', code: document.getElementById('palcode').value }, 'Looking for them…', o => `${o.list[0]?.nick} is now your friend`);
@@ -5607,7 +5613,7 @@ const Battle = (() => {
     for (const k of BATTLE) { let v = K.includes(k) ? Math.min(crew.pack[k] || 0, room - n, Math.floor(ess / SPELLS[k].use)) : 0; if (v > 0) { crew.pack[k] = v; n += v; ess -= v * SPELLS[k].use; } else delete crew.pack[k]; }
     const chip = p => { const g = [p.gear && RES[p.gear].name.toLowerCase().replace(/s$/, ''), p.suit && { pad: 'padded coat', mail: 'chain mail', plate: 'steel plate' }[p.suit], p.shield && 'shield'].filter(Boolean).join(', '), yes = crew.who.has(p.id); return `<button class="chip ${yes ? 'on' : ''}" aria-pressed="${yes}" data-m="crewin" data-p="${p.id}" ${!yes && team.length >= Duel.MOST ? 'disabled' : ''}>${on.face(p)}${on.esc(p.name)}<b class="title">Fighting ${s.level(p, 'fight')}</b><small>${g || 'no weapon'}</small>${s.level(p, 'brew') > 4 ? `<small>Alchemy ${s.level(p, 'brew')}</small>` : ''}</button>`; };
     on.redo(`<h2>Choose your team</h2><p>Against ${on.esc(crew.for.nick)}. ${team.length} of ${Duel.MOST} chosen</p><div class="row all">${all.map(chip).join('')}</div>
-      <p class="lead">Spells to bring${K.length ? `: ${n} of ${room}` : ''}</p>${K.length ? `<div class="packs">${K.map(k => `<div>${on.img(k)}<b>${TOOLS[k].name}<small>${SPELLS[k].use} essence</small></b><button data-m="packless" data-k="${k}" aria-label="One less ${TOOLS[k].name}" ${crew.pack[k] ? '' : 'disabled'}>−</button><i>${crew.pack[k] || 0}</i><button data-m="packmore" data-k="${k}" aria-label="One more ${TOOLS[k].name}" ${n < room && ess >= SPELLS[k].use ? '' : 'disabled'}>+</button></div>`).join('')}</div><p class="small">This takes ${Duel.cost(crew.pack)} essence from your store, and leaves ${ess}. What you don't cast comes home. The best alchemist on your team makes spells stronger and lets you bring more.</p>` : '<p class="small">Battle spells are written at the alchemist\u2019s tower: fire, freeze, poison, heal, antidote and revive.</p>'}
+      <p class="lead">Spells to bring${K.length ? `: ${n} of ${room}` : ''}</p>${K.length ? `<div class="packs">${K.map(k => `<div>${on.img(k)}<b>${TOOLS[k].name}<small>${SPELLS[k].use} essence</small></b><button data-m="packless" data-k="${k}" aria-label="One less ${TOOLS[k].name}" ${crew.pack[k] ? '' : 'disabled'}>−</button><i>${crew.pack[k] || 0}</i><button data-m="packmore" data-k="${k}" aria-label="One more ${TOOLS[k].name}" ${n < room && ess >= SPELLS[k].use ? '' : 'disabled'}>+</button></div>`).join('')}</div><p class="small">Takes ${Duel.cost(crew.pack)} essence and leaves ${ess}. What you don't cast comes home. A better alchemist brings more.</p>` : '<p class="small">Battle spells are written at the alchemist\u2019s tower: fire, freeze, poison, heal, antidote and revive.</p>'}
       <p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-ok>Not now</button><button class="btn" data-m="crewgo" ${team.length ? '' : 'disabled'}>To the arena</button></div>`);
   }
   async function set() {
@@ -5995,7 +6001,7 @@ function pins() {
   const box = $('pins'), show = game.pins && !game.panel && !game.place && !game.book && $('modal').hidden; view.pins = !!show; box.hidden = !show; if ($('where').classList.contains('on') !== !!game.pins) { $('where').classList.toggle('on', !!game.pins); $('where').setAttribute('aria-pressed', !!game.pins); }
   if (!show) { game.spots = []; return; }
   const L = game.spots = sim.hands().map(p => { const g = view.folk.get(p.id)?.position || p, [x, y] = view.screen(g.x, 0.9, g.z); return { p, x, y, px: x, py: y - 44 }; }), x0 = 34, x1 = view.w - 34, y0 = 130, y1 = view.h - 150;
-  if (!(game.edgesAt > performance.now())) { game.edgesAt = performance.now() + 500; game.edges = ['tabs', 'side'].map(id => $(id).getBoundingClientRect()); }
+  if (!(game.edgesAt > performance.now())) { game.edgesAt = performance.now() + 500; game.edges = ['tabs', 'side'].map(id => { const L = [...$(id).children].map(e => e.getBoundingClientRect()).filter(r => r.width); return { left: Math.min(...L.map(r => r.left)), right: Math.max(...L.map(r => r.right)), top: Math.min(...L.map(r => r.top)), bottom: Math.max(...L.map(r => r.bottom)) }; }); }
   const [A, B] = game.edges, keep = o => { o.py = Math.max(y0, Math.min(y1, o.py)); const by = E => o.py - 42 < E.bottom && o.py + 32 > E.top; o.px = Math.max(by(A) && A.right < view.w / 2 ? A.right + 32 : x0, Math.min(by(B) && B.left > view.w / 2 ? B.left - 38 : x1, o.px)); };   // clear of the buttons at both sides
   L.forEach(keep); let hit = true;
   for (let n = 0; n < 40 && hit; n++) { hit = false; for (const a of L) for (const b of L) if (a.p.id < b.p.id) { const dx = b.px - a.px || 0.1 * (b.p.id - a.p.id), dy = b.py - a.py || 0.1, ox = 60 - Math.abs(dx), oy = 72 - Math.abs(dy); if (ox <= 0.5 || oy <= 0.5) continue; hit = true; if (ox < oy) { const m = Math.sign(dx) * ox / 2; a.px -= m; b.px += m; } else { const m = Math.sign(dy) * oy / 2; a.py -= m; b.py += m; } } L.forEach(keep); }
@@ -6638,8 +6644,15 @@ function draw(fresh) {
   if (game.panel?.k === 'map') drawWorld();
 }
 
+// Every card is a title, a middle and its buttons. Only the middle gives way on a small screen: a list in it scrolls by itself.
+function shape(card) {
+  const mid = document.createElement('div'), last = card.lastElementChild, foot = last?.matches('.btn,.btns:not([style])') ? last : null, say = foot && foot.previousElementSibling?.id === 'netsay' ? foot.previousElementSibling : null; mid.className = 'mid';
+  for (const e of [...card.childNodes]) if (e !== foot && e !== say && !(e.nodeName === 'H2' && e === card.firstElementChild)) mid.append(e); card.insertBefore(mid, say || foot);
+}
+const scrollers = () => $('modal').querySelectorAll('.mid,.mid .board,.mid .row.all,.mid .packs');
+function edges() { for (const e of scrollers()) { const a = e.firstElementChild, b = e.lastElementChild; if (a && !e.classList.contains('mid')) e.style.setProperty('--all', `${b.offsetTop + b.offsetHeight - a.offsetTop + 10}px`); } for (const e of scrollers()) e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 6); }   // the last line fades while there is more below
 function modal(html, done, onOpen) {
-  const m = $('modal'); m.innerHTML = `<div class="card">${html}</div>`; m.hidden = false; game.paused = true; game.modalDone = done; onOpen?.(m);
+  const m = $('modal'); m.innerHTML = `<div class="card">${html}</div>`; shape(m.firstChild); m.hidden = false; edges(); game.paused = true; game.modalDone = done; onOpen?.(m);
 }
 function shut(run = true) { const f = game.modalDone; game.modalDone = null; $('modal').hidden = true; game.paused = false; if (run) f?.(); }
 const queue = [];
@@ -6712,11 +6725,11 @@ function aided(o) {
 function keepMine() { const V = game.visit, o = V.mine.save(); o.savedAt = V.at; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} }   // still counted from when you left, so nobody at home loses any time
 const helpOut = { who: new Set(), post: '' };
 const taskChips = (list, on, act, more = '') => `<div class="row all">${list.map(t => `<button class="chip ${on === t ? 'on' : ''}" data-m="${act}" data-t="${t}" ${more}>${img(tradeImg(t))}${trade(t)}</button>`).join('')}</div>`;
-function redo(html) { const y = $('modal').firstChild?.scrollTop || 0; modal(html); $('modal').firstChild.scrollTop = y; fillFaces(); }
+function redo(html) { const y = [...scrollers()].map(e => e.scrollTop); modal(html); scrollers().forEach((e, i) => { e.scrollTop = y[i] || 0; }); edges(); fillFaces(); }
 function sendHelp() {
   const V = game.visit; if (!V) return; const S = V.mine, H = helpOut, all = S.hands(); H.who = new Set([...H.who].filter(id => all.some(p => p.id === id && !S.lendBlock(p))));
   const who = all.filter(p => H.who.has(p.id)), can = who.length ? who.map(p => sim.jobsFor(S.lendable(p))).reduce((a, b) => a.filter(t => b.includes(t))) : []; if (!can.includes(H.post)) H.post = '';
-  redo(`<h2>Send help to ${V.place ? esc(V.place) : esc(V.nick)}</h2><p>They live and work here until you bring them home. All they gather goes to ${esc(V.nick)}. While they are away they do nothing in your own town.</p>
+  redo(`<h2>Send help to ${V.place ? esc(V.place) : esc(V.nick)}</h2><p>All they gather goes to ${esc(V.nick)}. They do nothing in your own town until you bring them home.</p>
     ${sim.helpers().length ? `<p>Already helping here: ${[...new Set(sim.helpers().map(p => p.lent.nick))].map(n => `${sim.helpers().filter(p => p.lent.nick === n).length} from ${esc(n)}`).join(', ')}. You can send yours as well.</p>` : ''}<p class="lead">Who goes</p>${all.length ? `<div class="row all">${all.map(p => { const no = S.lendBlock(p); return `<button class="chip ${H.who.has(p.id) ? 'on' : ''}" data-m="helpwho" data-p="${p.id}" aria-pressed="${H.who.has(p.id)}" ${no ? 'disabled' : ''}>${face(p)}${esc(p.name)}<b class="title">${JOBS[S.mainSkill(p)]?.name || 'New'} ${S.level(p, S.mainSkill(p) || 'chop')}</b><small>${p.hurt ? 'wounded' : atWork(p)}</small></button>`; }).join('')}</div>` : '<p>All your people are away already.</p>'}
     ${who.length ? `<p class="lead">What ${who.length > 1 ? 'they do' : `${esc(who[0].name)} does`} here</p>${can.length ? taskChips(can, H.post, 'helpjob') : '<p class="why">There is no work here that all of them can do. Choose fewer people.</p>'}` : ''}
     ${who.length && who.length === all.length ? '<p class="small"><b>Nobody stays at home but your townsfolk.</b> Nothing is gathered or built there. Raiders leave your town alone until someone is back.</p>' : ''}<p id="netsay" role="status"></p>
@@ -6735,15 +6748,15 @@ async function helpGo() {
 const mineNow = () => game.visit?.mine || sim;
 function helping() {
   const S = mineNow(), L = S.abroad, G = S.helpers(), row = (p, small, btns) => `<li>${face(p)}<b>${esc(p.name)}<small>${small}</small></b><span>${btns}</span></li>`, job = t => S.isTrade(t) ? trade(t) : 'Works';
-  redo(`<h2>Villagers helping out</h2><p class="lead">Yours, away</p>${L.length ? `<ul class="board aid">${L.map(p => row(p, `${placeOf(p.trip)}<br>${job(p.trip.post)}`, `<button class="btn soft" data-m="aidjob" data-p="${p.id}">Change task</button><button class="btn" data-m="aidback" data-p="${p.id}">Bring home</button>`)).join('')}</ul>${L.length > 1 ? '<div class="btns"><button class="btn soft" data-m="aidback" data-p="all">Bring everyone home</button></div>' : ''}` : '<p>Nobody. Visit a friend and tap Send help.</p>'}
-    <p class="lead">Friends\u2019 villagers in your town</p>${G.length ? `<ul class="board aid">${G.map(p => row(p, `From ${placeOf(p.lent)}<br>${job(p.lent.post)}`, `<button class="btn soft" data-m="aidbye" data-p="${p.id}">Send home</button>`)).join('')}</ul><p>All they gather is yours. They eat none of your food and stay indoors in a raid.</p>` : '<p>Nobody right now.</p>'}<p id="netsay" role="status"></p><div class="btns"><button class="btn" data-ok>Done</button></div>`);
+  redo(`<h2>Villagers helping out</h2><ul class="board aid"><li class="part">Yours, away${L.length ? '' : '<small>Nobody. Visit a friend and tap Send help.</small>'}</li>${L.map(p => row(p, `${placeOf(p.trip)}<br>${job(p.trip.post)}`, `<button class="btn soft" data-m="aidjob" data-p="${p.id}">Change task</button><button class="btn" data-m="aidback" data-p="${p.id}">Bring home</button>`)).join('')}
+    <li class="part">Friends\u2019 villagers in your town<small>${G.length ? 'All they gather is yours. They eat none of your food and stay indoors in a raid.' : 'Nobody right now.'}</small></li>${G.map(p => row(p, `From ${placeOf(p.lent)}<br>${job(p.lent.post)}`, `<button class="btn soft" data-m="aidbye" data-p="${p.id}">Send home</button>`)).join('')}</ul><p id="netsay" role="status"></p><div class="btns">${L.length > 1 ? '<button class="btn soft" data-m="aidback" data-p="all">Bring everyone home</button>' : ''}<button class="btn" data-ok>Done</button></div>`);
 }
 async function aidJob({ p }) {
   const S = mineNow(), q = S.abroad.find(o => o.id === +p); if (!q) return; modal(`<h2>${esc(q.name)}\u2019s task</h2><p>Looking at what there is to do\u2026</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="aid">Back</button></div>`); const here = $('netsay');
   try {
     const there = game.visit?.ref === q.trip.ref ? sim : Sim.visit(await Online.townOf(q.trip.ref)), can = there.jobsFor(S.lendable(q)); if (!here.isConnected) return;
     modal(`<h2>${esc(q.name)}\u2019s task</h2><p>In ${placeOf(q.trip)}, all of it for ${esc(q.trip.nick)}.</p>${taskChips(can, q.trip.post, 'aidset', `data-p="${q.id}"`)}<p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="aid">Back</button></div>`);
-  } catch (e) { if (here.isConnected) { here.previousElementSibling.textContent = ''; aidSay(e.message, true); } }
+  } catch (e) { if (here.isConnected) { here.closest('.card').querySelector('p').textContent = ''; aidSay(e.message, true); } }
 }
 async function aidSet({ p, t }) {
   const q = mineNow().abroad.find(o => o.id === +p); if (!q || sending) return; sending = true; aidSay('Sending word\u2026');
@@ -7062,6 +7075,8 @@ function launch(hot) {
   $('where').addEventListener('click', () => { Sound.play('tap'); if (arranging()) open(null); game.pins = !game.pins; if (game.pins) view.fit(sim.hands()); });
   $('arrange').addEventListener('click', () => actions.arrange());
   $('home').addEventListener('click', () => { const h = sim.buildings[0]; view.straighten(); view.look(h.x + 1, h.z + 1); if (view.zoom > 13) view.zoomTo = 9; });
+  new ResizeObserver(() => { const h = $('sheet').offsetHeight; document.body.classList.toggle('sheeted', !!h); document.body.style.setProperty('--foot', `${h ? h + 20 : 78}px`); game.edgesAt = 0; }).observe($('sheet'));   // the buttons at the sides keep clear of an open menu
+  $('modal').addEventListener('scroll', edges, { capture: true, passive: true }); addEventListener('resize', edges); new MutationObserver(edges).observe($('modal'), { childList: true, subtree: true });
   $('modal').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) return menuDo[m.dataset.m](m.dataset); if (e.target.closest('[data-ok]')) { shut(); if (queue.length) modal(...queue.shift()); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) { if ($('modal').querySelector('[data-ok]')) shut(); } else if (game.book) closeBook(); else close(); } });
   addEventListener('resize', () => view.resize());
