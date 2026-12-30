@@ -51,8 +51,8 @@ img{display:block;pointer-events:none}
 #goods img{width:36px;height:36px;margin:-3px 0}
 #goods .full{color:#ffb39a}#goods .none{color:#d9cbb8}
 #raid{justify-self:start;max-width:min(100%,400px);background:#7c2318ee;color:#fff;border-radius:12px;padding:8px 13px;border-left:4px solid #ffb39a;box-shadow:0 2px 5px #0004}
-#raid small{display:block;font-size:14px;color:#ffe3d6}#raid div{display:flex;gap:8px;margin-top:6px}
-#raid button{display:flex;align-items:center;gap:4px;min-height:48px;padding:0 14px 0 6px;border-radius:12px;background:linear-gradient(#f9ecd2,#e8d2ab);color:var(--deep);font-weight:800;font-size:18px}#raid button:disabled{opacity:.45}#raid img{width:40px;height:40px}
+#raid small{display:block;font-size:14px;color:#ffe3d6}#raid div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#raid button{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 9px 0 4px;border-radius:12px;background:linear-gradient(#f9ecd2,#e8d2ab);color:var(--deep);font-weight:800;font-size:18px}#raid button:disabled{opacity:.45}#raid img{width:36px;height:36px}
 .gains{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.gains span{display:flex;align-items:center;justify-content:center;gap:3px;background:var(--soft);border-radius:10px;font-weight:800;color:var(--ok);padding:2px}.gains .less{color:var(--bad)}.gains img{width:36px;height:36px}
 
 .stack{position:fixed;top:calc(var(--t) + 130px);display:grid;gap:9px}
@@ -113,8 +113,10 @@ img{display:block;pointer-events:none}
 .crewlist{display:grid;gap:4px}.crewlist button{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:left;background:var(--soft);border-radius:12px;padding:4px 10px 4px 4px;line-height:1.15}.crewlist button>img{width:46px;height:46px}.crewlist span b{font-size:17px}.crewlist em{font-style:normal;color:var(--red);font-size:14px}.crewlist small{display:block;font-weight:500;font-size:14px;color:var(--mute)}.crewlist small img{display:inline-block;width:19px;height:19px;margin:-2px 4px -2px 0;vertical-align:middle}.crewlist strong{text-align:center;font-size:12.5px;font-weight:600;color:var(--mute)}.crewlist strong b{display:block;font-size:19px;color:var(--ink)}.crewlist .lv{height:6px;margin:3px 0 1px}.crewlist .free{box-shadow:inset 0 0 0 2.5px #c6362b}.crewlist .free small{color:var(--red);font-weight:700}.crewlist .hurt>img{filter:grayscale(.8)}
 #base{display:flex;align-items:flex-end;justify-content:space-between;gap:5px;pointer-events:none}#base>*{pointer-events:auto}
 .trade{display:grid;grid-template-columns:44px 1fr auto auto;gap:7px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}.trade img{width:42px;height:42px}.trade .btn{padding:4px 9px;font-size:15px}
-#modal{position:fixed;inset:0;background:#2a190fa6;display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
-.card{background:var(--linen);border:3px solid var(--brown);border-radius:20px;padding:0 20px 20px;max-width:420px;width:100%;text-align:center;overflow:hidden;animation:in .25s}
+#modal{position:fixed;inset:0;background:#2a190fa6;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);padding:calc(var(--t) + 12px) 16px calc(var(--b) + 12px);z-index:10}
+.card{background:var(--linen);border:3px solid var(--brown);border-radius:20px;padding:0 20px 20px;max-width:420px;width:100%;text-align:center;max-height:100%;overflow:hidden auto;overscroll-behavior:contain;animation:in .25s}
+/* on a small screen the middle scrolls, and the title and buttons stay in sight */
+.card>h2:first-child{position:sticky;top:0;z-index:2}.card>.btn:last-child{position:sticky;bottom:0;z-index:2;box-shadow:inset 0 -2.5px 0 var(--deep),0 22px 0 6px var(--linen)}.card>.btns:last-child:not([style]){position:sticky;bottom:-20px;z-index:2;background:linear-gradient(#f6ead500,var(--linen) 10px);margin:0 -20px -20px;padding:12px 20px 20px}
 .card h2{font-size:38px;background:var(--red);color:#fff;margin:0 -20px 14px;padding:16px 12px 18px;clip-path:polygon(0 0,100% 0,100% 84%,50% 100%,0 84%)}
 .card p{margin:0 0 10px;font-size:17px}.card .btn{font-size:18px}
 .card .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.card .pair img{width:128px;height:128px;margin:auto}
@@ -369,7 +371,11 @@ const DATA = (() => {
     bow:    { name: 'Bows', arms: true },
     sword:  { name: 'Swords', arms: true },
     musket: { name: 'Muskets', arms: true },
+    pad:    { name: 'Padded coats', arms: true },
     mail:   { name: 'Chain mail', arms: true },
+    plate:  { name: 'Steel plate', arms: true },
+    shield: { name: 'Wooden shields', arms: true },
+    kite:   { name: 'Steel shields', arms: true },
     bomb:   { name: 'Bombs', arms: true },
   };
 
@@ -461,20 +467,29 @@ const DATA = (() => {
     warmth: { name: 'Summer\'s Breath', at: 'alchemy', lv: 6, cost: { essence: 30, coal: 60 }, sec: 28, spell: true, text: 'Holds winter off your fields for 20 min' },
     mend:   { name: 'Mending Light', at: 'alchemy', lv: 4, cost: { essence: 25, herbs: 60 }, sec: 24, spell: true, text: 'Heals everyone who is wounded at once' },
     fire:   { name: 'Fireball', at: 'alchemy', lv: 8, cost: { essence: 40, sulphur: 40 }, sec: 32, spell: true, text: 'Bursts among the thickest group of raiders' },
+    antidote: { name: 'Antidote', at: 'alchemy', lv: 3, cost: { essence: 20, herbs: 80 }, sec: 24, spell: true, text: 'Cures everyone who is poisoned' },
+    venom:  { name: 'Poison Cloud', at: 'alchemy', lv: 7, cost: { essence: 30, herbs: 60, sulphur: 20 }, sec: 28, spell: true, text: 'Poisons the thickest group of foes for 10 sec' },
+    frost:  { name: 'Freeze', at: 'alchemy', lv: 9, cost: { essence: 40, crystal: 12 }, sec: 32, spell: true, text: 'Freezes the thickest group of foes for 6 sec' },
+    rise:   { name: 'Revive', at: 'alchemy', lv: 14, cost: { essence: 60, gold: 30 }, sec: 36, spell: true, text: 'Puts one fallen person back on their feet' },
     ward:   { name: 'Stone Ward', at: 'alchemy', lv: 10, cost: { essence: 40, stone: 300 }, sec: 32, spell: true, text: 'Your people take a third of the damage for 1 min' },
     midas:  { name: 'Midas Touch', at: 'alchemy', lv: 12, cost: { essence: 60, gold: 50 }, sec: 36, spell: true, text: 'Turns 200 stone into 20 gold' },
   };
   // essence to cast, and seconds before it can be cast again
-  const SPELLS = { growth: { use: 12, wait: 3600 }, haste: { use: 12, wait: 3600 }, warmth: { use: 16, wait: 1800 }, mend: { use: 8, wait: 90 }, fire: { use: 8, wait: 15 }, ward: { use: 10, wait: 90 }, midas: { use: 16, wait: 1200 } };
+  const SPELLS = { growth: { use: 12, wait: 3600 }, haste: { use: 12, wait: 3600 }, warmth: { use: 16, wait: 1800 }, mend: { use: 8, wait: 90 }, fire: { use: 8, wait: 15 }, ward: { use: 10, wait: 90 }, frost: { use: 9, wait: 30 }, venom: { use: 7, wait: 25 }, antidote: { use: 4, wait: 15 }, rise: { use: 6, wait: 20 }, midas: { use: 16, wait: 1200 } };
 
   // What people are called for the skill they have used most.
   const TITLES = { chop: 'Forester', mine: 'Miner', forage: 'Forager', fish: 'Fisher', farm: 'Farmer', build: 'Builder', craft: 'Crafter', brew: 'Alchemist', study: 'Scholar', fight: 'Soldier' };
 
   // What people carry into a fight. lv = fighting level it takes. dmg per blow, every = seconds between blows, far = reach in tiles.
   const WEAPONS = { fists: { dmg: 2, every: 1, far: 1.7 }, spear: { lv: 1, dmg: 8, every: 1, far: 1.9 }, bow: { lv: 4, dmg: 8, every: 1.4, far: 6 }, sword: { lv: 8, dmg: 12, every: 1, far: 1.7 }, musket: { lv: 15, dmg: 24, every: 2.2, far: 7 } };
+  // Worn into a fight. cut = the part of every blow it takes off. Shields need a free hand, so not with a bow or musket.
+  const ARMOUR = { pad: { lv: 1, cut: 0.2 }, mail: { lv: 1, cut: 0.45 }, plate: { lv: 12, cut: 0.6 } };
+  const SHIELDS = { shield: { lv: 1, cut: 0.12 }, kite: { lv: 8, cut: 0.22 } };
+  // Spells for a fight, in the order they are shown.
+  const BATTLE = ['fire', 'frost', 'venom', 'mend', 'antidote', 'rise', 'ward'];
   const FOES = { bandit: { name: 'Bandit', hp: 30, dmg: 4, every: 1.1, far: 1.7, speed: 1.7 }, archer: { name: 'Outlaw archer', hp: 24, dmg: 5, every: 1.6, far: 5, speed: 1.7 }, brute: { name: 'Brute', hp: 85, dmg: 9, every: 1.5, far: 1.7, speed: 1.3 },
     // From the City stage. hop: climbs over fences and walls. fly: goes over everything, and only comes within reach of blades when it swoops
-    climber: { name: 'Climber', hp: 28, dmg: 4, every: 1.1, far: 1.7, speed: 1.9, hop: true, stage: 5 }, wyvern: { name: 'Wyvern', hp: 65, dmg: 8, every: 1.7, far: 1.7, speed: 2.4, fly: true, stage: 5 } };
+    climber: { name: 'Climber', hp: 28, dmg: 4, every: 1.1, far: 1.7, speed: 1.9, hop: true, stage: 5 }, wyvern: { name: 'Wyvern', hp: 65, dmg: 8, every: 1.7, far: 1.7, speed: 2.4, fly: true, stage: 5, venom: 6 } };   // venom: its bite poisons for so many seconds
   // Days in each season. One day is DAY seconds of real time, see sim.js.
   const SEASONS = [['Spring', 4], ['Summer', 4], ['Autumn', 4], ['Winter', 3]];
 
@@ -504,6 +519,10 @@ const DATA = (() => {
     bow:     { name: 'String bows', at: 'bench', lv: 9, stage: 3, in: { wood: 15, fibre: 20 }, out: { bow: 1 }, sec: 360 },
     sword:   { name: 'Forge swords', at: 'smithy', lv: 18, in: { iron: 10, wood: 5 }, out: { sword: 1 }, sec: 480 },
     mail:    { name: 'Link chain mail', at: 'smithy', lv: 22, in: { iron: 20 }, out: { mail: 1 }, sec: 600 },
+    pad:     { name: 'Quilt padded coats', at: 'bench', lv: 7, stage: 3, in: { fibre: 40 }, out: { pad: 1 }, sec: 300 },
+    shield:  { name: 'Make wooden shields', at: 'bench', lv: 10, stage: 3, in: { planks: 12, fibre: 10 }, out: { shield: 1 }, sec: 300 },
+    kite:    { name: 'Forge steel shields', at: 'smithy', lv: 28, tech: 'steel', in: { steel: 6, planks: 6 }, out: { kite: 1 }, sec: 600 },
+    plate:   { name: 'Forge steel plate', at: 'smithy', lv: 32, tech: 'steel', in: { steel: 14, fibre: 20 }, out: { plate: 1 }, sec: 900 },
     musket:  { name: 'Forge muskets', at: 'smithy', lv: 30, tech: 'powder', in: { steel: 8, planks: 10, powder: 10 }, out: { musket: 1 }, sec: 720 },
     powder:  { name: 'Mix gunpowder', at: 'powdermill', lv: 22, in: { nitre: 2, sulphur: 1, coal: 1 }, out: { powder: 3 }, sec: 110 },
     bomb:    { name: 'Pack bombs', at: 'powdermill', lv: 24, in: { powder: 6, iron: 2 }, out: { bomb: 1 }, sec: 180 },
@@ -766,10 +785,11 @@ const DATA = (() => {
   for (const k in TOOLS) { opens(TOOLS[k].spell ? 'brew' : 'craft', TOOLS[k].lv, TOOLS[k].name, k); if (TOOLS[k].use) opens(TOOLS[k].job, TOOLS[k].use, `Use the ${TOOLS[k].name.toLowerCase()}`, k); }
   for (const k in TECHS) opens('study', TECHS[k].lv, TECHS[k].name, 'know');
   for (const k in WEAPONS) if (WEAPONS[k].lv) opens('fight', WEAPONS[k].lv, `Carry a ${k}`, k);
+  for (const k in ARMOUR) opens('fight', ARMOUR[k].lv, 'Wear steel plate', k); for (const k in SHIELDS) opens('fight', SHIELDS[k].lv, 'Carry a steel shield', k);
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, WEAPONS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
+  return { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -780,7 +800,7 @@ if (typeof module !== 'undefined') module.exports = DATA;
 // so tests can run it in Node at any speed.
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
-const { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, FOES, SEASONS, BIOMES } = D;
+const { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, ARMOUR, SHIELDS, FOES, SEASONS, BIOMES } = D;
 
 const R = 16, N = 5, W = R * N;          // region size, regions per side, world size
 const HOME = 12;                          // index of the middle region
@@ -897,6 +917,7 @@ class Sim {
     this.people.forEach((p, i) => { p.owl = p.owl ?? i % OWLS === 1; }); this.recruits.forEach((r, i) => { r.owl = r.owl ?? i === 1; });
     const sum = p => Object.values(p.xp).reduce((a, b) => a + b, 0);                  // older towns had no limit on helpers: the most practised keep the job
     // until 2026-12-30 only five took orders and the rest worked by themselves. Now everyone does, and those go on as they were until told otherwise
+    for (const p of [...this.people, ...this.abroad]) if (p.mail != null) { if (p.mail) p.suit = 'mail'; delete p.mail; }   // when there was only one kind of armour
     for (const p of [...this.people, ...this.abroad]) if (!p.crew && !p.guest && !p.lent) { p.crew = true; p.roam = true; }
     for (const p of this.folk().sort((a, b) => sum(b) - sum(a)).slice(Math.max(0, CREW + this.room() - this.crew().length + this.folk().length))) this.settle(p);
     for (const p of this.hands()) if (!p.founder && p.gift === undefined) p.gift = this.freeGifts().find((k, i, a) => GIFTS[k].job === TRAITS[p.trait]?.job && GIFTS[k].job) || pick(this.freeGifts(), Math.random);   // those who came before there were such skills
@@ -1372,7 +1393,7 @@ class Sim {
     return out;
   }
   // Someone who only lives here: no work, no fighting, no food.
-  settle(p) { p.guest = true; p.duty = null; p.gift = null; p.crew = p.roam = false; p.task = p.prev = p.carry = p.path = null; p.note = ''; if (p.gear in this.res) this.res[p.gear]++; if (p.mail) this.res.mail++; p.gear = p.arm = null; p.mail = false; p.queue = []; }
+  settle(p) { p.guest = true; p.duty = null; p.gift = null; p.crew = p.roam = false; p.task = p.prev = p.carry = p.path = null; p.note = ''; for (const k of [p.gear, p.suit, p.shield]) if (k in this.res) this.res[k]++; p.gear = p.arm = p.suit = p.wear = p.shield = p.hold = null; p.queue = []; }
   room() { return Math.max(5, HELPERS[this.stage]); }        // how many can work here on top of the first five. The Hamlet's own limit is only on whom you recruit
   most() { return CREW + HELPERS[this.stage]; }               // people who can work here at this stage
   places() { return this.most() - this.own(); }
@@ -2124,6 +2145,9 @@ class Sim {
     if ((this.rest[k] || 0) > this.time) return `Ready again in ${Sim.span(this.rest[k] - this.time)}`;
     if (k === 'fire' && !this.raid?.foes.length) return 'Keep it for raiders';
     if (k === 'mend' && !this.people.some(p => p.hurt || p.hp < this.maxHp(p))) return 'Nobody is hurt';
+    if ((k === 'frost' || k === 'venom') && !this.raid?.foes.length) return 'Keep it for raiders';
+    if (k === 'antidote' && !this.people.some(p => p.sick > this.time)) return 'Nobody is poisoned';
+    if (k === 'rise' && !this.people.some(p => p.hurt)) return 'Nobody has fallen';
     if (k === 'midas' && this.res.stone < 200) return 'Needs 200 stone';
     return '';
   }
@@ -2138,6 +2162,10 @@ class Sim {
     if (k === 'warmth') this.magic.warmth = this.time + 1200;
     if (k === 'ward') this.magic.ward = this.time + 60;
     if (k === 'mend') for (const p of this.people) { if (p.hurt) this.revive(p); p.hp = this.maxHp(p); }
+    if (k === 'frost') for (const f of this.thick(2.6, 'frost')) { f.ice = this.time + 6; f.path = null; }
+    if (k === 'venom') for (const f of this.thick(3, 'venom')) f.sick = this.time + 10;
+    if (k === 'antidote') for (const p of this.people) p.sick = 0;
+    if (k === 'rise') this.revive(this.people.filter(p => p.hurt).sort((a, b) => b.crew - a.crew || this.level(b, 'fight') - this.level(a, 'fight'))[0]);
     if (k === 'midas') { this.res.stone -= 200; this.gain('gold', 20); }
     if (k === 'fire') this.blast(60, 2.6, 'fire');
     this.emit('cast', { k });
@@ -2145,10 +2173,11 @@ class Sim {
   }
   throwBomb() { if (this.res.bomb < 1 || !this.raid?.foes.length) return false; this.res.bomb--; this.blast(45, 2.4, 'bomb'); return true; }
   // Harm every raider near the thickest group of them.
-  blast(dmg, wide, kind) {
+  blast(dmg, wide, kind) { for (const f of this.thick(wide, kind)) this.hitFoe(f, dmg); }
+  thick(wide, kind) {
     const F = this.raid.foes, near = f => F.filter(g => Math.hypot(g.x - f.x, g.z - f.z) <= wide), c = F.reduce((a, b) => near(b).length > near(a).length ? b : a);
     this.emit('blast', { x: c.x, z: c.z, kind, wide });
-    for (const f of near(c)) this.hitFoe(f, dmg);
+    return near(c);
   }
 
   // ---------- soldiers and raids ----------
@@ -2161,13 +2190,33 @@ class Sim {
   // Everyone carries arms, at work too: what the player gave them (p.arm), or else the best there is left.
   equip() {
     const worth = k => WEAPONS[k].dmg / WEAPONS[k].every, line = this.line();
-    const kinds = ['musket', 'sword', 'bow', 'spear'].sort((a, b) => worth(b) - worth(a)), have = { mail: Math.floor(this.res.mail) };
+    const kinds = ['musket', 'sword', 'bow', 'spear'].sort((a, b) => worth(b) - worth(a)), have = {};
     for (const k of kinds) have[k] = Math.floor(this.res[k]);
-    for (const p of line) { if (p.gear in have) have[p.gear]++; if (p.mail) have.mail++; }
+    for (const p of line) { if (p.gear in have) have[p.gear]++; }
     const can = (p, k) => have[k] > 0 && this.level(p, 'fight') >= WEAPONS[k].lv, take = (p, k) => { p.gear = k || null; if (k) have[k]--; }, own = line.filter(p => { if (!(p.arm in WEAPONS) || !can(p, p.arm)) return false; take(p, p.arm); return true; });
-    for (const p of line) { if (!own.includes(p)) take(p, kinds.find(k => can(p, k))); p.mail = have.mail > 0; if (p.mail) have.mail--; }
+    for (const p of line) { if (!own.includes(p)) take(p, kinds.find(k => can(p, k))); }
+    for (const k in have) this.res[k] += have[k] - Math.floor(this.res[k]);
+    this.fitOut(line, 'suit', 'wear', ARMOUR); this.fitOut(line, 'shield', 'hold', SHIELDS);
+  }
+  // Armour (p.suit) and shields (p.shield). First what the player gave out (p.wear, p.hold), then the best to the best fighters.
+  fitOut(line, slot, own, kinds) {
+    const have = {}, best = Object.keys(kinds).sort((a, b) => kinds[b].cut - kinds[a].cut); for (const k of best) have[k] = Math.floor(this.res[k]); for (const p of line) { if (p[slot] in have) have[p[slot]]++; p[slot] = null; }
+    const can = (p, k) => have[k] > 0 && this.level(p, 'fight') >= kinds[k].lv && !(slot === 'shield' && this.aims(p)), take = (p, k) => { if (k) { p[slot] = k; have[k]--; } };
+    for (const p of line) if (p[own] in have && can(p, p[own])) take(p, p[own]); for (const p of line) if (!p[slot]) take(p, best.find(k => can(p, k)));
     for (const k in have) this.res[k] += have[k] - Math.floor(this.res[k]);
   }
+  // Whom p would take k from if none is spare.
+  slotOf(k) { return k in ARMOUR ? ['suit', 'wear', ARMOUR] : ['shield', 'hold', SHIELDS]; }
+  wearer(p, k) { const [slot, own] = this.slotOf(k); if (this.res[k] >= 1) return null; const on = this.line().reverse().filter(q => q !== p && q[slot] === k); return on.find(q => q[own] !== k) || on[0] || null; }
+  dressBlock(p, k) {
+    const [slot, , kinds] = this.slotOf(k); if (!p.crew) return `${p.name} wears no armour here`; if (this.level(p, 'fight') < kinds[k].lv) return `Fighting level ${kinds[k].lv}`;
+    if (slot === 'shield' && this.aims(p)) return 'Both hands are taken'; return p[slot] === k || this.res[k] >= 1 || this.wearer(p, k) ? '' : 'None made yet';
+  }
+  dress(p, k, slot) {                      // k: to keep, or null: back to the best there is, in that slot
+    const why = k ? this.dressBlock(p, k) : ''; if (why) return why; const own = k ? this.slotOf(k)[1] : slot === 'suit' ? 'wear' : 'hold';
+    if (k) { const q = this.wearer(p, k); if (q && q[own] === k) q[own] = null; } p[own] = k || null; this.equip(); return '';
+  }
+  guarded(p) { return (1 - (ARMOUR[p.suit]?.cut || 0)) * (1 - (SHIELDS[p.shield]?.cut || 0)); }   // the part of a blow that gets through
   // Who gives up weapon k if p takes it and none is spare: someone who wasn't given it by the player, if there is one.
   lender(p, k) { if (this.res[k] >= 1) return null; const held = this.line().reverse().filter(q => q !== p && q.gear === k); return held.find(q => q.arm !== k) || held[0] || null; }
   wieldBlock(p, k) {
@@ -2272,7 +2321,7 @@ class Sim {
   }
   // Back on their feet, by the hospital or else by the fire.
   revive(p) {
-    p.hurt = 0; p.hp = this.maxHp(p); p.hidden = false; p.path = null; const h = this.buildings.find(b => b.t === 'hospital' && b.done) || this.buildings.find(b => b.t === 'camp') || this.buildings[0], spots = [];
+    p.hurt = p.sick = 0; p.hp = this.maxHp(p); p.hidden = false; p.path = null; const h = this.buildings.find(b => b.t === 'hospital' && b.done) || this.buildings.find(b => b.t === 'camp') || this.buildings[0], spots = [];
     for (let a = -3; a <= 4; a++) for (let b = -3; b <= 4; b++) if (this.walkable(h.x + a, h.z + b)) spots.push([h.x + a, h.z + b]);
     if (spots.length) { spots.sort((a, b) => Math.hypot(a[0] - h.x, a[1] - h.z) - Math.hypot(b[0] - h.x, b[1] - h.z)); [p.x, p.z] = spots[p.id % Math.min(5, spots.length)]; }
     this.emit('back', { p: p.id });
@@ -2283,19 +2332,23 @@ class Sim {
     this.raid.downed++; this.raid.foes = this.raid.foes.filter(g => g !== f); this.emit('downed', { x: f.x, z: f.z });
   }
   hitSoldier(p, dmg) {
-    const up = p.up && this.building(p.up); p.hp = (p.hp ?? this.maxHp(p)) - dmg * (up ? BUILDINGS[up.t].guard?.cover ?? 1 : 1) * (p.mail ? 0.55 : 1) * (this.on('ward') ? 0.33 : 1);
+    const up = p.up && this.building(p.up); p.hp = (p.hp ?? this.maxHp(p)) - dmg * (up ? BUILDINGS[up.t].guard?.cover ?? 1 : 1) * this.guarded(p) * (this.on('ward') ? 0.33 : 1); this.drop(p);
+  }
+  drop(p) {
     if (p.hp <= 0) { p.hp = 0; p.hurt = this.time + this.recovery(); p.path = null; p.up = null; p.hidden = true; this.emit('wounded', { p: p.id }); }
   }
   nearestOf(list, o, far = 99) { let best = null, d0 = far; for (const q of list) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= d0) { d0 = d; best = q; } } return best; }
   runRaid(dt) {
     const R0 = this.raid, able = this.people.filter(p => !p.hurt && !p.hidden && !p.guest && !p.lent);
+    for (const p of able) if (p.sick > this.time) { p.hp = (p.hp ?? this.maxHp(p)) - 2 * dt; this.drop(p); }   // poison goes through any armour
     for (const f of [...R0.foes]) {
-      if (f.dead) continue;
+      if (f.sick > this.time) this.hitFoe(f, 4 * dt); if (f.dead) continue;
+      if (f.ice > this.time) { f.act = ''; continue; }
       if ((f.wait -= dt) > 0) continue;
       const F = FOES[f.kind]; f.cool -= dt; f.act = ''; f.bash = 0; if (!((f.scan = (f.scan || 0) - dt) > 0)) { f.scan = 0.5; f.close = this.close(f); }
       const at0 = at(Math.round(f.x), Math.round(f.z)); f.high = false;
       const near = this.nearestOf(able.filter(p => !p.hurt && (!p.up || F.far > 2)), f, F.far);
-      if (near && !f.leave) { f.act = 'fight'; f.face = [near.x, near.z]; if (f.cool <= 0) { f.cool = F.every; this.hitSoldier(near, F.dmg * (f.hard || 1)); this.emit('blow', { x: f.x, z: f.z, tx: near.x, tz: near.z, far: F.far > 2 }); } continue; }
+      if (near && !f.leave) { f.act = 'fight'; f.face = [near.x, near.z]; if (f.cool <= 0) { f.cool = F.every; this.hitSoldier(near, F.dmg * (f.hard || 1)); if (F.venom) near.sick = this.time + F.venom; this.emit('blow', { x: f.x, z: f.z, tx: near.x, tz: near.z, far: F.far > 2 }); } continue; }
       if (!f.leave && this.time > R0.until) { f.leave = true; f.path = null; }
       if (F.fly) { this.swoop(f, F, dt); continue; }
       if (f.path) {
@@ -2345,7 +2398,7 @@ class Sim {
       for (const b of this.buildings) if (!b.broke) delete b.hp;   // dents are hammered out for nothing
       const lost = R0.overrun || Object.keys(R0.stolen).length || R0.wrecked, gold = lost ? 0 : this.gain('gold', 6 + 2 * R0.n);
       this.raidN = R0.overrun ? Math.max(0, this.raidN - 4) : this.raidN + 1; this.raid = null;   // after a rout the next bands are smaller, so a town can get back on its feet
-      for (const p of this.people) { if (!p.hurt) p.hidden = false; p.path = null; p.up = null; }
+      for (const p of this.people) { if (!p.hurt) p.hidden = false; p.path = null; p.up = null; p.sick = 0; }
       this.emit('raidover', { ...R0, gold, won: !lost });
     }
   }
@@ -3854,6 +3907,9 @@ const Models = (() => {
     club: () => handle(C.wood, 0.5).cyl(0.075, 0.04, 0.4, C.timber, 0, -0.49, 0.45, 8, Math.PI / 2),
     bow: () => { const k = kit(), g = new THREE.TorusGeometry(0.42, 0.016, 6, 16, 2.2); g.rotateZ(-1.1); g.rotateY(-Math.PI / 2); k.put(g, C.wood, 0, -0.3, -0.16); return k.box(0.006, 0.75, 0.006, C.cloth, 0, -0.675, 0.03); },
     hook: () => kit().cyl(0.015, 0.015, 0.34, C.wood, 0, -0.47, 0.13, 6, Math.PI / 2).as('metal').box(0.03, 0.03, 0.16, C.iron, 0, -0.315, 0.36).box(0.026, 0.15, 0.026, C.iron, 0, -0.44, 0.43, -0.35).box(0.13, 0.026, 0.026, C.iron, 0, -0.33, 0.42).as().cyl(0.05, 0.05, 0.07, C.cloth, 0, -0.36, 0, 8),
+    // on the other arm, its face turned outward
+    shield: () => { const k = kit(), g = new THREE.CylinderGeometry(0.19, 0.19, 0.025, 18), r = new THREE.TorusGeometry(0.19, 0.014, 6, 20); g.rotateZ(Math.PI / 2); r.rotateY(Math.PI / 2); return k.as('planks').put(g, C.plank, -0.065, -0.22, 0.05).as('metal').put(r, C.iron, -0.065, -0.22, 0.05).ball(0.05, C.iron, -0.08, -0.27, 0.05, 1); },
+    kite: () => { const s = new THREE.Shape(); s.moveTo(0, -0.34); s.quadraticCurveTo(0.2, -0.08, 0.17, 0.13); s.quadraticCurveTo(0, 0.2, -0.17, 0.13); s.quadraticCurveTo(-0.2, -0.08, 0, -0.34); const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.008, bevelSegments: 1 }); g.rotateY(-Math.PI / 2); return kit().as('metal').put(g, '#a9b6c6', -0.06, -0.2, 0.05).box(0.012, 0.42, 0.035, C.gold, -0.098, -0.45, 0.05).box(0.012, 0.035, 0.27, C.gold, -0.098, -0.19, 0.05); },
     musket: () => kit().box(0.05, 0.08, 0.34, C.timber, 0, -0.35, 0.0).as('metal').cyl(0.02, 0.026, 0.85, '#4a4d57', 0, -0.72, 0.5, 8, Math.PI / 2).as().box(0.04, 0.04, 0.5, C.wood, 0, -0.35, 0.38),
   });
 
@@ -3938,6 +3994,14 @@ const Models = (() => {
     sword: () => kit().box(0.12, 0.85, 0.03, '#c5ccd6', -0.1, 0.32, 0, 0, 0, 0.6).box(0.4, 0.07, 0.08, C.gold, 0.2, 0.3, 0, 0, 0, 0.6).box(0.07, 0.28, 0.07, C.timber, 0.29, 0.08, 0, 0, 0, 0.6),
     musket: () => kit().box(0.12, 0.42, 0.09, C.timber, 0.36, 0, 0, 0, 0, 0.8).as('metal').cyl(0.035, 0.045, 1.05, '#4a4d57', -0.12, 0.16, 0, 8, 0, 0, 0.8).as().box(0.08, 0.6, 0.06, C.wood, 0.02, 0.2, 0.01, 0, 0, 0.8),
     mail: () => { const k = kit().as('metal').box(0.62, 0.72, 0.26, '#8b939f', 0, 0, 0); for (const e of [-1, 1]) k.box(0.26, 0.3, 0.24, '#7d8591', e * 0.4, 0.44, 0, 0, 0, e * 0.3); for (let i = 0; i < 6; i++) k.box(0.63, 0.02, 0.27, '#5d646e', 0, 0.06 + i * 0.12, 0); return k.as().box(0.64, 0.08, 0.28, C.timber, 0, 0.2, 0); },
+    pad: () => { const k = kit().as('cloth').box(0.62, 0.74, 0.28, '#c8b68d', 0, 0, 0); for (const e of [-1, 1]) k.box(0.26, 0.34, 0.26, '#bca97e', e * 0.4, 0.42, 0, 0, 0, e * 0.3); for (let i = 0; i < 4; i++) k.box(0.63, 0.02, 0.29, '#7d6843', 0, 0.12 + i * 0.16, 0); for (let i = -2; i < 3; i++) k.box(0.02, 0.73, 0.29, '#8e7850', i * 0.14, 0, 0); return k.as('leather').box(0.64, 0.08, 0.3, C.timber, 0, 0.2, 0); },
+    plate: () => { const k = kit().as('metal').box(0.56, 0.4, 0.3, '#b4bfcc', 0, 0.36, 0).box(0.48, 0.12, 0.27, '#97a3b1', 0, 0.24, 0).box(0.52, 0.12, 0.29, '#a6b1be', 0, 0.12, 0).box(0.6, 0.13, 0.31, '#97a3b1', 0, 0, 0).box(0.05, 0.42, 0.05, '#e4ebf2', 0, 0.34, 0.15); for (const e of [-1, 1]) k.ball(0.2, '#c3cdd8', e * 0.38, 0.68, 0, 1).box(0.2, 0.2, 0.22, '#97a3b1', e * 0.42, 0.4, 0, 0, 0, e * 0.25); return k.box(0.58, 0.05, 0.32, C.gold, 0, 0.74, 0); },
+    shield: () => { const k = kit().as('planks').cyl(0.46, 0.46, 0.08, C.plank, 0, 0.5, 0, 24, Math.PI / 2); for (const x of [-0.22, 0, 0.22]) k.box(0.015, 0.82, 0.02, C.timber, x, 0.1, 0.045); return k.as('metal').cyl(0.5, 0.5, 0.05, C.iron, 0, 0.5, -0.03, 24, Math.PI / 2).ball(0.13, C.iron, 0, 0.5, 0.06, 1).as(); },
+    kite: () => { const s = new THREE.Shape(); s.moveTo(0, -0.62); s.quadraticCurveTo(0.42, -0.1, 0.36, 0.32); s.quadraticCurveTo(0, 0.46, -0.36, 0.32); s.quadraticCurveTo(-0.42, -0.1, 0, -0.62); const g = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.02, bevelSegments: 2 }); return kit().as('metal').put(g, '#a9b6c6', 0, 0.62, 0).box(0.07, 0.85, 0.03, C.gold, 0, 0.1, 0.1).box(0.56, 0.07, 0.03, C.gold, 0, 0.66, 0.1); },
+    frost: () => { const k = kit().as('plain'); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; for (const c of [['#9fd4ec', 0.1, 0], ['#eefaff', 0.045, 0.05]]) k.box(c[1], 0.96, 0.06, c[0], 0, 0.02, c[2], 0, 0, a); } for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.ball(0.075, '#cdeefb', Math.sin(a) * 0.46, 0.5 + Math.cos(a) * 0.46, 0.03, 1); } return k.ball(0.13, '#eefaff', 0, 0.5, 0.05, 1); },
+    venom: () => { const k = kit().as('plain'); for (const [x, y, r, c] of [[-0.24, 0.3, 0.24, '#5d8f2f'], [0.22, 0.3, 0.27, '#6da437'], [0, 0.5, 0.29, '#82bd45'], [-0.02, 0.24, 0.24, '#4c7a28']]) k.ball(r, c, x, y, 0, 1); for (const e of [-1, 1]) k.ball(0.075, '#1f2c14', e * 0.11, 0.48, 0.26, 1); return k.box(0.18, 0.045, 0.05, '#1f2c14', 0, 0.3, 0.26).ball(0.07, '#a6d95f', 0.34, 0.78, 0, 1).ball(0.05, '#a6d95f', -0.3, 0.72, 0, 1); },
+    antidote: () => kit().as('glass').as('plain').cyl(0.24, 0.3, 0.5, '#7fc7d9', 0, 0, 0, 14).cyl(0.31, 0.31, 0.24, '#3f9fb8', 0, 0.02, 0, 14).cyl(0.1, 0.1, 0.22, '#bfe6ee', 0, 0.5, 0, 12).as().cyl(0.12, 0.12, 0.12, C.wood, 0, 0.7, 0, 10).as('plain').box(0.08, 0.28, 0.03, '#ffffff', 0, 0.12, 0.31).box(0.26, 0.08, 0.03, '#ffffff', 0, 0.22, 0.31),
+    rise: () => { const k = kit().as('plain'); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) k.box(0.09, 0.46 - i * 0.06, 0.05, i % 2 ? '#fff6e0' : '#f0dfb4', e * (0.16 + i * 0.1), 0.26 + i * 0.06, 0, 0, 0, -e * (0.45 + i * 0.16)); k.ball(0.15, C.gold, 0, 0.5, 0.06, 1); const g = new THREE.TorusGeometry(0.18, 0.03, 8, 24); g.rotateX(1.2); return k.put(g, '#ffe08a', 0, 0.95, 0); },
     army: () => { const k = kit().as('planks').cyl(0.5, 0.5, 0.1, C.red, 0, 0.5, 0, 20, Math.PI / 2).as('metal').cyl(0.54, 0.54, 0.06, C.iron, 0, 0.5, -0.03, 20, Math.PI / 2).ball(0.15, C.gold, 0, 0.55, 0.06, 1).as(); return k.box(0.1, 0.9, 0.04, C.gold, 0, 0.1, 0.045).box(0.9, 0.1, 0.04, C.gold, 0, 0.5, 0.045); },
     growth: () => kit().crown(0, 0.62, 0, 0.42, '#3f7a35', '#a9d060', 6).cyl(0.05, 0.08, 0.4, C.timber, 0, 0, 0, 7).as('plain').ball(0.07, C.gold, 0.3, 0.9, 0.3).ball(0.06, C.gold, -0.3, 0.7, 0.36),
     haste: () => { const k = kit().cone(0.28, 0.42, '#e0c58a', 0, 0.06, 0, 12).cone(0.28, 0.42, '#a9d0dc', 0, 0.44, 0, 12, Math.PI); return k.cyl(0.34, 0.34, 0.07, C.timber, 0, 0, 0, 12).cyl(0.34, 0.34, 0.07, C.timber, 0, 0.88, 0, 12).box(0.04, 0.9, 0.04, C.wood, 0.3, 0, 0).box(0.04, 0.9, 0.04, C.wood, -0.3, 0, 0); },
@@ -4018,7 +4082,8 @@ const Figure = (() => {
 
   function looks(p) {
     if (p.foe) return { ...looks({ sex: 'm', look: p.look }), shirt: ['#4a4038', '#57483a', '#3f3f42'][p.look % 3], legs: '#33302c', hat: false, hood: ['#3a2f28', '#5a2d26', '#32373a'][p.look % 3] };
-    if (p.soldier || p.mail) return { ...looks({ ...p, soldier: false, mail: false }), shirt: p.mail ? '#7d848d' : '#8a4034', hat: false, helm: true };
+    if (p.suit === 'pad' && !p.soldier) return { ...looks({ ...p, suit: null }), shirt: '#c8b68d', quilt: true, hat: false };
+    if (p.soldier || p.suit) return { ...looks({ ...p, soldier: false, suit: null }), shirt: { pad: '#a8543f', mail: '#7d848d', plate: '#aeb8c4' }[p.suit] || '#8a4034', quilt: p.suit === 'pad', ring: p.suit === 'mail', steel: p.suit === 'plate', hat: false, helm: true };
     const n = Math.floor(p.look / 6), man = p.sex === 'm', dark = [3, 5].includes(p.look % 6);
     return { man, ...(p.founder ? { skin: man ? SKIN[0] : SKIN[4], hair: man ? '#2a1a12' : '#4e2d1a', shirt: SHIRT[0], legs: LEGS[0], eye: man ? '#4f3018' : '#6b431f', beard: 0.58, bun: true }
       : { skin: SKIN[p.look % 6], hair: HAIR[dark ? [0, 1, 1, 0, 5, 1][n % 6] : n % 6], shirt: SHIRT[Math.floor(p.look / 36) % 6], legs: LEGS[p.look % 4], eye: dark ? '#38210f' : ['#4f3018', '#48657a', '#55703f', '#3f2716'][n % 4], beard: p.look % 3 ? 0.9 : 0, bun: p.look % 3 > 0, hat: man && p.look % 4 === 0, scarf: ['#8f4335', '#48637d', '#6b7a45'][n % 3] }) };
@@ -4139,8 +4204,9 @@ const Figure = (() => {
   const WOMAN = [[0.455, 0.104, 0.075], [0.5, 0.09, 0.067], [0.55, 0.08, 0.063], [0.64, 0.098, 0.073], [0.71, 0.108, 0.075], [0.755, 0.107, 0.067], [0.792, 0.078, 0.052], [0.83, 0.037, 0.037]];
   function build(p, fine) {
     const L = looks(p), man = L.man, k = Models.kit().round(), T = man ? MAN : WOMAN, seg = fine ? 56 : 10, rows = fine ? 44 : 7;
+    const cloth = L.steel || L.ring ? 'metal' : 'cloth';
     const bust = man ? null : (x, y, z) => z > 0 ? 0.021 * bell(y - 0.675, 0.03) * (bell(Math.abs(x) - 0.42, 0.26)) : 0;
-    sweep(k.as('cloth'), T, L.shirt, seg, rows, 0.0016, bust);
+    sweep(k.as(cloth), T, L.shirt, seg, rows, L.steel ? 0 : 0.0016, bust);
     const wide = y => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < y) i++; const t = Math.max(0, Math.min(1, (y - T[i][0]) / (T[i + 1][0] - T[i][0]))); return [T[i][1] + (T[i + 1][1] - T[i][1]) * t, T[i][2] + (T[i + 1][2] - T[i][2]) * t]; };
     const skinAt = (x, y, s, lift) => { const [a, b] = wide(y), q = Math.min(0.96, Math.abs(x) / a); return [x, y, s * (Math.pow(1 - Math.pow(q, 2.3), 1 / 2.3) * b + lift) + (s > 0 && bust ? bust(x / a, y, 1) : 0)]; };
     const ribbon = (pts, w, c, th = 0.006) => { for (let i = 0; i < pts.length - 1; i++) { const a = V(...pts[i]), b = V(...pts[i + 1]), l = a.distanceTo(b), g = new THREE.BoxGeometry(w, l * 1.12, th), m = new THREE.Matrix4(), up = b.clone().sub(a).normalize(), side = V(1, 0, 0), out = side.clone().cross(up).normalize(); m.makeBasis(up.clone().cross(out).normalize(), up, out); g.applyMatrix4(m); const mid = a.add(b).multiplyScalar(0.5); k.round(false).put(g, c, mid.x, mid.y, mid.z).round(); } };
@@ -4148,6 +4214,12 @@ const Figure = (() => {
     k.as('skin').put(new THREE.CylinderGeometry(man ? 0.037 : 0.028, man ? 0.046 : 0.036, 0.1, fine ? 24 : 9), L.skin, 0, 0.835, -0.004, 0.12);
     k.as('cloth'); for (const e of [-1, 1]) { const g = new THREE.BufferGeometry(), a = man ? 1 : 0.82, P = [[e * 0.05 * a, 0.845, -0.02], [e * 0.053 * a, 0.822, 0.022], [e * 0.008, 0.8, man ? 0.058 : 0.05], [e * 0.037 * a, 0.776, man ? 0.081 : 0.072], [e * 0.067 * a, 0.8, 0.044], [e * 0.066 * a, 0.822, -0.02]].map(q => [q[0], q[1], q[2] + 0.004]), t = [[0, 1, 5], [1, 4, 5], [1, 2, 4], [2, 3, 4]]; const pos = []; for (const f of t) { const o = e > 0 ? f : [f[0], f[2], f[1]]; for (const i of o) pos.push(...P[i]); for (const i of [o[0], o[2], o[1]]) pos.push(P[i][0] * 0.985, P[i][1] - 0.002, P[i][2] - 0.004); } g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); k.put(g, tint(L.shirt, '#ffffff', 0.18)); }
     if (fine) { k.as('skin'); const g = new THREE.SphereGeometry(0.026, 16, 10); g.scale(0.8, 1, 0.45); k.put(g, L.skin, 0, 0.802, 0.036); k.as('cloth'); ribbon([0.79, 0.74, 0.68, 0.62, 0.56].map(y => skinAt(0, y, 1, 0.001)), 0.016, tint(L.shirt, '#ffffff', 0.08), 0.004); k.as('leather'); for (const y of [0.755, 0.7, 0.645]) { const b = skinAt(0, y, 1, 0.005); k.put(new THREE.SphereGeometry(0.0034, 10, 8), '#5a4632', ...b); } }
+    // armour over the shirt: seams of a quilted coat, rows of rings, or a breastplate's ridge and lames
+    if (L.quilt || L.ring || L.steel) { k.as(cloth).round(false); const line = (y, c, h) => { const [a, b] = wide(y), g = new THREE.CylinderGeometry(1, 1, h, fine ? 40 : 12, 1, true); g.scale(a + 0.004, 1, b + 0.004); k.put(g, c, 0, y, 0); };
+      if (L.quilt) { for (const y of [0.54, 0.585, 0.63, 0.675, 0.72, 0.755]) line(y, tint(L.shirt, '#4a3520', 0.4), 0.005); for (let i = -3; i <= 3; i++) if (i) for (const s of [1, -1]) ribbon([0.52, 0.6, 0.68, 0.76].map(y => skinAt(i * 0.028, y, s, 0.002)), 0.004, tint(L.shirt, '#4a3520', 0.4), 0.003); }
+      if (L.ring) for (const y of [0.53, 0.56, 0.59, 0.62, 0.65, 0.68, 0.71, 0.74]) line(y, '#565d67', 0.007);
+      if (L.steel) { ribbon([0.53, 0.6, 0.68, 0.76].map(y => skinAt(0, y, 1, 0.005)), 0.012, '#dfe6ee', 0.008); for (const y of [0.53, 0.555]) line(y, '#6d7784', 0.008); line(0.78, BRASS, 0.008); }
+      k.round(); }
     // belt, braces or apron, in worn leather with brass
     k.as('leather'); const belt = new THREE.CylinderGeometry(1, 1, 0.032, fine ? 48 : 14), bw = wide(0.502); belt.scale(bw[0] + 0.006, 1, bw[1] + 0.006); k.put(belt, '#4b2e1b', 0, 0.502, 0);
     const ys = fine ? [0.51, 0.55, 0.59, 0.63, 0.67, 0.71, 0.75, 0.782, 0.8] : [0.51, 0.6, 0.7, 0.77, 0.8], sx = y => (man ? 0.071 : 0.055) - 0.012 * step(0.72, 0.8, y);
@@ -4174,7 +4246,7 @@ const Figure = (() => {
       const m = q.mesh(); m.position.set(e * 0.054, 0.455, 0); g.add(m); return m;
     });
     g.arms = [-1, 1].map(e => {
-      const q = Models.kit().round(), w = man ? 1 : 0.8; q.as('cloth'); blob(q, 0.045 * w, L.shirt, -e * 0.008, -0.022, 0, 0.9, 1.15, 1); tube(q, [0, -0.022, 0], [e * 0.008, -0.145, -0.004], 0.043 * w, 0.039 * w, L.shirt, undefined, 0.035); tube(q, [e * 0.008, -0.13, -0.004], [e * 0.008, -0.16, 0.002], 0.046 * w, 0.045 * w, tint(L.shirt, '#ffffff', 0.1), undefined, 0.02);
+      const q = Models.kit().round(), w = man ? 1 : 0.8; if (L.steel || L.ring) { q.as('metal'); blob(q, (L.steel ? 0.058 : 0.05) * w, tint(L.shirt, '#ffffff', 0.12), e * 0.004, -0.012, 0, 1.05, 0.85, 1.1); if (L.steel) blob(q, 0.05 * w, L.shirt, e * 0.008, -0.05, 0, 1.05, 0.7, 1.1); } q.as(cloth); blob(q, 0.045 * w, L.shirt, -e * 0.008, -0.022, 0, 0.9, 1.15, 1); tube(q, [0, -0.022, 0], [e * 0.008, -0.145, -0.004], 0.043 * w, 0.039 * w, L.shirt, undefined, 0.035); tube(q, [e * 0.008, -0.13, -0.004], [e * 0.008, -0.16, 0.002], 0.046 * w, 0.045 * w, tint(L.shirt, '#ffffff', 0.1), undefined, 0.02);
       q.as('skin'); blob(q, 0.034 * w, L.skin, e * 0.008, -0.158, 0); tube(q, [e * 0.008, -0.155, 0], [e * 0.004, -0.262, 0.038], 0.035 * w, 0.025 * w, L.skin);
       q.as('leather'); tube(q, [e * 0.005, -0.235, 0.028], [e * 0.004, -0.275, 0.043], 0.034 * w, 0.03 * w, LEATHER); blob(q, 0.029 * w, LEATHER, e * 0.003, -0.29, 0.05, 0.75, 1.15, 1); for (let i = 0; i < (fine ? 4 : 2); i++) tube(q, [0, -0.3, 0.032 + i * (fine ? 0.012 : 0.024)], [-e * 0.012, -0.328, 0.046 + i * (fine ? 0.009 : 0.018)], 0.0085, 0.0075, LEATHER, 7);
       const m = q.mesh(); m.position.set(e * (man ? 0.133 : 0.103), 0.764, 0); g.add(m); return m;
@@ -4314,7 +4386,7 @@ class View {
       const foe = !!p.kind, g = Figure.build(foe ? { sex: 'm', look: p.look, foe: true } : p, !this.lite), arm = foe ? this.armOf(p) : p.gear || 'club', aim = arm === 'bow' || arm === 'musket', out = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
       own.push(g); g.position.set(out * 0.33, i ? 0.05 + Math.ceil(i / 2) * 0.05 : 0, -Math.ceil(i / 2) * 0.55); g.rotation.y = side * (0.62 + (i % 3) * 0.08); if (p.kind === 'brute') g.scale.multiplyScalar(1.22);
       g.arms[0].rotation.x = aim ? -1.45 : -0.5; g.arms[1].rotation.x = aim ? -1.5 : arm === 'spear' ? -0.5 : -1.05; g.legs[0].rotation.x = 0.28; g.legs[1].rotation.x = -0.28; if (g.pack) g.pack.visible = false;
-      const tool = new THREE.Mesh(held(arm), Models.mat); g.arms[1].add(tool); g.tool = tool; all.add(g);
+      const tool = new THREE.Mesh(held(arm), Models.mat); g.arms[1].add(tool); g.tool = tool; if (!foe && p.shield) { const s = new THREE.Mesh(held(p.shield), Models.mat); g.arms[0].add(s); g.guard = s; g.arms[0].rotation.x = -0.75; } all.add(g);
     });
     beasts.slice(0, 2).forEach((p, i) => {
       const M = Models.WYVERN, g = new THREE.Group(), part = (k, x, y, z) => { const m = new THREE.Mesh(k.geometry(), Models.mat); m.position.set(x, y, z); g.add(m); own.push(m); return m; }; part(M.body(), 0, 0, 0); part(M.wing(1), 0.1, 0.06, 0.02).rotation.z = 0.55; part(M.wing(-1), -0.1, 0.06, 0.02).rotation.z = -0.55;
@@ -4322,7 +4394,7 @@ class View {
     });
     S.add(all); Paint.season.snow.value = 0; const w = 0.95, h = w * H / W, y = 0.72; cam.left = -w; cam.right = w; cam.top = h; cam.bottom = -h; cam.updateProjectionMatrix(); cam.position.set(0, y + 0.5, 8); cam.lookAt(0, y, 0);
     try { r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0, 0); r.render(S, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(this.canvas, 0, 0); return c; }
-    finally { S.remove(all); Paint.season.snow.value = sn; for (const g of own) { if (g.tool) g.arms[1].remove(g.tool); g.traverse(o => o.geometry?.dispose()); } r.setPixelRatio(this.pixel); this.resize(); }
+    finally { S.remove(all); Paint.season.snow.value = sn; for (const g of own) { if (g.tool) g.arms[1].remove(g.tool); if (g.guard) g.arms[0].remove(g.guard); g.traverse(o => o.geometry?.dispose()); } r.setPixelRatio(this.pixel); this.resize(); }
   }
   armOf(p) { return { bandit: 'sword', archer: 'bow', brute: 'club', climber: 'hook' }[p.kind]; }
   portrait(p) {
@@ -4721,7 +4793,7 @@ class View {
     const taken = {};
     for (const p of s.raid ? [...s.people, ...s.raid.foes] : s.people) {
       if (p.kind && DATA.FOES[p.kind].fly) { gone.delete(p.id); this.beast(p, dt); continue; }
-      const foe = !!p.kind, dress = p.mail ? 2 : p.soldier ? 1 : 0;
+      const foe = !!p.kind, dress = (p.suit || '') + (p.soldier ? 1 : 0);
       gone.delete(p.id);
       let g = this.folk.get(p.id);
       if (g && g.dress !== dress) { S.remove(g); if (g.tag) this.over.remove(g.tag); if (g.talk) this.over.remove(g.talk); if (g.life) this.over.remove(g.life); if (g.job) this.over.remove(g.job); g = null; }
@@ -4753,6 +4825,8 @@ class View {
       g.children[0].rotation.x = 0; g.rotation.order = 'YXZ'; g.rotation.x = job === 'forage' ? 0.3 : swing ? 0.12 : 0;
       const hold = foe || (s.raid && !p.hurt) || job === 'train' || job === 'fight' ? arm : Models.HELD[job] ? job : '';
       if (g.hold !== hold) { if (g.tool) g.arms[1].remove(g.tool); g.tool = null; if (hold) { this.toolGeo = this.toolGeo || {}; const geo = this.toolGeo[hold] = this.toolGeo[hold] || Models.HELD[hold]().geometry(); g.tool = new THREE.Mesh(geo, Models.mat); g.arms[1].add(g.tool); } g.hold = hold; }
+      const shield = !foe && p.shield && hold === arm ? p.shield : '';
+      if ((g.shields || '') !== shield) { if (g.guard) g.arms[0].remove(g.guard); g.guard = null; g.shields = shield; if (shield) { this.toolGeo = this.toolGeo || {}; g.guard = new THREE.Mesh(this.toolGeo[shield] = this.toolGeo[shield] || Models.HELD[shield]().geometry(), Models.mat); g.arms[0].add(g.guard); } }
       // at work, arms are slung across the back, ready to hand
       const worn = !foe && p.gear && hold !== arm ? p.gear : '';
       if (g.wears !== worn) {
@@ -5293,8 +5367,8 @@ const Online = (() => {
 'use strict';
 // Ties it together: the interface, touch, saving and the clock.
 {
-const { GOODS, BUNDLES, MERCHANTS, RAISES, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, TECHS, TRAITS, GIFTS, STAGES, PRICES, BIOMES, SPELLS, LINKS, UNLOCKS } = DATA;
-const armOf = k => RES[k].name.toLowerCase().replace(/s$/, ''), armsOf = p => `${p.gear ? armOf(p.gear) : 'unarmed'}${p.mail ? ', mail' : ''}`, MOON = '<i class="owl" title="Works through the night"></i>';
+const { GOODS, BUNDLES, MERCHANTS, RAISES, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, TECHS, TRAITS, GIFTS, STAGES, PRICES, BIOMES, SPELLS, BATTLE, ARMOUR, SHIELDS, LINKS, UNLOCKS } = DATA;
+const armOf = k => RES[k].name.toLowerCase().replace(/s$/, ''), armsOf = p => `${p.gear ? armOf(p.gear) : 'unarmed'}${p.suit ? `, ${SUITS[p.suit]}` : ''}${p.shield ? ', shield' : ''}`, SUITS = { pad: 'padded coat', mail: 'chain mail', plate: 'steel plate' }, MOON = '<i class="owl" title="Works through the night"></i>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KEY = 'hearth-and-crown', DEVICE = Math.random().toString(36).slice(2);
@@ -5363,7 +5437,13 @@ const ARMS = ['spear', 'bow', 'sword', 'musket'];
 function arming(p) {
   if (sim.stage < 3 && !ARMS.some(k => sim.res[k] >= 1) && !sim.armed()) return '';
   const chip = (k, on, icon, name, small, off) => `<button class="chip ${on ? 'on' : ''}" data-do="wield" data-r="${k}" ${off ? 'disabled' : ''}>${img(icon)}${name}<small>${small}</small></button>`;
-  return `<p class="lead">Weapon: ${p.gear ? armOf(p.gear) : 'none'}</p><div class="row">${ARMS.map(k => { const why = sim.wieldBlock(p, k), q = !why && p.gear !== k && sim.lender(p, k); return chip(k, p.gear === k, k, RES[k].name.replace(/s$/, ''), p.gear === k ? (p.arm === k ? 'Your choice' : 'Carried') : why || (q ? `Swap with ${esc(q.name)}` : `${Math.floor(sim.res[k])} spare`), why); }).join('')}${chip('', !p.arm, 'army', 'Best there is', 'They choose')}</div>`;
+  return `<p class="lead">Weapon: ${p.gear ? armOf(p.gear) : 'none'}</p><div class="row">${ARMS.map(k => { const why = sim.wieldBlock(p, k), q = !why && p.gear !== k && sim.lender(p, k); return chip(k, p.gear === k, k, RES[k].name.replace(/s$/, ''), p.gear === k ? (p.arm === k ? 'Your choice' : 'Carried') : why || (q ? `Swap with ${esc(q.name)}` : `${Math.floor(sim.res[k])} spare`), why); }).join('')}${chip('', !p.arm, 'army', 'Best there is', 'They choose')}</div>` + clad(p, 'suit', 'wear', ARMOUR, 'Armour') + clad(p, 'shield', 'hold', SHIELDS, 'Shield');
+}
+// The same for armour and shields, once there are any.
+function clad(p, slot, own, kinds, word) {
+  const ks = Object.keys(kinds), any = ks.some(k => sim.res[k] >= 1 || sim.people.some(q => q[slot] === k)); if (!any) return '';
+  const chip = (k, on, icon, name, small, off) => `<button class="chip ${on ? 'on' : ''}" data-do="dress" data-s="${slot}" data-r="${k}" ${off ? 'disabled' : ''}>${img(icon)}${name}<small>${small}</small></button>`;
+  return `<p class="lead">${word}: ${p[slot] ? `${RES[p[slot]].name.toLowerCase().replace(/s$/, '')}, ${Math.round(kinds[p[slot]].cut * 100)}% less damage` : 'none'}</p><div class="row">${ks.filter(k => sim.res[k] >= 1 || sim.people.some(q => q[slot] === k)).map(k => { const why = sim.dressBlock(p, k), q = !why && p[slot] !== k && sim.wearer(p, k); return chip(k, p[slot] === k, k, RES[k].name.replace(/s$/, ''), p[slot] === k ? (p[own] === k ? 'Your choice' : 'Worn') : why || (q ? `Swap with ${esc(q.name)}` : `${Math.floor(sim.res[k])} spare`), why); }).join('')}${chip('', !p[own], 'army', 'Best there is', 'They choose')}</div>`;
 }
 const catching = p => FISH[p.carry?.kind] || FISH[sim.fishFor(p)];   // they may still hold berries when they are sent to fish
 function doing(p) {
@@ -5464,7 +5544,8 @@ function walling(b) {
     + (U ? `<div class="list">${item(img(U.to), `Rebuild ${U.list.length} ${U.list.length > 1 ? 'pieces' : 'piece'} as ${BUILDINGS[U.to].name.toLowerCase()}`, `Strength ${BUILDINGS[U.to].wall}, and you get the old materials back.`, U.why ? `<span class="why">${U.why}</span>` : cost(U.cost) + big(U.cost), `data-do="rebuild" ${U.why || !sim.has(U.cost) ? 'disabled' : ''}`, !!U.why || !sim.has(U.cost))}</div>` : '');
 }
 const mending = n => { const c = sim.half(sim.broken()), some = sim.half(sim.broken().slice(0, 1)); return `<p class="why">${n} ${n > 1 ? 'pieces' : 'piece'} of fence or wall ${n > 1 ? 'are' : 'is'} broken</p>${cost(c)}<div class="btns"><button class="btn" data-do="mend" ${sim.raid || !sim.has(some) ? 'disabled' : ''}>${sim.has(c) || !sim.has(some) ? 'Mend it all' : 'Mend what you can'}</button></div>`; };
-const armsList = () => ['spear', 'bow', 'sword', 'musket', 'mail', 'bomb'].map(k => { const r = RECIPES[k], block = sim.recipeBlock(k), on = sim.buildings.some(b => b.t === r.at && b.done); return item(img(k), `${RES[k].name}: ${k === 'bomb' ? Math.floor(sim.res[k]) : `${sim.people.filter(p => k === 'mail' ? p.mail : p.gear === k).length} carried, ${Math.floor(sim.res[k])} spare`}`, { spear: 'Cheap and steady', bow: 'Strikes from afar', sword: 'Hits hard up close', musket: 'Deadly from afar', mail: 'Halves the damage taken', bomb: 'You throw these during a raid' }[k], block || !on ? `<span class="why">${block || `Needs ${an(BUILDINGS[r.at].name.toLowerCase())}`}</span>` : cost(r.in), `data-do="arms" data-r="${k}" ${block || !on ? 'disabled' : ''}`, block || !on); }).join('');
+const less = k => `Takes ${Math.round((ARMOUR[k] || SHIELDS[k]).cut * 100)}% off every blow`;
+const armsList = what => (what === 'arms' ? ['spear', 'bow', 'sword', 'musket', 'bomb'] : ['pad', 'shield', 'mail', 'kite', 'plate']).map(k => { const r = RECIPES[k], block = sim.recipeBlock(k), on = sim.buildings.some(b => b.t === r.at && b.done); return item(img(k), `${RES[k].name}: ${k === 'bomb' ? Math.floor(sim.res[k]) : `${sim.people.filter(p => [p.gear, p.suit, p.shield].includes(k)).length} carried, ${Math.floor(sim.res[k])} spare`}`, { spear: 'Cheap and steady', bow: 'Strikes from afar', sword: 'Hits hard up close', musket: 'Deadly from afar', pad: less('pad'), mail: less('mail'), plate: `${less('plate')}. Takes fighting level ${ARMOUR.plate.lv}`, shield: `${less('shield')}. Not with a bow or musket`, kite: `${less('kite')}. Takes fighting level ${SHIELDS.kite.lv}`, bomb: 'You throw these during a raid' }[k], block || !on ? `<span class="why">${block || `Needs ${an(BUILDINGS[r.at].name.toLowerCase())}`}</span>` : cost(r.in), `data-do="arms" data-r="${k}" ${block || !on ? 'disabled' : ''}`, block || !on); }).join('');
 // What can be built, by what it is for. Tools are grouped by the work they help with.
 const CATS = [['make', 'Resources', 'sawmill', ['bench', 'store', 'farm', 'barn', 'greenhouse', 'boat', 'sawmill', 'kiln', 'quarry', 'smithy', 'windmill', 'powdermill']], ['home', 'Homes', 'cottage', ['cottage', 'manor', 'commons']], ['town', 'Town life', 'tavern', ['well', 'garden', 'library', 'market', 'tavern', 'fountain', 'school', 'hospital', 'chapel', 'church', 'alchemy', 'castle']], ['guard', 'Defences', 'tower', ['barracks', 'palisade', 'gate', 'wall', 'rampart', 'tower', 'bastion', 'cannon']], ['path', 'Paths', 'road', ['road', 'bridge']]];
 const MAKES = [['gather', 'Gathering', 'axe2', ['basket', 'axe1', 'pick1', 'sickle', 'barrow', 'axe2', 'pick2', 'axe3', 'pick3']], ['food', 'Farming and fishing', 'rod', ['hoe', 'rod', 'brewer', 'rod2', 'net', 'plough', 'lure', 'rod3', 'net2', 'rod4']], ['tools', 'Workshop tools', 'saw', []]];
@@ -5502,7 +5583,7 @@ function armyPanel() {
   const say = sim.peace ? 'Raids are switched off in the menu.' : sim.raid ? `${sim.raid.foes.length} raiders in your land!` : `Raiders could be here in about ${span(Math.max(60, Math.round(next / 60) * 60))}, some ${sim.raidSize()} of them.`;
   return top(img('army'), 'Defence', say) + `<p>Anyone struck down in a raid is out for ${span(sim.recovery())}, then back at the ${sim.count('hospital') ? 'hospital' : 'campfire'}. If everyone who fights falls, the raiders take ${+(sim.toll() * 100).toFixed(1)}% of everything in your stores.</p><p class="lead">All your people fight when raiders come. Townsfolk run indoors. ${bare ? `${bare} still ${bare > 1 ? 'have' : 'has'} no weapon` : 'All are armed'}</p><div class="row">${men.map(p => `<button class="chip" data-do="select" data-p="${p.id}">${face(p)}${esc(p.name)}<b class="title">${p.soldier ? 'Soldier' : 'Fighting'} ${sim.level(p, 'fight')}</b><small>${p.hurt ? backIn(p) : armsOf(p) + (sim.post(p) ? `, ${BUILDINGS[sim.post(p).t].name.toLowerCase()}` : '')}</small></button>`).join('')}</div>`
     + (yard ? who('trainany', { k: 'train' }, 'Send the best fighter to train') : `<p class="why">${sim.buildBlock('barracks') || 'Build a barracks and people can train to be soldiers.'}</p>`)
-    + defences() + `<h3 class="part">Weapons</h3>` + `<p class="lead">Tap to have someone make more. People take the best they can use. Tap someone above to choose for them</p><div class="list">${armsList()}</div>`;
+    + defences() + `<h3 class="part">Weapons</h3>` + `<p class="lead">Tap to have someone make more. People take the best they can use. Tap someone above to choose for them</p><div class="list">${armsList('arms')}</div><h3 class="part">Armour and shields</h3><div class="list">${armsList('suits')}</div>`;
 }
 // Everything that keeps raiders out, with what each still lacks.
 function defences() {
@@ -5704,8 +5785,8 @@ const panels = {
   decor() { return top(img('flowerbush'), 'Decorations', 'They make the town your own.') + decorList(); },
   craft() {
     const all = Object.keys(TOOLS).filter(k => !TOOLS[k].spell), tab = game.cat.craft, late = k => sim.toolBlock(k) ? 1 : 0, list = keys => { const todo = keys.filter(k => !sim.tools[k]).sort((a, b) => late(a) - late(b)), made = keys.filter(k => sim.tools[k]); return (todo.length ? `<div class="list">${todo.map(making).join('')}</div>` : '') + (made.length ? `<p class="lead">Made already</p><div class="row">${made.map(k => `<div class="chip">${img(k)}${TOOLS[k].name}</div>`).join('')}</div>` : ''); };
-    const tabs = MAKES.map(([k, n, i, keys]) => [k, n, i, k === 'tools' ? all.filter(t => !MAKES.some(m => m[0] !== 'tools' && m[3].includes(t))) : keys]), one = tabs.find(c => c[0] === tab), arms = sim.stage >= 3 ? `<p class="lead">Tap to have someone make more</p><div class="list">${armsList()}</div>` : '<p class="why">Weapons come at the Village stage</p>';
-    return top(img('hammer'), 'Craft', 'Make a tool once and the whole town uses it.') + cats('craft', [['all', 'All', 'hammer'], ...tabs, ['arms', 'Weapons', 'army'], ['path', 'Paths', 'road'], ['decor', 'Decorations', 'flowerbush']])
+    const tabs = MAKES.map(([k, n, i, keys]) => [k, n, i, k === 'tools' ? all.filter(t => !MAKES.some(m => m[0] !== 'tools' && m[3].includes(t))) : keys]), one = tabs.find(c => c[0] === tab), arms = sim.stage >= 3 ? `<p class="lead">Tap to have someone make more</p><div class="list">${armsList('arms')}</div><h3 class="part">Armour and shields</h3><div class="list">${armsList('suits')}</div>` : '<p class="why">Weapons come at the Village stage</p>';
+    return top(img('hammer'), 'Craft', 'Make a tool once and the whole town uses it.') + cats('craft', [['all', 'All', 'hammer'], ...tabs, ['arms', 'Weapons, armour', 'army'], ['path', 'Paths', 'road'], ['decor', 'Decorations', 'flowerbush']])
       + (one ? `<h3 class="part">${one[1]}</h3>` + list(one[3]) : tab === 'arms' ? arms : tab === 'path' ? paving() || '<p class="why">Paths come at the Hamlet stage</p>' : tab === 'decor' ? decorList() : tabs.map(c => `<h3 class="part">${c[1]}</h3>` + list(c[3])).join('') + (paving() ? '<h3 class="part">Paths</h3>' + paving() : ''));
   },
   arrange() {
@@ -5832,6 +5913,11 @@ const actions = {
     const p = me(d), was = sim.hands().map(q => [q, q.gear]), why = sim.wield(p, d.r); if (why) { toast(why, 'bad'); return Sound.play('no'); }
     const held = q => q.gear ? an(armOf(q.gear)) : 'nothing', other = was.find(([q, g]) => q !== p && q.gear !== g)?.[0];
     Sound.play('yes'); toast(`${p.name} carries ${held(p)}${other ? `. ${other.name} now has ${held(other)}` : ''}`, 'good'); store(true); draw();
+  },
+  dress: d => {
+    const p = me(d), was = sim.hands().map(q => [q, q[d.s]]), why = sim.dress(p, d.r || null, d.s); if (why) { toast(why, 'bad'); return Sound.play('no'); }
+    const what = q => q[d.s] ? RES[q[d.s]].name.toLowerCase().replace(/s$/, '') : 'nothing', other = was.find(([q, g]) => q !== p && q[d.s] !== g)?.[0];
+    Sound.play('yes'); toast(`${p.name}: ${what(p)}${other ? `. ${other.name} now has ${what(other)}` : ''}`, 'good'); store(true); draw();
   },
   close: () => game.place?.back ? open({ k: 'arrange' }) : close(), guide: () => openBook('next'), build: () => open({ k: 'build' }), craft: () => open({ k: 'craft' }), decor: () => open({ k: 'decor' }), people: () => open({ k: 'people' }), inventory: () => open({ k: 'inventory' }), learn: () => open({ k: 'learn' }), trade: () => open({ k: 'trade' }), army: () => open({ k: 'army' }), magic: () => open({ k: 'magic' }),
   bomb: () => { if (!sim.throwBomb()) Sound.play('no'); draw(); },
@@ -6189,7 +6275,7 @@ function draw(fresh) {
   if (game.book) drawBook();
   const foes = sim.raid?.foes.length, soon = !sim.raid && sim.stage >= 3 && !sim.peace && sim.raidAt != null && sim.raidAt - sim.time < 45;
   $('raid').hidden = !(foes || soon); document.body.classList.toggle('raiding', !!foes); document.body.classList.toggle('warned', !!soon);
-  if (foes || soon) set($('raid'), `<b>${foes ? `Raid! ${foes} ${foes > 1 ? 'raiders' : 'raider'} left` : 'Raiders are on their way'}</b><small>${foes ? `${sim.hands().filter(p => !p.hurt).length} of ${sim.hands().length} fighting${sim.on('ward') ? ', warded' : ''}` : `${sim.armed()} of ${sim.hands().length} armed. About ${sim.raidSize()} are coming`}</small>${foes ? `<div>${sim.res.bomb >= 1 ? `<button data-do="bomb">${img('bomb')}${Math.floor(sim.res.bomb)}</button>` : ''}${['fire', 'ward', 'mend'].filter(k => sim.tools[k]).map(k => `<button data-do="cast" data-s="${k}" aria-label="${TOOLS[k].name}" ${sim.castBlock(k) ? 'disabled' : ''}>${img(k)}${SPELLS[k].use}</button>`).join('')}</div>` : ''}`);
+  if (foes || soon) set($('raid'), `<b>${foes ? `Raid! ${foes} ${foes > 1 ? 'raiders' : 'raider'} left` : 'Raiders are on their way'}</b><small>${foes ? `${sim.hands().filter(p => !p.hurt).length} of ${sim.hands().length} fighting${sim.on('ward') ? ', warded' : ''}${sim.people.some(p => p.sick > sim.time) ? `, ${sim.people.filter(p => p.sick > sim.time).length} poisoned` : ''}` : `${sim.armed()} of ${sim.hands().length} armed. About ${sim.raidSize()} are coming`}</small>${foes ? `<div>${sim.res.bomb >= 1 ? `<button data-do="bomb">${img('bomb')}${Math.floor(sim.res.bomb)}</button>` : ''}${BATTLE.filter(k => sim.tools[k]).map(k => `<button data-do="cast" data-s="${k}" aria-label="${TOOLS[k].name}" ${sim.castBlock(k) ? 'disabled' : ''}>${img(k)}${SPELLS[k].use}</button>`).join('')}</div>` : ''}`);
   const free = sim.crew().filter(waits).length;
   $('xp').firstElementChild.style.width = Math.round(goals.reduce((n, g) => n + g.have / g.want, 0) / goals.length * 100) + '%';
   const canLearn = sim.count('library') && Object.keys(TECHS).some(k => !sim.techs[k] && !sim.techBlock(k) && sim.know >= TECHS[k].cost);
@@ -6285,7 +6371,7 @@ function aided(o) {
 function keepMine() { const V = game.visit, o = V.mine.save(); o.savedAt = V.at; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} }   // still counted from when you left, so nobody at home loses any time
 const helpOut = { who: new Set(), post: '' };
 const taskChips = (list, on, act, more = '') => `<div class="row all">${list.map(t => `<button class="chip ${on === t ? 'on' : ''}" data-m="${act}" data-t="${t}" ${more}>${img(tradeImg(t))}${trade(t)}</button>`).join('')}</div>`;
-function redo(html) { const y = $('modal').scrollTop; modal(html); $('modal').scrollTop = y; fillFaces(); }
+function redo(html) { const y = $('modal').firstChild?.scrollTop || 0; modal(html); $('modal').firstChild.scrollTop = y; fillFaces(); }
 function sendHelp() {
   const V = game.visit; if (!V) return; const S = V.mine, H = helpOut, all = S.hands(); H.who = new Set([...H.who].filter(id => all.some(p => p.id === id && !S.lendBlock(p))));
   const who = all.filter(p => H.who.has(p.id)), can = who.length ? who.map(p => sim.jobsFor(S.lendable(p))).reduce((a, b) => a.filter(t => b.includes(t))) : []; if (!can.includes(H.post)) H.post = '';
@@ -6391,6 +6477,7 @@ function news() {
     else if (e.type === 'raidsoon') { bare(false); const empty = sim.buildings.filter(b => b.done && BUILDINGS[b.t].guard && !sim.guards(b).length).length; toast(`Lookouts have seen raiders on the road!${empty ? ` ${empty} of your towers and cannon ${empty > 1 ? 'have' : 'has'} no guard` : ''}`, 'bad'); Sound.play('raid'); }
     else if (e.type === 'raid') { bare(false); const odd = [e.fly && `${e.fly} ${e.fly > 1 ? 'wyverns' : 'wyvern'}`, e.hop && `${e.hop} ${e.hop > 1 ? 'climbers' : 'climber'}`].filter(Boolean); const cry = () => toast(`${e.n} raiders are here${odd.length ? `, with ${odd.join(' and ')}` : ''}. Everyone to arms!`, 'bad'); Sound.play('raid'); closeBook(); if (!game.panel) view.look(e.x, e.z); if (!clash(cry)) cry(); }
     else if (e.type === 'blow') { if (e.far) view.shot(e.x, e.high ? 1.9 : 0.75, e.z, e.tx, e.tz, e.boom ? '#3a3a42' : '#c9a26a', e.boom ? 0.08 : 0.04, e.up ? 1.7 : 0.5); else view.puff(e.tx, 0.6, e.tz, '#e8dcc0', 2); if (e.boom) view.puff(e.x, e.high ? 0.9 : 0.75, e.z, '#dddddd', 2, 'smoke'); Sound.play(e.boom ? 'boom' : e.far ? 'arrow' : 'blow'); }
+    else if (e.type === 'blast' && (e.kind === 'frost' || e.kind === 'venom')) { const ice = e.kind === 'frost'; view.puff(e.x, 0.5, e.z, ice ? '#dff5ff' : '#86c043', 26); view.puff(e.x, 0.4, e.z, ice ? '#9fd4ec' : '#4c7a28', 16, ice ? undefined : 'smoke'); view.flash(e.x, e.z, e.wide * 2); }
     else if (e.type === 'blast') { for (const [c, n] of [['#ff9a2e', 22], ['#ffd84d', 14], ['#4a3b33', 12]]) view.puff(e.x, 0.5, e.z, c, n); view.puff(e.x, 0.5, e.z, '#ddd', 6, 'smoke'); view.flash(e.x, e.z, e.wide * 2); Sound.play('boom'); }
     else if (e.type === 'downed') view.puff(e.x, 0.4, e.z, '#8a7a66', 8);
     else if (e.type === 'wounded') { const p = sim.person(e.p); if (p) view.puff(p.x, 0.6, p.z, '#e8dcc0', 8); if (p && sim.raid && !sim.raid.told) { sim.raid.told = true; toast(`${p.name} is struck down, ${backIn(p)}`, 'bad'); } }   // the raid banner counts the rest
