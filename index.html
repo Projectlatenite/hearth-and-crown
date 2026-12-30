@@ -235,6 +235,53 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 .tutor span b { display: block; }
 .tutor .btn { flex: none; width: auto; min-height: 44px; padding: 6px 14px; }
 .tutor .x { position: static; flex: none; width: 44px; height: 44px; }
+
+/* raiders arrive: a short scene before the fight */
+#clash{position:fixed;inset:0;z-index:10;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#clash[hidden]{display:none}
+#clash .blades{position:absolute;inset:-12% -30%;display:flex;flex-direction:column;transform:rotate(-9deg)}
+#clash .blades i{flex:1;margin:-1px 0;background:#140d0b;transform:translateX(-115%);animation:blade .34s cubic-bezier(.5,0,.3,1) forwards}
+#clash .blades i:nth-child(even){transform:translateX(115%)}
+#clash .blades i:nth-child(1),#clash .blades i:nth-child(7){animation-delay:.1s}#clash .blades i:nth-child(2),#clash .blades i:nth-child(6){animation-delay:.05s}
+@keyframes blade{to{transform:none}}
+#clash .half{position:absolute;left:0;right:0;height:56%;overflow:hidden;transition:transform .5s cubic-bezier(.6,0,.9,.4);visibility:hidden}
+#clash.go .half{visibility:visible}
+#clash .foes{top:0;clip-path:polygon(0 0,100% 0,100% 80%,0 98%);background:radial-gradient(90% 120% at 70% 60%,#a5402a,#5a1a16 60%,#2b0f10);transform:translateX(105%)}
+#clash .ours{bottom:0;clip-path:polygon(0 20%,100% 2%,100% 100%,0 100%);background:radial-gradient(90% 120% at 30% 60%,#4f7ea6,#264765 60%,#122433);transform:translateX(-105%)}
+#clash.go .half{transform:none;transition:transform .4s cubic-bezier(.15,.9,.3,1)}
+#clash .rush{position:absolute;inset:-20% -60%;background:repeating-linear-gradient(170deg,#fff0 0 22px,#ffffff1f 23px 25px,#fff0 26px 58px,#ffffff14 59px 63px,#fff0 64px 90px);animation:rush .5s linear infinite}
+#clash .ours .rush{animation-direction:reverse}
+@keyframes rush{from{transform:translateX(0)}to{transform:translateX(-18%)}}
+#clash .men{position:absolute;inset:0}
+#clash .men canvas{position:absolute;height:auto;width:min(108%,60vh);filter:drop-shadow(0 8px 10px #0009)}
+#clash .foes .men canvas{right:-4%;bottom:7%}
+#clash .ours .men canvas{left:-4%;bottom:0}
+#clash.go .men{animation:drift 3.6s linear both}#clash.go .ours .men{animation-name:driftb}
+@keyframes drift{from{transform:translateX(5%)}to{transform:translateX(-3%)}}@keyframes driftb{from{transform:translateX(-5%)}to{transform:translateX(3%)}}
+#clash p{position:absolute;margin:0;padding:8px 16px;color:#fff;background:linear-gradient(90deg,#120b09e6,#120b09b0 70%,#120b0900);display:grid;gap:1px;opacity:0}
+#clash p b{font:800 27px/1.1 "Alegreya",Georgia,serif;text-shadow:0 2px 4px #000}
+#clash p span{font-size:15px;font-weight:600;color:#f4dfb6}
+#clash .foes p{left:0;right:18%;top:calc(var(--t) + 26px)}
+#clash .ours p{right:0;left:18%;bottom:calc(var(--b) + 44px);text-align:right;background:linear-gradient(270deg,#120b09e6,#120b09b0 70%,#120b0900)}
+#clash.go p{animation:say .3s .62s ease-out both}
+@keyframes say{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#clash .seam{position:absolute;left:-5%;right:-5%;top:50%;height:7px;margin-top:-3px;background:linear-gradient(90deg,#f3bd3b,#fff6dc,#f3bd3b);box-shadow:0 0 22px 5px #ffbf4d;transform:rotate(calc(-1*atan2(10.1vh,100vw))) scaleX(0)}
+#clash.go .seam{animation:seam .25s .34s ease-out forwards}
+@keyframes seam{to{transform:rotate(calc(-1*atan2(10.1vh,100vw))) scaleX(1)}}
+#clash .cross{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;transform:scale(0);filter:drop-shadow(0 5px 9px #000a)}
+#clash.go .cross{animation:slam .34s .4s cubic-bezier(.2,1.5,.5,1) forwards}
+@keyframes slam{from{transform:scale(3.4) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+#clash .flash{position:absolute;inset:0;background:#fff3d6;opacity:0;pointer-events:none}
+#clash.go .flash{animation:flash .45s .5s ease-out}
+@keyframes flash{0%{opacity:.7}100%{opacity:0}}
+#clash small{position:absolute;left:0;right:0;bottom:calc(var(--b) + 14px);text-align:center;color:#fffc;font-size:14px;text-shadow:0 1px 3px #000}
+#clash.open{pointer-events:none}#clash.open .blades,#clash.open small,#clash.open p{display:none}
+#clash.open .foes{transform:translateY(-105%);transition:transform .5s cubic-bezier(.6,0,.9,.4)}#clash.open .ours{transform:translateY(105%);transition:transform .5s cubic-bezier(.6,0,.9,.4)}
+#clash.open .seam,#clash.open .cross{animation:gone .22s forwards}
+@keyframes gone{to{opacity:0;transform:scale(1.8)}}
+#clash.quick{opacity:0;transition:opacity .2s}
+@media(min-width:760px){#clash .foes .men canvas{right:4%}#clash .ours .men canvas{left:4%}#clash p b{font-size:38px}#clash p span{font-size:19px}#clash .cross{width:150px;height:150px;margin:-75px}}
+@media(prefers-reduced-motion:reduce){#clash .rush,#clash .flash,#clash.go .flash{animation:none}#clash .half,#clash.go .half,#clash.open .half{transition:none}}
 </style>
 </head>
 <body>
@@ -273,6 +320,7 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 </div>
 <section id="book" aria-label="Guidebook" hidden></section>
 <div id="visit" hidden><div><b></b><small></small></div><div class="acts"><button class="btn soft" id="sendhelp">Send help</button><button class="btn" id="leave">Go home</button></div></div>
+<div id="clash" role="status" hidden></div>
 <div id="modal" hidden></div>
 <p id="wait">Lighting the campfire…</p>
 
@@ -4241,12 +4289,32 @@ class View {
   }
   // A head-and-shoulders likeness: the same sculpt as in the world, at full detail.
   faceKey(p) { return 'p' + p.sex + (p.founder ? 'f' : p.look); }
+  lamps() {
+    if (this.studio) return this.studio;
+    const S = this.studio = new THREE.Scene(), light = (c, i, ...at) => { const l = new THREE.DirectionalLight(c, i); l.position.set(...at); S.add(l); };
+    S.environment = this.air; S.add(new THREE.HemisphereLight('#fff1de', '#6b5236', 0.5)); light('#ffe2b8', 2.5, -2.2, 2.4, 3); light('#a9c4e8', 1.1, 3, 1, 1.5); light('#ffd9a0', 2.4, 1.6, 2, -3); return S;
+  }
+  // A band drawn up for battle, up to five and a wyvern overhead, weapons in hand. side: 1 looks right, -1 looks left. See-through behind.
+  lineup(list, side) {
+    const S = this.lamps(), all = new THREE.Group(), own = [], beasts = list.filter(p => p.kind && DATA.FOES[p.kind].fly), men = list.filter(p => !beasts.includes(p)).slice(0, 5), r = this.renderer, cam = this.iconCam, W = 960, H = 800, sn = Paint.season.snow.value;
+    this.toolGeo = this.toolGeo || {}; const held = k => this.toolGeo[k] = this.toolGeo[k] || Models.HELD[k]().geometry();
+    men.forEach((p, i) => {                // the first stands in front, the others fan out behind
+      const foe = !!p.kind, g = Figure.build(foe ? { sex: 'm', look: p.look, foe: true } : p, !this.lite), arm = foe ? this.armOf(p) : p.gear || 'club', aim = arm === 'bow' || arm === 'musket', out = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+      own.push(g); g.position.set(out * 0.33, i ? 0.05 + Math.ceil(i / 2) * 0.05 : 0, -Math.ceil(i / 2) * 0.55); g.rotation.y = side * (0.62 + (i % 3) * 0.08); if (p.kind === 'brute') g.scale.multiplyScalar(1.22);
+      g.arms[0].rotation.x = aim ? -1.45 : -0.5; g.arms[1].rotation.x = aim ? -1.5 : arm === 'spear' ? -0.5 : -1.05; g.legs[0].rotation.x = 0.28; g.legs[1].rotation.x = -0.28; if (g.pack) g.pack.visible = false;
+      const tool = new THREE.Mesh(held(arm), Models.mat); g.arms[1].add(tool); g.tool = tool; all.add(g);
+    });
+    beasts.slice(0, 2).forEach((p, i) => {
+      const M = Models.WYVERN, g = new THREE.Group(), part = (k, x, y, z) => { const m = new THREE.Mesh(k.geometry(), Models.mat); m.position.set(x, y, z); g.add(m); own.push(m); return m; }; part(M.body(), 0, 0, 0); part(M.wing(1), 0.1, 0.06, 0.02).rotation.z = 0.55; part(M.wing(-1), -0.1, 0.06, 0.02).rotation.z = -0.55;
+      g.position.set(i ? 0.5 : -0.34, i ? 1.02 : 1.12, -1.6); g.rotation.set(0.15, side * 0.75, 0); g.scale.setScalar(i ? 0.42 : 0.56); all.add(g);
+    });
+    S.add(all); Paint.season.snow.value = 0; const w = 0.95, h = w * H / W, y = 0.72; cam.left = -w; cam.right = w; cam.top = h; cam.bottom = -h; cam.updateProjectionMatrix(); cam.position.set(0, y + 0.5, 8); cam.lookAt(0, y, 0);
+    try { r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0, 0); r.render(S, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(this.canvas, 0, 0); return c; }
+    finally { S.remove(all); Paint.season.snow.value = sn; for (const g of own) { if (g.tool) g.arms[1].remove(g.tool); g.traverse(o => o.geometry?.dispose()); } r.setPixelRatio(this.pixel); this.resize(); }
+  }
+  armOf(p) { return { bandit: 'sword', archer: 'bow', brute: 'club', climber: 'hook' }[p.kind]; }
   portrait(p) {
-    const key = this.faceKey(p); if (this.icons[key]) return this.icons[key];
-    if (!this.studio) {
-      const S = this.studio = new THREE.Scene(), light = (c, i, ...at) => { const l = new THREE.DirectionalLight(c, i); l.position.set(...at); S.add(l); };
-      S.environment = this.air; S.add(new THREE.HemisphereLight('#fff1de', '#6b5236', 0.5)); light('#ffe2b8', 2.5, -2.2, 2.4, 3); light('#a9c4e8', 1.1, 3, 1, 1.5); light('#ffd9a0', 2.4, 1.6, 2, -3);
-    }
+    const key = this.faceKey(p); if (this.icons[key]) return this.icons[key]; this.lamps();
     const Z = 256, sn = Paint.season.snow.value; Paint.season.snow.value = 0; const r = this.renderer, cam = this.iconCam, g = Figure.build(p, true), h = 0.168, y = 0.836; g.rotation.y = 0.3; g.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.03; }); this.studio.add(g);
     cam.left = cam.bottom = -h; cam.right = cam.top = h; cam.updateProjectionMatrix(); cam.position.set(0, y + 0.35, 6); cam.lookAt(0, y, 0);
     r.setPixelRatio(1); r.setSize(Z, Z, false); r.setClearColor(0, 0); r.render(this.studio, cam); this.studio.remove(g); Paint.season.snow.value = sn; g.traverse(o => o.geometry?.dispose());
@@ -4664,7 +4732,7 @@ class View {
       const w = Math.sin(g.phase);
       g.legs[0].rotation.x = moving ? w * 0.75 : 0; g.legs[1].rotation.x = moving ? -w * 0.75 : 0;
       const job = p.act === 'work' ? (DATA.RECIPES[p.task?.r]?.job || 'craft') : p.act;
-      const arm = foe ? { bandit: 'sword', archer: 'bow', brute: 'club', climber: 'hook' }[p.kind] : p.gear || (job === 'train' ? 'spear' : 'club'), aim = (job === 'fight' || job === 'train') && (arm === 'bow' || arm === 'musket'), swing = ['chop', 'mine', 'build', 'craft', 'farm'].includes(job) || ((job === 'fight' || job === 'train') && !aim);
+      const arm = foe ? this.armOf(p) : p.gear || (job === 'train' ? 'spear' : 'club'), aim = (job === 'fight' || job === 'train') && (arm === 'bow' || arm === 'musket'), swing = ['chop', 'mine', 'build', 'craft', 'farm'].includes(job) || ((job === 'fight' || job === 'train') && !aim);
       g.arms[0].rotation.x = moving ? -w * 0.6 : aim ? -1.45 : swing ? -0.7 : job === 'study' ? -1.1 : job === 'forage' ? -1 + w * 0.3 : 0;
       g.arms[1].rotation.x = moving ? w * 0.6 : aim ? -1.5 + Math.max(0, w) * 0.12 : swing ? -1.5 + Math.pow(Math.abs(Math.sin(g.phase / 2)), 0.5) * 1.35 : job === 'fish' ? -1.1 + w * 0.05 : job === 'study' ? -1.1 : job === 'forage' ? -1 - w * 0.3 : 0;
       if (job === 'climb') { g.arms[0].rotation.x = -2.5 + w * 0.45; g.arms[1].rotation.x = -2.5 - w * 0.45; g.legs[0].rotation.x = -0.5 - w * 0.4; g.legs[1].rotation.x = -0.5 + w * 0.4; }
@@ -4946,6 +5014,7 @@ const Sound = {
       straw: () => { this.noise(0.06, 700 * j, 0.07); T(130 * j, 0.06, { v: 0.035, to: 80 }); },
       arrow: () => this.noise(0.1, 1500 * j, 0.07),
       boom: () => { this.noise(0.6, 180, 0.7); T(80, 0.5, { v: 0.3, to: 32 }); },
+      clash: () => { this.noise(0.5, 3400, 0.4); [1480, 2210, 3130].forEach(f => T(f * j, 0.7, { type: 'sine', v: 0.05 })); this.noise(0.4, 240, 0.6); T(90, 0.5, { v: 0.3, to: 40 }); },
       spell: () => [659, 880, 1109, 1319, 1760].forEach((f, i) => T(f, 0.5, { type: 'sine', v: 0.08, at: i * 0.06 })),
       bad: () => { T(294, 0.3, { v: 0.14 }); T(233, 0.5, { v: 0.14, at: 0.2 }); },
     })[k]?.();
@@ -4959,17 +5028,18 @@ const Sound = {
     bus.gain.value = 0; warm.type = dull.type = 'lowpass'; warm.frequency.value = 2600; dull.frequency.value = 1300; echo.delayTime.value = 0.37; back.gain.value = 0.38; wet.gain.value = 0.32;
     bus.connect(warm).connect(c.destination); warm.connect(echo).connect(dull).connect(back).connect(echo); dull.connect(wet).connect(c.destination);
   },
-  voice(kind, m, t, d, v) {
+  voice(kind, m, t, d, v, bus = this.bus) {
     const c = this.ctx, f = 440 * 2 ** ((m - 69) / 12), g = c.createGain(), P = {
       lute: { of: [['triangle', 1, 1], ['sine', 2, 0.25]], in: 0.012, fall: 1.7 }, harp: { of: [['sine', 1, 1], ['triangle', 2, 0.12]], in: 0.015, fall: 2.2 }, bell: { of: [['sine', 1, 1], ['sine', 2.76, 0.16]], in: 0.01, fall: 2.8 },
       flute: { of: [['sine', 1, 1], ['triangle', 1, 0.3], ['sine', 2, 0.1]], in: 0.12, sway: 4.6 }, strings: { of: [['triangle', 0.997, 0.6], ['triangle', 1.003, 0.6], ['sine', 0.5, 0.35]], in: 1.1 }, choir: { of: [['sine', 0.996, 0.6], ['sine', 1.004, 0.6], ['sine', 2, 0.14]], in: 1.5, sway: 3.8 },
-      horn: { of: [['triangle', 1, 0.8], ['sine', 2, 0.3]], in: 0.35 }, bass: { of: [['sine', 1, 1], ['triangle', 2, 0.2]], in: 0.05, fall: 2.4 }, drum: { of: [['sine', 1, 1]], in: 0.008, fall: 0.35, drop: 0.6 } }[kind];
+      horn: { of: [['triangle', 1, 0.8], ['sine', 2, 0.3]], in: 0.35 }, bass: { of: [['sine', 1, 1], ['triangle', 2, 0.2]], in: 0.05, fall: 2.4 }, drum: { of: [['sine', 1, 1]], in: 0.008, fall: 0.35, drop: 0.6 },
+      chug: { of: [['sawtooth', 1, 0.5], ['sawtooth', 1.006, 0.4], ['triangle', 0.5, 0.6]], in: 0.008, fall: 0.27 }, brass: { of: [['sawtooth', 0.997, 0.45], ['sawtooth', 1.003, 0.45], ['triangle', 0.5, 0.5]], in: 0.05 }, war: { of: [['sine', 1, 1], ['triangle', 2.1, 0.4]], in: 0.004, fall: 0.5, drop: 0.5 } }[kind];
     const end = t + (P.fall || d + P.in * 0.8); g.gain.setValueAtTime(0.0001, t);
     if (P.fall) { g.gain.linearRampToValueAtTime(v, t + P.in); g.gain.exponentialRampToValueAtTime(0.0001, end); }
     else { const up = Math.min(P.in, d * 0.5); g.gain.linearRampToValueAtTime(v, t + up); g.gain.setValueAtTime(v, Math.max(t + up, t + d - up * 0.4)); g.gain.linearRampToValueAtTime(0.0001, end); }
     let sway; if (P.sway) { const o = c.createOscillator(); sway = c.createGain(); o.frequency.value = P.sway; sway.gain.setValueAtTime(0, t); sway.gain.linearRampToValueAtTime(f * 0.005, t + Math.min(d, 0.7)); o.connect(sway); o.start(t); o.stop(end + 0.05); }
     for (const [type, k, a] of P.of) { const o = c.createOscillator(), q = c.createGain(); o.type = type; o.frequency.setValueAtTime(f * k, t); if (P.drop) o.frequency.exponentialRampToValueAtTime(f * P.drop, t + 0.2); if (sway) sway.connect(o.frequency); q.gain.value = a; o.connect(q).connect(g); o.start(t); o.stop(end + 0.05); }
-    g.connect(this.bus);
+    g.connect(bus);
   },
   // key: the note called home. scale: its steps. beats a bar, beat: seconds. chords: steps of the scale, a bar each.
   SCORE: {
@@ -4998,11 +5068,67 @@ const Sound = {
     if (L >= 6 && n % 4 === 0) for (const d of [0, 4]) this.voice('choir', N(chord + d), t, turn * 2, 0.018 * calm);
     return turn;
   },
-  // Called all the time: keeps a bar ahead, and fades for raids, nights and when it is switched off.
+  // ---------- the battle theme ----------
+  // Written out, not made up: war drums and low strings that never let go, horns over them, D minor with a dark turn.
+  // A, then B, then drums alone, and round again a step higher. Bigger towns bring more players, and it grows fiercer as people fall.
+  BATTLE: {
+    beat: 60 / 138, key: 50,
+    // for each bar: the root and third above the key, then the tune as [beat, beats long, note]
+    A: [[0, 3, [[0, 1.5, 62], [1.5, 0.5, 65], [2, 2, 69]]], [0, 3, [[0, 1, 67], [1, 0.5, 65], [1.5, 0.5, 64], [2, 2, 62]]], [-4, 4, [[0, 1.5, 65], [1.5, 0.5, 67], [2, 2, 70]]], [-2, 4, [[0, 1, 69], [1, 1, 67], [2, 2, 64]]],
+      [0, 3, [[0, 1.5, 69], [1.5, 0.5, 70], [2, 2, 74]]], [1, 4, [[0, 1, 75], [1, 1, 74], [2, 2, 70]]], [5, 3, [[0, 1, 70], [1, 1, 69], [2, 1, 67], [3, 1, 65]]], [-5, 4, [[0, 3, 64], [3, 1, 61]]]],
+    B: [[5, 3, [[0, 3, 70], [3, 1, 74]]], [0, 3, [[0, 4, 69]]], [-4, 4, [[0, 3, 65], [3, 1, 70]]], [-5, 4, [[0, 4, 73]]], [5, 3, [[0, 2, 74], [2, 2, 70]]], [0, 3, [[0, 2, 69], [2, 2, 65]]], [1, 4, [[0, 2, 67], [2, 2, 70]]], [-5, 4, [[0, 2, 69], [2, 1, 73], [3, 1, 76]]]],
+    C: [[0, 3, []], [0, 3, []], [1, 4, []], [-5, 4, []]],
+  },
+  drums() {                                 // its own channel: brighter than the calm music, and held together so that nothing crackles
+    const c = this.ctx, into = this.ring = c.createGain(), warm = c.createBiquadFilter(), low = c.createBiquadFilter(), hold = c.createDynamicsCompressor(), echo = c.createDelay(1), wet = c.createGain(), back = c.createGain();
+    warm.type = 'lowpass'; warm.frequency.value = 3000; low.type = 'highpass'; low.frequency.value = 45; hold.threshold.value = -16; hold.ratio.value = 5; hold.attack.value = 0.004; hold.release.value = 0.16; echo.delayTime.value = 0.11; wet.gain.value = 0.22; back.gain.value = 0.42;
+    into.connect(warm).connect(low).connect(hold).connect(c.destination); warm.connect(echo).connect(back).connect(echo); echo.connect(wet).connect(hold);
+    const b = this.hiss = c.createBuffer(1, c.sampleRate * 0.3, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+  },
+  hit(f, t, d, v, bus) {                    // the slap of a drum skin or a clash of iron
+    const c = this.ctx, s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.hiss; q.type = 'bandpass'; q.frequency.value = f; q.Q.value = 0.8;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(q).connect(g).connect(bus); s.start(t); s.stop(t + d + 0.02);
+  },
+  charge(F, t, now) {                       // one bar of battle
+    const S = this.BATTLE, L = now.stage, n = F.n, on = F.gain, B = i => t + i * S.beat, m = n - 2, at = ((m % 20) + 20) % 20, lap = m < 0 ? 0 : Math.floor(m / 20), up = lap % 2 ? 2 : 0, wild = now.fierce || L >= 5 || lap > 0;
+    const part = m < 0 || at >= 16 ? 'C' : at < 8 ? 'A' : 'B', bar = m < 0 ? 0 : at % 8, [root, third, tune] = S[part][bar], N = d => S.key + up + d, V = (k, note, when, len, v) => this.voice(k, note, when, len, v, on), last = m >= 0 && (at === 7 || at === 15 || at === 19);
+    // drums: three, three and two, with a roll into the next part
+    const boom = (i, v) => { V('war', 45, B(i), 1, 0.42 * v); this.hit(320, B(i), 0.09, 0.3 * v, on); }, tok = (i, v) => { V('war', 57, B(i), 1, 0.13 * v); this.hit(1500, B(i), 0.06, 0.2 * v, on); };
+    boom(0, 1); boom(1.5, 0.7); boom(3, 0.85); (last ? [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75] : wild ? [0.5, 1, 2, 2.25, 2.5, 3.5] : [1, 2, 2.5, 3.5]).forEach((i, k) => tok(i, last ? 0.6 + k * 0.08 : i % 1 ? 0.55 : 0.85));
+    if (part === 'C') { tok(0.5, 0.7); tok(1.25, 0.6); }
+    if (n === 2 || (m >= 0 && at % 8 === 0)) this.hit(2600, t, 0.29, 0.16, on);
+    // low strings, eight to the bar
+    [0, 0, 12, 0, 0, 7, 12, third].forEach((d, i) => { V('chug', N(root + d), B(i / 2), 1, i % 3 ? 0.13 : 0.21); if (wild && L >= 4 && part !== 'C') V('chug', N(root + d), B(i / 2 + 0.25), 1, 0.075); });
+    // horns: the tune, with a second horn below it in B
+    for (const [b, len, note] of tune) { V('brass', note + up, B(b), len * S.beat * 0.9, 0.072); if (L >= 4 || part === 'B') V('brass', note + up - 12, B(b), len * S.beat * 0.9, 0.045); }
+    if (part === 'C' && n > 1) for (const i of [0, 1.5]) for (const d of [0, third, 7]) V('brass', N(root + d), B(i), S.beat * 0.4, 0.05);
+    const turn = S.beat * 4; if (part === 'B' || (L >= 5 && part === 'A')) for (const d of [12, 12 + third, 19]) V('choir', N(root + d), t, turn, 0.03);
+    if (L >= 6 && at % 4 === 0) V('bell', N(root + 12), t, 1, 0.05);
+    return turn;
+  },
+  // The raid is over: the drums stop, and one last chord says how it went. True if it was played, so no other fanfare is needed.
+  outcome(won) {
+    const F = this.fight; if (!F) return false; const c = this.ctx, t = c.currentTime; this.fight = null; this.quiet = t + 5;
+    F.gain.gain.cancelScheduledValues(t); F.gain.gain.setTargetAtTime(0, t, won == null ? 0.4 : 0.06); setTimeout(() => F.gain.disconnect(), 4000);
+    if (won == null || !this.music || c.state !== 'running') return false;
+    const g = c.createGain(), a = t + 0.12, V = (k, m, at, d, v) => this.voice(k, m, a + at, d, v, g); g.gain.value = this.volume * 1.5; g.connect(this.ring); setTimeout(() => g.disconnect(), 9000);
+    if (won) { [[62, 0, 0.2], [66, 0.22, 0.2], [69, 0.44, 0.2], [74, 0.66, 2.2]].forEach(([m, at, d]) => { V('brass', m, at, d, 0.09); V('brass', m - 12, at, d, 0.06); }); for (const m of [50, 57, 62, 66]) V('choir', m, 0.66, 2.4, 0.05); for (const at of [0, 0.44, 0.66]) { V('war', 45, at, 1, 0.4); this.hit(320, a + at, 0.1, 0.25, g); } this.hit(2600, a + 0.66, 0.29, 0.16, g); }
+    else { [[65, 0, 0.6], [63, 0.65, 0.6], [62, 1.3, 2.2]].forEach(([m, at, d]) => { V('brass', m, at, d, 0.06); V('brass', m - 12, at, d, 0.05); }); for (const m of [50, 53, 57]) V('choir', m, 1.3, 2.4, 0.05); V('war', 41, 1.3, 1, 0.35); }
+    return true;
+  },
+  battle(now) {
+    const t = this.ctx.currentTime; if (!this.ring) this.drums(); let F = this.fight;
+    if (!F) { const gain = this.ctx.createGain(); gain.gain.value = this.volume * 1.5; gain.connect(this.ring); F = this.fight = { n: 0, at: t + 0.25, gain }; }
+    if (F.at < t) F.at = t + 0.1;           // the phone was asleep
+    if (F.at - t > 0.5) return; F.at += this.charge(F, F.at, now); F.n++;
+  },
+  // Called all the time: keeps a bar ahead, makes way for the battle theme in a raid, and fades when it is switched off.
   score(now) {
     const c = this.ctx; if (!c || c.state !== 'running') return; if (!this.bus) { if (!this.music) return; this.band(); }
-    const want = !this.music ? 0 : this.volume * (now.raid ? 0.25 : 1); if (want !== this.loud) { this.loud = want; this.bus.gain.cancelScheduledValues(c.currentTime); this.bus.gain.setTargetAtTime(want, c.currentTime, want ? 0.9 : 0.15); }
+    const want = !this.music ? 0 : now.raid ? 0 : this.volume; if (want !== this.loud) { this.loud = want; this.bus.gain.cancelScheduledValues(c.currentTime); this.bus.gain.setTargetAtTime(want, c.currentTime, want ? 0.9 : 0.15); }
+    if (this.fight && (!this.music || !now.raid)) this.outcome();
     if (!this.music) { this.piece = null; return; }
+    if (now.raid) { this.piece = null; return this.battle(now); }
     let M = this.piece; const t = c.currentTime;
     if (M && M.at < t) M.at = t + 0.1;        // the phone was asleep
     if (M && M.at - t > 0.5) return;
@@ -5849,6 +5975,24 @@ function drop() {
 }
 function endPlacing() { if (game.place) { game.place = null; view.setGhost(null); } }
 
+// ---------- raiders arrive ----------
+// A short scene before the fight: blades sweep the screen, both sides slide in and clash, and it opens on the raid. Nothing moves in the
+// town until it is over, so it costs no time. A tap ends it. `after` runs when the fight begins. False if this is no moment for it.
+function clash(after) {
+  const R = sim.raid, box = $('clash'); if (!R || game.clash || game.paused || document.hidden) return false;
+  const ours = sim.hands().filter(p => !p.hurt), five = [...ours].sort((a, b) => !!b.crew - !!a.crew || sim.level(b, 'fight') - sim.level(a, 'fight')).slice(0, 5), some = {}; for (const f of R.foes) some[f.kind] = (some[f.kind] || 0) + 1;
+  const first = Object.keys(some).map(k => R.foes.find(f => f.kind === k)), band = [...first, ...R.foes.filter(f => !first.includes(f))], names = { bandit: 'bandits', archer: 'archers', brute: 'brutes', climber: 'climbers', wyvern: 'wyverns' }, tell = Object.keys(some).map(k => `${some[k]} ${some[k] > 1 ? names[k] : names[k].slice(0, -1)}`).join(', ');
+  const C = game.clash = { t: [] }, wait = (ms, f) => C.t.push(setTimeout(f, ms)), town = townName() || `The ${STAGES[sim.stage].name}`, arms = ours.filter(p => p.gear).length;
+  box.className = ''; box.hidden = false;
+  box.innerHTML = `<div class="blades" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="half foes"><div class="rush"></div><div class="men"></div><p><b>${R.n} raiders attack!</b><span>${tell}</span></p></div><div class="half ours"><div class="rush"></div><div class="men"></div><p><b>${esc(town)}</b><span>${ours.length} stand ready${arms ? `, ${arms} armed` : ''}</span></p></div><div class="seam"></div><svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="#7b2a1c" stroke="#f0d9a8" stroke-width="5"/><g stroke-linecap="round"><g transform="rotate(45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g><g transform="rotate(-45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g></g></svg><div class="flash"></div><small>Tap to skip</small>`;
+  C.end = quick => { if (C.over) return; C.over = true; C.t.forEach(clearTimeout); box.classList.add('open'); if (quick) box.classList.add('quick'); setTimeout(() => { if (game.clash !== C) return; box.hidden = true; box.innerHTML = ''; box.className = ''; }, quick ? 220 : 520); setTimeout(() => { if (game.clash !== C) return; game.clash = null; last = performance.now(); after(); }, quick ? 230 : 530); };
+  wait(470, () => {                        // the screen is dark now: time to draw both sides
+    try { box.querySelector('.foes .men').append(view.lineup(band, -1)); box.querySelector('.ours .men').append(view.lineup(five, 1)); } catch (e) { console.warn(e); }
+    requestAnimationFrame(() => { if (C.over) return; box.classList.add('go'); wait(420, () => Sound.play('clash')); wait(3000, () => C.end()); });
+  });
+  return true;
+}
+
 // ---------- a tap on the world ----------
 // The world alone: every button, name and bubble hidden until a tap. Never saved, so opening the game always brings them back.
 function bare(on) {
@@ -6158,7 +6302,7 @@ function news() {
       Sound.play(e.s === 'Winter' && !sim.techs.winter ? 'bad' : 'learn');
     }
     else if (e.type === 'raidsoon') { bare(false); const empty = sim.buildings.filter(b => b.done && BUILDINGS[b.t].guard && !sim.guards(b).length).length; toast(`Lookouts have seen raiders on the road!${empty ? ` ${empty} of your towers and cannon ${empty > 1 ? 'have' : 'has'} no guard` : ''}`, 'bad'); Sound.play('raid'); }
-    else if (e.type === 'raid') { bare(false); const odd = [e.fly && `${e.fly} ${e.fly > 1 ? 'wyverns' : 'wyvern'}`, e.hop && `${e.hop} ${e.hop > 1 ? 'climbers' : 'climber'}`].filter(Boolean); toast(`${e.n} raiders are here${odd.length ? `, with ${odd.join(' and ')}` : ''}. Everyone to arms!`, 'bad'); Sound.play('raid'); closeBook(); if (!game.panel) view.look(e.x, e.z); }
+    else if (e.type === 'raid') { bare(false); const odd = [e.fly && `${e.fly} ${e.fly > 1 ? 'wyverns' : 'wyvern'}`, e.hop && `${e.hop} ${e.hop > 1 ? 'climbers' : 'climber'}`].filter(Boolean); const cry = () => toast(`${e.n} raiders are here${odd.length ? `, with ${odd.join(' and ')}` : ''}. Everyone to arms!`, 'bad'); Sound.play('raid'); closeBook(); if (!game.panel) view.look(e.x, e.z); if (!clash(cry)) cry(); }
     else if (e.type === 'blow') { if (e.far) view.shot(e.x, e.high ? 1.9 : 0.75, e.z, e.tx, e.tz, e.boom ? '#3a3a42' : '#c9a26a', e.boom ? 0.08 : 0.04, e.up ? 1.7 : 0.5); else view.puff(e.tx, 0.6, e.tz, '#e8dcc0', 2); if (e.boom) view.puff(e.x, e.high ? 0.9 : 0.75, e.z, '#dddddd', 2, 'smoke'); Sound.play(e.boom ? 'boom' : e.far ? 'arrow' : 'blow'); }
     else if (e.type === 'blast') { for (const [c, n] of [['#ff9a2e', 22], ['#ffd84d', 14], ['#4a3b33', 12]]) view.puff(e.x, 0.5, e.z, c, n); view.puff(e.x, 0.5, e.z, '#ddd', 6, 'smoke'); view.flash(e.x, e.z, e.wide * 2); Sound.play('boom'); }
     else if (e.type === 'downed') view.puff(e.x, 0.4, e.z, '#8a7a66', 8);
@@ -6168,8 +6312,8 @@ function news() {
     else if (e.type === 'breach') { view.puff(e.x, 0.5, e.z, '#7b5029', 14); Sound.play('fell'); if (sim.raid && !sim.raid.breached) { sim.raid.breached = true; toast(`They have broken through the ${BUILDINGS[sim.building(e.b).t].name.toLowerCase()}!`, 'bad'); } }
     else if (e.type === 'overrun') { toast(`Everyone has fallen. The raiders take ${+(sim.toll() * 100).toFixed(1)}% of everything in your stores`, 'bad'); Sound.play('bad'); }
     else if (e.type === 'back') { const p = sim.person(e.p); if (p) { view.puff(p.x, 0.5, p.z, '#fff3c4', 8); if (p.crew) toast(`${p.name} is back on their feet`, 'good'); } }
-    else if (e.type === 'raidover' && e.overrun) { toast(`The raiders are gone, with ${Object.values(e.stolen).reduce((a, n) => a + n, 0)} goods. Your people are back within ${span(sim.recovery())}`, 'bad'); Sound.play('bad'); }
-    else if (e.type === 'raidover') { const lost = Object.entries(e.stolen).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).join(', '); toast(e.won ? `Victory! You took ${e.gold} gold from the raiders` : lost ? `The raiders got away with ${lost}` : 'The raiders are gone', e.won ? 'good' : 'bad'); Sound.play(e.won ? 'stage' : 'bad'); }
+    else if (e.type === 'raidover' && e.overrun) { toast(`The raiders are gone, with ${Object.values(e.stolen).reduce((a, n) => a + n, 0)} goods. Your people are back within ${span(sim.recovery())}`, 'bad'); if (!Sound.outcome(false)) Sound.play('bad'); }
+    else if (e.type === 'raidover') { const lost = Object.entries(e.stolen).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).join(', '); toast(e.won ? `Victory! You took ${e.gold} gold from the raiders` : lost ? `The raiders got away with ${lost}` : 'The raiders are gone', e.won ? 'good' : 'bad'); if (!Sound.outcome(!!e.won)) Sound.play(e.won ? 'stage' : 'bad'); }
     else if (e.type === 'soldier' && sim.person(e.p)) { const p = sim.person(e.p); toast(`${p.name} is now a trained soldier${p.gear ? '' : '. Make a spear for them'}`, 'good'); Sound.play('built'); }
     else if (e.type === 'cast') { const h = sim.buildings.find(b => b.t === 'alchemy'); view.puff(h.x + 0.4, 2.8, h.z + 0.4, '#b9a6ee', 20); toast(`${TOOLS[e.k].name}: ${TOOLS[e.k].text.toLowerCase()}`, 'good'); Sound.play('spell'); }
     else if (e.type === 'gift') { toast(`${e.n > 1 ? `${e.n} goals` : 'Goal'} done: ${gift(e.n)}.${e.next ? ` Next: ${e.next}` : ''}`, 'good'); Sound.play('store'); }
@@ -6349,6 +6493,7 @@ function report(run) {
 }
 
 function begin(s) {
+  if (game.clash) { game.clash.t.forEach(clearTimeout); game.clash = null; $('clash').hidden = true; $('clash').innerHTML = ''; }
   game.catching = null; game.sim = sim = s; sim.events.length = 0; game.selected = null; game.panel = null; game.place = null; view.ghost = null; sheetHtml = ''; $('sheet').innerHTML = '';
   closeBook(); view.show(sim); acc = 0; draw(true);
 }
@@ -6361,7 +6506,7 @@ function loop(now) {
   if (game.visit) { try { if (!game.paused) { acc = Math.min(3, acc + dt); while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; } if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; } } passing(); news(); if ((uiWait += dt) > 0.3) { uiWait = 0; draw(); } view.frame(dt, game); Sound.score({ season: sim.season, stage: sim.stage, night: sim.night }); } catch (e) { goHome(e); } return; }
   if (gap > 3) { cloudCheck(); catchUp(gap); }                            // the tab was hidden or the phone asleep
   if (game.catching) return;
-  if (!game.paused) {
+  if (!game.paused && !game.clash) {
     playedFor += dt;
     acc = Math.min(3, acc + dt);
     while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; if (sim.events.some(e => e.type === 'stage')) break; }
@@ -6370,7 +6515,7 @@ function loop(now) {
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
   if (!game.book) view.frame(dt, game); pins(); fillFaces();          // the book covers the world, so save the battery
-  Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid });
+  Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid, fierce: !!sim.raid && sim.hands().filter(p => p.hurt).length * 3 >= sim.hands().length });
 }
 function boot(hot) {
   const last = read('-start'); tries = last?.at === 'playing' ? 0 : last?.n || 0;
@@ -6387,7 +6532,7 @@ function launch(hot) {
   game.loadedAt = old?.savedAt || 0; game.fromSave = !!old;
   begin(old ? new Sim(old) : new Sim());
   $('wait').hidden = true;
-  touch($('world'));
+  touch($('world')); $('clash').addEventListener('click', () => game.clash?.end(true)); addEventListener('keydown', e => { if (game.clash && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); game.clash.end(true); } }); document.addEventListener('visibilitychange', () => { if (document.hidden) game.clash?.end(true); });
   if (old) { toast(`Welcome back${townName() ? ` to ${townName()}` : ''}. Day ${sim.day}`, 'good'); if (old.savedAt) catchUp((Date.now() - old.savedAt) / 1000); } else intro();
 
   for (const id of ['sheet', 'dock', 'five', 'tabs', 'hud', 'side', 'modal', 'book']) $(id).addEventListener('pointerdown', () => { held = true; Sound.start(); });
