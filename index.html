@@ -280,6 +280,22 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 @media(prefers-reduced-motion:reduce){#clash .rush,#clash .flash,#clash.go .flash{animation:none}#clash .half,#clash.go .half,#clash.open .half{transition:none}}
 /* the box drawn round things to move */
 #box{position:fixed;z-index:3;border:2.5px solid #ffc21f;background:#ffc21f2e;border-radius:4px;pointer-events:none}
+
+/* battles between friends: the mailbox, the team, the arena */
+.board.mail li{grid-template-columns:1fr auto;align-items:center}.board.mail li.new{background:var(--soft);border-radius:10px;margin-bottom:4px;border:0}.board.mail b small{text-align:left;white-space:normal}.board.mail li span{display:grid;gap:5px}.board.mail .btn{padding:6px 10px;font-size:15px;min-height:44px}
+.board.pals li{grid-template-columns:1fr auto auto 40px;gap:5px}.board.pals .btn{padding:6px 9px;font-size:15px}
+.packs{display:grid;gap:4px;text-align:left}.packs div{display:grid;grid-template-columns:42px 1fr 44px 26px 44px;gap:5px;align-items:center;background:var(--soft);border-radius:10px;padding:2px 4px}.packs img{width:42px;height:42px}.packs small{display:block;font-weight:500;font-size:13px;color:var(--mute)}.packs i{font-style:normal;font-weight:800;text-align:center;font-size:19px}.packs button{min-height:44px;border-radius:10px;background:var(--linen);font-size:24px;font-weight:800;color:var(--deep)}.packs button:disabled{opacity:.35}
+#arena{position:fixed;inset:0;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+.battling #hud,.battling #tabs,.battling #side,.battling #foot,.battling #pins,.battling #floats,.battling #visit{display:none!important}
+#arena .sides{position:absolute;top:calc(var(--t) + 8px);left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:#fff;max-width:720px;margin:auto}
+#arena .sides>div{background:var(--dark);border-radius:12px;padding:5px 10px 7px;border-left:4px solid #4f93d6}#arena .sides>.them{border-left:0;border-right:4px solid #d8452f;text-align:right}
+#arena .sides b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#arena .sides i{display:block;height:11px;border-radius:6px;background:#0007;overflow:hidden}#arena .sides u{display:block;height:100%;width:100%;background:linear-gradient(#93d06a,#5b9a36);transition:width .25s}#arena .them u{background:linear-gradient(#f07a5e,#c23a26);margin-left:auto}
+#arena time{font:800 24px "Alegreya",Georgia,serif;background:var(--dark);border-radius:12px;padding:6px 10px;font-variant-numeric:tabular-nums}
+#arenasay{position:absolute;top:calc(var(--t) + 68px);left:16px;right:16px;margin:0;text-align:center;color:#fff;font-weight:700;font-size:18px;text-shadow:0 1px 4px #000,0 0 3px #000;pointer-events:none}
+#arena .spells{position:absolute;bottom:calc(var(--b) + 12px);left:8px;right:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+#arena .spells button{position:relative;width:76px;height:80px;border-radius:14px;background:linear-gradient(#f9ecd2,#e8d2ab);border:2.5px solid var(--brown);color:var(--deep);display:grid;justify-items:center;align-content:center;overflow:hidden;box-shadow:0 3px 7px #0006}#arena .spells img{width:46px;height:46px}#arena .spells small{font-size:13px;line-height:1.05;font-weight:700}
+#arena .spells b{position:absolute;right:4px;top:3px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:15px;line-height:22px;z-index:1}#arena .spells i{position:absolute;left:0;right:0;bottom:0;height:0;background:#33241a8c}#arena .spells button:disabled{filter:grayscale(1);opacity:.55}
+#arena .quit{position:absolute;right:calc(var(--r) + 8px);top:calc(var(--t) + 104px);font-size:14px;min-height:44px;padding:4px 12px;opacity:.9}#arena .quit.sure{background:var(--bad);color:#fff}
 </style>
 </head>
 <body>
@@ -320,6 +336,7 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 <section id="book" aria-label="Guidebook" hidden></section>
 <div id="visit" hidden><div><b></b><small></small></div><div class="acts"><button class="btn soft" id="sendhelp">Send help</button><button class="btn" id="leave">Go home</button></div></div>
 <div id="clash" role="status" hidden></div>
+<div id="arena" hidden></div>
 <div id="modal" hidden></div>
 <p id="wait">Lighting the campfire…</p>
 
@@ -796,6 +813,114 @@ if (typeof module !== 'undefined') module.exports = DATA;
 </script>
 <script>
 'use strict';
+// A battle between two towns: up to five on each side, in an arena. No drawing, no page and no network in here, so the same fight
+// runs on the server, where nobody can change it, and on the phone for practice.
+(() => {
+const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
+const { WEAPONS, ARMOUR, SHIELDS, SPELLS, TOOLS, BATTLE } = D;
+const MOST = 5, LIMIT = 180, STEP = 0.1, TOUGH = 3.2;   // people on a side; seconds; seconds a step; how much longer people last than in a raid
+const WIDE = 3.3, DEEP = 7;                            // half the arena, side to side and end to end. Side 0 starts at the near end, z > 0
+const REST = 6, BREATH = 1.5;                            // seconds before the same spell again, and between any two
+const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || a)), has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+
+class Duel {
+  // ---------- what a phone sends, made safe and kept within the rules ----------
+  static fighter(o) {
+    const fight = whole(o?.fight, 1, 60), gear = has(WEAPONS, o?.gear) && o.gear !== 'fists' && fight >= WEAPONS[o.gear].lv ? o.gear : null, suit = has(ARMOUR, o?.suit) && fight >= ARMOUR[o.suit].lv ? o.suit : null;
+    const shield = has(SHIELDS, o?.shield) && fight >= SHIELDS[o.shield].lv && gear !== 'bow' && gear !== 'musket' ? o.shield : null;
+    return { name: String(o?.name ?? '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 16) || 'Fighter', sex: o?.sex === 'f' ? 'f' : 'm', look: whole(o?.look, 0, 999), founder: o?.founder === true, soldier: o?.soldier === true && fight >= 10, gear, suit, shield, fight, brew: whole(o?.brew, 1, 60) };
+  }
+  static team(list) { return (Array.isArray(list) ? list : []).slice(0, MOST).map(Duel.fighter); }
+  // How many spells a team can carry: more with a good alchemist in it.
+  static room(team) { return Math.min(10, 3 + Math.floor(Math.max(1, ...team.map(p => p.brew)) / 6)); }
+  static pack(o, team) { const p = {}; let left = Duel.room(team); for (const k of BATTLE) { const n = Math.min(left, whole(o?.[k], 0, 10)); if (n) { p[k] = n; left -= n; } } return p; }
+  static cost(pack) { let n = 0; for (const k in pack) n += SPELLS[k].use * pack[k]; return n; }   // in essence
+  static of(s, p) { return { name: p.name, sex: p.sex, look: p.look, founder: !!p.founder, soldier: !!p.soldier, gear: p.gear || null, suit: p.suit || null, shield: p.shield || null, fight: s.level(p, 'fight'), brew: s.level(p, 'brew') }; }
+  static maxHp(p) { return Math.round(((p.soldier ? 60 : 40) + 1.6 * p.fight) * TOUGH); }
+
+  // sides: two of { nick, place, team, pack }
+  constructor(sides, seed = 1) {
+    if (sides.v) return Object.assign(this, sides);         // carried on from a copy
+    this.v = 1; this.t = 0; this.seed = seed % 2147483647 || 1; this.over = null;
+    this.sides = sides.map(o => { const team = Duel.team(o.team); return { nick: o.nick, place: o.place, pack: Duel.pack(o.pack, team), used: {}, rest: {}, breath: 0, aim: 0, ward: 0, immune: 0 }; });
+    this.men = sides.flatMap((o, s) => Duel.team(o.team).map((p, i, all) => {
+      const max = Duel.maxHp(p), back = p.gear === 'bow' || p.gear === 'musket' ? 1.4 : 0, way = s ? -1 : 1;
+      return { ...p, id: s * MOST + i + 1, side: s, hp: max, max, x: way * (i - (all.length - 1) / 2) * 1.3, z: way * (DEEP - 2.6 - (i % 2) * 0.5 + back), cool: 0.3 * i, sick: 0, ice: 0, at: 0, act: '' };
+    }));
+    this.news = [];
+  }
+  copy() { const { news, ...o } = this; return JSON.parse(JSON.stringify({ ...o, news: [] })); }
+  chance() { this.seed = this.seed * 48271 % 2147483647; return this.seed / 2147483647; }
+  man(id) { return this.men.find(p => p.id === id); }
+  up(side) { return this.men.filter(p => p.side === side && p.hp > 0); }
+  left(side) { const all = this.men.filter(p => p.side === side); return all.reduce((n, p) => n + Math.max(0, p.hp), 0) / (all.reduce((n, p) => n + p.max, 0) || 1); }
+  brew(side) { return Math.max(1, ...this.up(side).map(p => p.brew)); }
+  power(side) { return 1 + 0.015 * (this.brew(side) - 1); }   // spells are as strong as the best alchemist still standing
+
+  // ---------- what the players do ----------
+  aim(side, id) { const f = this.man(id); this.sides[side].aim = f && f.side !== side && f.hp > 0 ? id : 0; }
+  castBlock(side, k) {
+    const S = this.sides[side], own = this.up(side); if (this.over) return 'The battle is over'; if (!has(S.pack, k) || !(S.pack[k] > (S.used[k] || 0))) return 'None left';
+    if (S.breath > this.t || S.rest[k] > this.t) return 'Not ready yet'; if (k === 'rise' && own.length === this.men.filter(p => p.side === side).length) return 'Nobody has fallen';
+    if (k === 'antidote' && !own.some(p => p.sick > this.t)) return 'Nobody is poisoned'; if (k === 'mend' && !own.some(p => p.hp < p.max)) return 'Nobody is hurt'; return '';
+  }
+  cast(side, k) {
+    const why = this.castBlock(side, k); if (why) return why; const S = this.sides[side], w = this.power(side), own = this.up(side), foe = 1 - side;
+    S.used[k] = (S.used[k] || 0) + 1; S.breath = this.t + BREATH; S.rest[k] = this.t + REST; let at = null;
+    const crowd = r => { const L = this.up(foe), near = c => L.filter(f => Math.hypot(f.x - c.x, f.z - c.z) <= r), c = [...L].sort((a, b) => near(b).length - near(a).length)[0]; at = c && [c.x, c.z, r]; return c ? near(c) : []; };
+    if (k === 'fire') for (const f of crowd(2)) this.hurt(f, 55 * w * this.shell(f, 0.5));
+    if (k === 'frost') for (const f of crowd(2.4)) f.ice = this.t + 4 * w;
+    if (k === 'venom') for (const f of crowd(2.4)) if (!(this.sides[foe].immune > this.t)) { f.sick = this.t + 10; f.bite = 7 * w; }
+    if (k === 'mend') for (const p of own) p.hp = Math.min(p.max, p.hp + 45 * w);
+    if (k === 'antidote') { for (const p of own) p.sick = 0; S.immune = this.t + 8; }
+    if (k === 'rise') { const p = this.men.filter(p => p.side === side && p.hp <= 0).sort((a, b) => b.fight - a.fight)[0]; p.hp = Math.min(p.max, p.max * 0.5 * w); p.sick = p.ice = 0; p.cool = 0.5; this.news.push(['up', p.id]); }
+    if (k === 'ward') S.ward = this.t + 7 * w;
+    this.news.push(['cast', side, k, ...(at || []).map(v => Math.round(v * 10) / 10)]); return '';
+  }
+
+  // ---------- the fight itself ----------
+  shell(p, part = 1) { return (1 - part * (ARMOUR[p.suit]?.cut || 0)) * (1 - part * (SHIELDS[p.shield]?.cut || 0)) * (this.sides[p.side].ward > this.t ? 0.35 : 1); }   // what gets through. Armour stops only half of a fireball
+  hurt(p, n) { if (p.hp <= 0) return; p.hp -= n; if (p.hp > 0) return; p.hp = 0; p.act = ''; p.sick = p.ice = 0; this.news.push(['down', p.id]); }
+  tick() {
+    if (this.over) return; const dt = STEP; this.t += dt; const first = this.chance() < 0.5 ? 0 : 1;
+    for (const p of [first, 1 - first].flatMap(s => this.men.filter(p => p.side === s))) {   // chance says which side goes first
+      if (p.hp <= 0) continue; if (p.sick > this.t) { this.hurt(p, p.bite * dt); if (p.hp <= 0) continue; } p.cool -= dt; p.act = ''; if (p.ice > this.t) continue;
+      const foes = this.up(1 - p.side); if (!foes.length) break; const W = WEAPONS[p.gear] || WEAPONS.fists, far = f => Math.hypot(f.x - p.x, f.z - p.z), S = this.sides[p.side];
+      let f = foes.find(o => o.id === S.aim); if (!f) { S.aim = 0; f = foes.find(o => o.id === p.at); const near = foes.reduce((a, b) => far(b) < far(a) ? b : a); if (!f || far(near) < far(f) - 0.8) f = near; }
+      p.at = f.id; const d = far(f), reach = W.far > 2.5 ? W.far - 1 : W.far - 0.3;
+      if (d <= reach) { p.act = 'fight'; if (p.cool <= 0) { p.cool = W.every; const n = W.dmg * (1 + 0.016 * (p.fight - 1)) * (p.soldier ? 1.25 : 1) * (0.85 + 0.3 * this.chance()) * this.shell(f); this.news.push(['blow', p.id, f.id]); this.hurt(f, n); } }
+      else { p.act = 'walk'; const v = (p.suit === 'plate' ? 1.45 : p.suit === 'mail' ? 1.6 : 1.75) * dt; p.x += (f.x - p.x) / d * v; p.z += (f.z - p.z) / d * v; }
+    }
+    const on = this.men.filter(p => p.hp > 0), push = on.map(p => { let x = 0, z = 0; for (const q of on) if (q !== p) { const a = p.x - q.x, b = p.z - q.z, d = Math.hypot(a, b); if (d < 0.95) { const s = (0.95 - d) * 0.2 / Math.max(d, 0.05); x += (d < 0.01 ? p.id - q.id : a) * s; z += b * s; } } return [x, z]; });
+    on.forEach((p, i) => { if (!(p.ice > this.t)) { p.x += push[i][0]; p.z += push[i][1]; } });   // nobody stands inside another
+    for (const p of on) { p.x = Math.max(-WIDE, Math.min(WIDE, p.x)); p.z = Math.max(-DEEP, Math.min(DEEP, p.z)); }
+    const a = this.up(0).length, b = this.up(1).length; if (!a || !b) this.end(a ? 0 : b ? 1 : -1, 'down'); else if (this.t >= LIMIT - 1e-6) { const d = this.left(0) - this.left(1); this.end(Math.abs(d) < 0.005 ? -1 : d > 0 ? 0 : 1, 'time'); }
+  }
+  end(win, how) { if (!this.over) this.over = { win, how }; }   // win: 0, 1, or -1 when nobody did
+  finish() { while (!this.over) { this.tick(); this.news.length = 0; } return this.over; }   // to the end without anyone watching
+
+  // ---------- what a screen needs, seen from one side ----------
+  // Who takes part, once, and then only what changes. Side 1 sees the arena turned round, so your own are always at the near end.
+  roll() { return this.men.map(({ id, side, name, sex, look, founder, soldier, gear, suit, shield, fight, brew, max }) => ({ id, side, name, sex, look, founder, soldier, gear, suit, shield, fight, brew, max })); }
+  view(side, news = []) {
+    const w = side ? -1 : 1, S = this.sides[side], r = v => Math.round(v * 100) / 100;
+    return { t: r(this.t), men: this.men.map(p => [p.id, r(w * p.x), r(w * p.z), Math.ceil(p.hp), (p.act === 'walk' ? 1 : p.act === 'fight' ? 2 : 0) + (p.sick > this.t ? 4 : 0) + (p.ice > this.t ? 8 : 0) + (this.sides[p.side].ward > this.t ? 16 : 0), p.at]),
+      aim: S.aim, used: S.used, wait: Object.fromEntries(Object.keys(S.pack).map(k => [k, r(Math.max(0, S.breath - this.t, (S.rest[k] || 0) - this.t))])), news: news.map(e => e[0] === 'cast' && e.length > 3 ? ['cast', e[1], e[2], w * e[3], w * e[4], e[5]] : e), over: this.over };
+  }
+  // The other side in a practice fight casts by itself, with some sense.
+  think(side) {
+    const S = this.sides[side], own = this.up(side), foes = this.up(1 - side), can = k => !this.castBlock(side, k); if (this.over || S.breath > this.t || this.t < (S.think || 3)) return; S.think = this.t + 2.5 + 2 * this.chance();
+    const close = foes.some(f => foes.filter(o => Math.hypot(o.x - f.x, o.z - f.z) < 2.2).length >= Math.min(2, foes.length)) && own.some(p => foes.some(f => Math.hypot(f.x - p.x, f.z - p.z) < 5)), low = this.left(side);
+    const k = can('rise') ? 'rise' : can('antidote') && own.filter(p => p.sick > this.t).length > 1 ? 'antidote' : can('mend') && low < 0.65 ? 'mend' : can('ward') && low < 0.8 && close ? 'ward' : close ? ['fire', 'venom', 'frost'].find(can) : null; if (k) this.cast(side, k);
+  }
+}
+Object.assign(Duel, { MOST, LIMIT, STEP, WIDE, DEEP, REST });
+if (typeof module !== 'undefined') module.exports = Duel; else window.Duel = Duel;
+})();
+
+</script>
+<script>
+'use strict';
 // The whole game world and its rules. No drawing and no page code in here,
 // so tests can run it in Node at any speed.
 (() => {
@@ -869,7 +994,7 @@ const ringOf = r => Math.max(Math.abs(r % N - 2), Math.abs(Math.floor(r / N) - 2
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
 // Everything a save holds, besides the people and what grows.
-const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled'];
+const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed'];
 
 class Sim {
   constructor(save) {
@@ -2205,6 +2330,12 @@ class Sim {
     for (const p of line) if (p[own] in have && can(p, p[own])) take(p, p[own]); for (const p of line) if (!p[slot]) take(p, best.find(k => can(p, k)));
     for (const k in have) this.res[k] += have[k] - Math.floor(this.res[k]);
   }
+  // Spells taken along to a battle with a friend: their essence leaves the store, and what was not cast comes back.
+  packUp(pack, id, door) {
+    let n = 0; for (const k in pack) { if (!this.tools[k]) return 'You don\'t know that spell yet'; n += SPELLS[k].use * pack[k]; } if (this.res.essence < n) return `Needs ${n} essence`;
+    this.res.essence -= n; this.packed = { id, pack: { ...pack }, ...(door ? { door } : {}) }; return '';
+  }
+  unpack(used = {}) { const q = this.packed; if (!q) return 0; let n = 0; for (const k in q.pack) if (SPELLS[k]) n += SPELLS[k].use * Math.max(0, q.pack[k] - (used[k] || 0)); this.res.essence += n; this.packed = null; return n; }
   // Whom p would take k from if none is spare.
   slotOf(k) { return k in ARMOUR ? ['suit', 'wear', ARMOUR] : ['shield', 'hold', SHIELDS]; }
   wearer(p, k) { const [slot, own] = this.slotOf(k); if (this.res[k] >= 1) return null; const on = this.line().reverse().filter(q => q !== p && q[slot] === k); return on.find(q => q[own] !== k) || on[0] || null; }
@@ -4002,6 +4133,7 @@ const Models = (() => {
     venom: () => { const k = kit().as('plain'); for (const [x, y, r, c] of [[-0.24, 0.3, 0.24, '#5d8f2f'], [0.22, 0.3, 0.27, '#6da437'], [0, 0.5, 0.29, '#82bd45'], [-0.02, 0.24, 0.24, '#4c7a28']]) k.ball(r, c, x, y, 0, 1); for (const e of [-1, 1]) k.ball(0.075, '#1f2c14', e * 0.11, 0.48, 0.26, 1); return k.box(0.18, 0.045, 0.05, '#1f2c14', 0, 0.3, 0.26).ball(0.07, '#a6d95f', 0.34, 0.78, 0, 1).ball(0.05, '#a6d95f', -0.3, 0.72, 0, 1); },
     antidote: () => kit().as('glass').as('plain').cyl(0.24, 0.3, 0.5, '#7fc7d9', 0, 0, 0, 14).cyl(0.31, 0.31, 0.24, '#3f9fb8', 0, 0.02, 0, 14).cyl(0.1, 0.1, 0.22, '#bfe6ee', 0, 0.5, 0, 12).as().cyl(0.12, 0.12, 0.12, C.wood, 0, 0.7, 0, 10).as('plain').box(0.08, 0.28, 0.03, '#ffffff', 0, 0.12, 0.31).box(0.26, 0.08, 0.03, '#ffffff', 0, 0.22, 0.31),
     rise: () => { const k = kit().as('plain'); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) k.box(0.09, 0.46 - i * 0.06, 0.05, i % 2 ? '#fff6e0' : '#f0dfb4', e * (0.16 + i * 0.1), 0.26 + i * 0.06, 0, 0, 0, -e * (0.45 + i * 0.16)); k.ball(0.15, C.gold, 0, 0.5, 0.06, 1); const g = new THREE.TorusGeometry(0.18, 0.03, 8, 24); g.rotateX(1.2); return k.put(g, '#ffe08a', 0, 0.95, 0); },
+    letter: () => { const k = kit().as('plain').box(1, 0.68, 0.08, '#f3e4c2', 0, 0, 0).box(1.02, 0.03, 0.085, '#cdb488', 0, 0, 0), f = new THREE.Shape(); f.moveTo(-0.5, 0); f.lineTo(0.5, 0); f.lineTo(0, -0.42); f.closePath(); const g = new THREE.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: false }); k.put(g, '#dfc896', 0, 0.68, 0.045); return k.cyl(0.13, 0.13, 0.05, '#9c2f22', 0, 0.3, 0.09, 14, Math.PI / 2).ball(0.06, '#b8463a', 0, 0.24, 0.12, 1); },
     army: () => { const k = kit().as('planks').cyl(0.5, 0.5, 0.1, C.red, 0, 0.5, 0, 20, Math.PI / 2).as('metal').cyl(0.54, 0.54, 0.06, C.iron, 0, 0.5, -0.03, 20, Math.PI / 2).ball(0.15, C.gold, 0, 0.55, 0.06, 1).as(); return k.box(0.1, 0.9, 0.04, C.gold, 0, 0.1, 0.045).box(0.9, 0.1, 0.04, C.gold, 0, 0.5, 0.045); },
     growth: () => kit().crown(0, 0.62, 0, 0.42, '#3f7a35', '#a9d060', 6).cyl(0.05, 0.08, 0.4, C.timber, 0, 0, 0, 7).as('plain').ball(0.07, C.gold, 0.3, 0.9, 0.3).ball(0.06, C.gold, -0.3, 0.7, 0.36),
     haste: () => { const k = kit().cone(0.28, 0.42, '#e0c58a', 0, 0.06, 0, 12).cone(0.28, 0.42, '#a9d0dc', 0, 0.44, 0, 12, Math.PI); return k.cyl(0.34, 0.34, 0.07, C.timber, 0, 0, 0, 12).cyl(0.34, 0.34, 0.07, C.timber, 0, 0.88, 0, 12).box(0.04, 0.9, 0.04, C.wood, 0.3, 0, 0).box(0.04, 0.9, 0.04, C.wood, -0.3, 0, 0); },
@@ -5309,7 +5441,7 @@ const Online = (() => {
   async function join() {
     if (busy) return; busy = true; say('Joining…'); try { const o = await call('POST', '/v1/join', { nick: document.getElementById('nick').value, agree: true, town: town() }, null); keep({ key: o.key, nick: o.nick }); at = Date.now() / 1000; busy = false; const go = then || boards; then = null; go(); } catch (e) { busy = false; say(e.message, true); }
   }
-  const BOARDS = { far: ['Furthest', r => STAGES[r.stage].name, r => r.stage === 6 && r.decree ? `Decree ${r.decree + 1}` : `${r.goals} of ${r.goals_of} goals`], people: ['People', r => r.people, () => 'people'], lands: ['Lands', r => r.lands, () => 'lands'], skill: ['Skill', r => r.skill_lv, r => JOBS[r.skill]?.name || ''] };
+  const BOARDS = { far: ['Furthest', r => STAGES[r.stage].name, r => r.stage === 6 && r.decree ? `Decree ${r.decree + 1}` : `${r.goals} of ${r.goals_of} goals`], people: ['People', r => r.people, () => 'people'], lands: ['Lands', r => r.lands, () => 'lands'], skill: ['Skill', r => r.skill_lv, r => JOBS[r.skill]?.name || ''], wars: ['Wars', r => r.won, r => r.won === 1 ? 'war won' : 'wars won'] };
   async function boards(k = by) {
     by = k; if (!me.key) { then = null; return joining(); } const seg = `<div class="seg">${Object.keys(BOARDS).map(b => `<button data-m="net_${b}" class="${b === by ? 'on' : ''}" aria-pressed="${b === by}">${BOARDS[b][0]}</button>`).join('')}</div>`;
     const frame = inner => on.modal(`<h2>Leaderboards</h2>${seg}<div id="board">${inner}</div><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="netme">My nickname</button><button class="btn" data-ok>Done</button></div>`);
@@ -5317,7 +5449,7 @@ const Online = (() => {
     try {
       if (sent !== `${on.sim().stage}.${on.sim().decree || 0}.${on.sim().goals().filter(o => o.done).length}` && Date.now() / 1000 - at > 20) await report(true);
       const o = await call('GET', '/v1/board?by=' + k), B = BOARDS[k]; if (!card.isConnected) return;
-      card.innerHTML = `<p>${o.rank ? `<b>${on.esc(o.nick)}</b>, you are number ${o.rank} of ${o.of}` : 'You are not on the boards right now'}</p><ol class="board">${o.list.map((r, i) => `<li class="${r.you ? 'you' : ''}"><i>${i + 1}</i><b>${on.esc(r.nick)}${r.place ? `<small>${on.esc(r.place)}</small>` : ''}</b><span>${B[1](r)}<small>${B[2](r)}</small></span></li>`).join('')}</ol>`;
+      card.innerHTML = `<p>${o.rank ? `<b>${on.esc(o.nick)}</b>, you are number ${o.rank} of ${o.of}` : k === 'wars' ? 'Win a battle against a friend and you are on this board' : 'You are not on the boards right now'}</p><ol class="board">${o.list.map((r, i) => `<li class="${r.you ? 'you' : ''}"><i>${i + 1}</i><b>${on.esc(r.nick)}${r.place ? `<small>${on.esc(r.place)}</small>` : ''}</b><span>${B[1](r)}<small>${B[2](r)}</small></span></li>`).join('')}</ol>`;
     } catch (e) { if (!card.isConnected) return; if (e.status === 401) { gone(); then = null; return joining(); } card.innerHTML = ''; say(e.message, true); }
   }
   function mine() { on.modal(`<h2>My nickname</h2>${field(me.nick)}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netname">Save nickname</button><button class="btn soft" data-m="net">Back to the boards</button><button class="btn soft" data-m="netleave">Leave and delete my online data</button></div>${share}`); }
@@ -5327,12 +5459,12 @@ const Online = (() => {
 
   // ---------- friends ----------
   const pretty = c => `${c.slice(0, 4)}-${c.slice(4)}`, ago = s => s < 120 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} ${s < 172800 ? 'day' : 'days'} ago`;
-  const askShare = () => on.modal(`<h2>Friends and visits</h2><p>Swap codes with a friend, then walk around each other's towns, take a small gift home every day and send some of your villagers to help.</p><p class="small">Friends can visit a copy of your town: the land, buildings, stores, and your people with the names you gave them. They also see your nickname, how far you are and when the copy was made. The copy is kept on the game's server, and the maker of the game sees how many friends you have. Nobody can change your town or take anything from it. Friends can also send some of their villagers to help in your town, and you can send yours: their names, looks and skills then show there. Only people with your code can add you, and both of you can then visit. You can stop at any time, and the copy is deleted.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="palson">Agree and turn on</button><button class="btn soft" data-ok>Not now</button></div>`);
+  const askShare = () => on.modal(`<h2>Friends and visits</h2><p>Swap codes with a friend, then walk around each other's towns, take a small gift home every day, send some of your villagers to help, and challenge each other to battles.</p><p class="small">Friends can visit a copy of your town: the land, buildings, stores, and your people with the names you gave them. They also see your nickname, how far you are and when the copy was made. The copy is kept on the game's server, and the maker of the game sees how many friends you have. Nobody can change your town or take anything from it. Friends can also send some of their villagers to help in your town, and you can send yours: their names, looks and skills then show there, as they do in a battle. Only people with your code can add you, and both of you can then visit. You can stop at any time, and the copy is deleted.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="palson">Agree and turn on</button><button class="btn soft" data-ok>Not now</button></div>`);
   function circle(o) {
     if (!o.on) { keep({ share: null, pals: 0 }); return askShare(); } list = o.list; keep({ share: 1, pals: list.length }); sendTown(true);
     on.modal(`<h2>Friends</h2><p>Your friend code</p><p class="code">${pretty(on.esc(o.code))}</p><div class="btns"><button class="btn soft" data-m="palsend" data-code="${pretty(on.esc(o.code))}">Send my code</button></div>
       <div class="addpal"><input id="palcode" maxlength="12" placeholder="Friend's code" aria-label="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-m="paladd">Add</button></div><p id="netsay" role="status"></p>
-      ${list.length ? `<ol class="board pals">${list.map((f, i) => `<li><b>${on.esc(f.nick)}<small>${f.place ? `${on.esc(f.place)}. ` : ''}${STAGES[f.stage]?.name || ''}, ${f.at ? `town from ${ago((o.now - f.at) / 1000)}` : 'town not here yet'}</small></b><button class="btn" data-m="palgo" data-i="${i}" ${f.at ? '' : 'disabled'}>Visit</button><button class="x" data-m="palout" data-i="${i}" aria-label="Remove ${on.esc(f.nick)}">×</button></li>`).join('')}</ol>` : '<p>No friends yet. Send your code to someone who plays, or type theirs above.</p>'}${list.length ? `<div class="btns"><button class="btn soft" data-m="aid">Villagers helping out${away() ? ` (${away()})` : ''}</button></div>` : ''}
+      ${list.length ? `<ol class="board pals">${list.map((f, i) => `<li><b>${on.esc(f.nick)}<small>${f.place ? `${on.esc(f.place)}. ` : ''}${STAGES[f.stage]?.name || ''}, ${f.at ? `town from ${ago((o.now - f.at) / 1000)}` : 'town not here yet'}</small></b><button class="btn" data-m="palgo" data-i="${i}" ${f.at ? '' : 'disabled'}>Visit</button><button class="btn soft" data-m="duel" data-ref="${on.esc(f.ref)}">Battle</button><button class="x" data-m="palout" data-i="${i}" aria-label="Remove ${on.esc(f.nick)}">×</button></li>`).join('')}</ol>` : '<p>No friends yet. Send your code to someone who plays, or type theirs above.</p>'}${list.length ? `<div class="btns"><button class="btn soft" data-m="aid">Villagers helping out${away() ? ` (${away()})` : ''}</button></div>` : ''}
       <div class="btns"><button class="btn soft" data-m="palsoff">Stop sharing</button><button class="btn" data-ok>Done</button></div>`);
   }
   async function pals() {
@@ -5359,7 +5491,208 @@ const Online = (() => {
     if (me.key || me.asked || navigator.onLine === false) return; keep({ asked: 1 }); on.ask(`<h2>New: leaderboards</h2><p>You can now choose a nickname and see how your town compares, and visit your friends' towns. It is up to you, and the game still works without internet.</p><div class="btns"><button class="btn" data-m="net">Have a look</button><button class="btn soft" data-ok>No, thanks</button></div><p class="small">You can always join later from the settings.</p>`); }
 
   function attach(o) { on = o; Object.assign(o.menuDo, { net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave, pals, palson: () => change({ do: 'on', agree: true }, 'Turning on…'), paladd: addPal, palsend: sendCode, palout: outPal, palgone: ({ i }) => change({ do: 'remove', ref: list[i]?.ref }, 'Removing…'), palsoff: palsOff, palsstop: () => change({ do: 'off' }, 'Stopping…'), palgo: go }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
-  return { attach, aid, lookIn, townOf, tick, report, place, invite, ready, left, took: take, get nick() { return me.nick; }, get joined() { return !!me.key; } };
+  return { attach, call, door: p => url().replace(/^http/, 'ws') + p, pal: ref => list.find(f => f.ref === ref), get friends() { return ready() && !!me.key && !!me.share; }, aid, lookIn, townOf, tick, report, place, invite, ready, left, took: take, get nick() { return me.nick; }, get joined() { return !!me.key; } };
+})();
+
+</script>
+<script>
+'use strict';
+// Battles between friends on the phone: the mailbox, choosing a team, the arena and how it ends. The rules of the fight are in duel.js.
+// A battle against a friend is run by the server, and this only shows it. A practice fight is run right here.
+
+// The arena, drawn with what the town's view already knows how to do.
+class ArenaView {
+  constructor(view, men) {
+    this.view = view; const V = this.v = Object.create(view), S = this.scene = V.scene = new THREE.Scene(); V.over = new THREE.Scene(); V.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 260); V.zoom = 8; V.names = view.names = view.names || {};
+    S.environment = view.air; S.background = new THREE.Color('#9db98a'); S.add(new THREE.HemisphereLight('#dfeafa', '#8a7f56', 1.55)); this.snow = Paint.season.snow.value; Paint.season.snow.value = 0;
+    const sun = new THREE.DirectionalLight('#ffe0ad', 3.2); sun.position.set(-7, 13, 6); sun.castShadow = true; sun.shadow.mapSize.setScalar(view.lite ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 12, bottom: -12, near: 1, far: 40 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; S.add(sun);
+    const ball = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: 0.8, roughness: 1 }), 220); ball.frustumCulled = false; ball.count = 0; ball.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(660), 3);
+    const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: view.soft.mist, transparent: true, depthWrite: false, opacity: 0.6 }), 220); mist.frustumCulled = false; mist.count = 0; V.bits = []; V.bitMesh = ball; V.smoke = mist; S.add(ball, mist);
+    this.ground(); this.men = new Map(); men.forEach(p => this.add(p)); this.at = new Map(); this.size();
+  }
+  // Raked sand inside a ring of stakes, two banners, torches, and some trees and townsfolk looking on.
+  ground() {
+    const S = this.scene, W = Duel.WIDE + 1.1, L = Duel.DEEP + 1.1, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(77);
+    x.fillStyle = '#b8935f'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 1500; i++) { x.fillStyle = ['rgba(150,116,74,.20)', 'rgba(228,202,154,.26)', 'rgba(120,92,58,.14)'][i % 3]; x.beginPath(); x.ellipse(rnd() * 512, rnd() * 512, 3 + rnd() * 15, 1 + rnd() * 4, rnd() * 3, 0, 7); x.fill(); }
+    x.lineWidth = 5; x.strokeStyle = 'rgba(244,228,190,.55)'; x.beginPath(); x.moveTo(0, 256); x.lineTo(512, 256); x.stroke(); x.beginPath(); x.ellipse(256, 256, 96, 70, 0, 0, 7); x.stroke(); const g = x.createRadialGradient(256, 256, 170, 256, 256, 370); g.addColorStop(0, 'rgba(84,60,34,0)'); g.addColorStop(1, 'rgba(84,60,34,.5)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const sand = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, 2 * L), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); sand.rotation.x = -Math.PI / 2; sand.position.y = 0.01; sand.receiveShadow = true;
+    const grass = document.createElement('canvas'); grass.width = grass.height = 256; const q = grass.getContext('2d'); q.fillStyle = '#62783a'; q.fillRect(0, 0, 256, 256); for (let i = 0; i < 1400; i++) { q.fillStyle = ['rgba(74,98,42,.4)', 'rgba(124,142,70,.32)', 'rgba(56,78,34,.32)'][i % 3]; q.fillRect(rnd() * 256, rnd() * 256, 1 + rnd() * 3, 2 + rnd() * 7); }
+    const gt = new THREE.CanvasTexture(grass); gt.colorSpace = THREE.SRGBColorSpace; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(9, 9); const field = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 })); field.rotation.x = -Math.PI / 2; field.receiveShadow = true; S.add(field, sand); this.maps = [tex, gt];
+    const many = (geo, spots) => { const m = new THREE.InstancedMesh(geo, Models.mat, spots.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); spots.forEach(([a, b, turn = 0, k = 1], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(a, 0, b), Q.setFromAxisAngle(up, turn), new THREE.Vector3(k, k, k)))); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = Models.depth; m.frustumCulled = false; S.add(m); };
+    const post = [], stakes = [], xs = Math.round(2 * W), zs = Math.round(2 * L); for (let i = 0; i <= xs; i++) for (const e of [-1, 1]) if (i < xs) { post.push([-W + i * 2 * W / xs, e * L]); stakes.push([-W + i * 2 * W / xs, e * L, 0]); } for (let i = 0; i < zs; i++) for (const e of [-1, 1]) { post.push([e * W, -L + i * 2 * L / zs]); stakes.push([e * W, -L + i * 2 * L / zs, -Math.PI / 2]); }
+    many(Models.NODES.palisade().geometry(), [...post, [W, L], [W, -L]]); many(Models.NODES.palisadeArm().geometry(), stakes.flatMap(([a, b, t]) => t ? [[a, b, t], [a, b + 2 * L / zs, t + Math.PI]] : [[a, b, 0], [a + 2 * W / xs, b, Math.PI]]));
+    const B = Models.BUILD; if (B.torch) many(B.torch().geometry(), [[-W, 2.6], [W, 2.6], [-W, -2.6], [W, -2.6]].map(([a, b]) => [a + Math.sign(a) * 0.45, b, 0, 1.25]));
+    if (B.banner) { many(B.banner(0, '#3f6c97').geometry(), [[-W - 0.5, L - 0.6, 0, 1.7], [W + 0.5, L - 0.6, 0, 1.7]]); many(B.banner(0, '#9c3a2c').geometry(), [[-W - 0.5, -L + 0.6, 0, 1.7], [W + 0.5, -L + 0.6, 0, 1.7]]); }
+    const trees = [[], []]; for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, d = 1.2 + rnd() * 0.8, px = Math.cos(a) * (W + 1) * d * 1.35, pz = Math.sin(a) * (L + 0.6) * d; if (pz < -L - 0.9 || pz > L + 2.6 || Math.abs(px) > W + 2.2) trees[i % 2].push([px, pz, rnd() * 6, 1.1 + rnd() * 0.6]); }
+    many(Models.NODES.tree0().geometry(true), trees[0]); if (Models.NODES.tree1) many(Models.NODES.tree1().geometry(true), trees[1]);
+    if (!this.view.lite) for (const [a, b] of [[-W - 0.9, 1.1], [-W - 1, -0.2], [-W - 0.85, -1.2], [W + 0.9, 0.9], [W + 0.95, -0.4], [W + 1.05, -1.5]]) { const g = Figure.build({ sex: a * b > 0 ? 'f' : 'm', look: Math.floor(rnd() * 900) }); g.position.set(a, 0, b); g.rotation.y = a < 0 ? Math.PI / 2 : -Math.PI / 2; g.arms[0].rotation.x = -2.7; S.add(g); (this.crowd = this.crowd || []).push(g); }
+  }
+  add(p) {
+    const V = this.v, g = Figure.build(p), held = k => { V.toolGeo = this.view.toolGeo = this.view.toolGeo || {}; return new THREE.Mesh(V.toolGeo[k] = V.toolGeo[k] || Models.HELD[k]().geometry(), Models.mat); }; g.scale.multiplyScalar(1.65); g.p = p; g.arm = p.gear || 'club'; g.arms[1].add(g.tool = held(g.arm)); if (p.shield) g.arms[0].add(g.guard = held(p.shield));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.52, 28), new THREE.MeshBasicMaterial({ color: p.own ? '#4f93d6' : '#d8452f', transparent: true, opacity: 0.75, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.ring = ring; this.scene.add(g, ring);
+    const bar = (c, o) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, depthTest: false, toneMapped: false })); m.center.set(0, 0.5); m.renderOrder = o; V.over.add(m); return m; }; g.bars = [bar('#2a1a10', 6), bar(p.own ? '#6fb24a' : '#d2412f', 7)]; g.tag = new THREE.Sprite(V.nameMat(p.name, p.own)); g.tag.renderOrder = 8; V.over.add(g.tag);
+    g.ice = new THREE.Mesh(new THREE.IcosahedronGeometry(0.74, 0), new THREE.MeshStandardMaterial({ color: '#bfe8fb', transparent: true, opacity: 0.45, roughness: 0.25, flatShading: true })); g.ice.scale.set(0.8, 1.35, 0.8); g.ice.visible = false; this.scene.add(g.ice); g.phase = p.id; g.lie = 0; this.men.set(p.id, g);
+  }
+  size() { const V = this.v, w = this.view.w, h = this.view.h, a = w / h, z = Math.max((Duel.WIDE + 1.25) / a, 7.6), c = V.camera; V.w = w; V.h = h; c.left = -z * a; c.right = z * a; c.top = z; c.bottom = -z; c.updateProjectionMatrix(); c.position.set(0, 60 * Math.sin(0.74), 60 * Math.cos(0.74)); c.lookAt(0, 0, 0.15); c.updateMatrixWorld(); this.wh = w + 'x' + h; }
+  set(state) { for (const [id, x, z, hp, act, at] of state.men) this.at.set(id, { x, z, hp, act, at }); this.aim = state.aim; this.clock = state.t; }
+  spot(id) { const g = this.men.get(id); return g && g.position; }
+  // What just happened: blows, falls and spells.
+  happen(e) {
+    const V = this.v, [k, a, b] = e, A = this.spot(a), B = this.spot(b), me = this.men.get(a);
+    if (k === 'blow' && A && B) { const boom = me.arm === 'musket', far = boom || me.arm === 'bow'; me.hit = 1; if (far) V.shot(A.x, 1, A.z, B.x, B.z, boom ? '#3a3a42' : '#c9a26a', boom ? 0.08 : 0.05, 0.7); else V.puff(B.x, 0.8, B.z, '#e8dcc0', 2); if (boom) V.puff(A.x, 1, A.z, '#dddddd', 2, 'smoke'); Sound.play(boom ? 'boom' : far ? 'arrow' : 'blow'); }
+    else if (k === 'down' && A) { V.puff(A.x, 0.3, A.z, '#8a7a66', 9); Sound.play('fell'); } else if (k === 'up' && A) { V.puff(A.x, 0.7, A.z, '#ffe08a', 24); Sound.play('spell'); }
+    else if (k === 'cast') { const [, , s, x, z] = e, own = [...this.men.values()].filter(g => (g.p.id > Duel.MOST ? 1 : 0) === a && !g.down);
+      if (s === 'fire') { V.puff(x, 0.7, z, '#ff9a2e', 22); V.puff(x, 0.5, z, '#ffd35a', 14); V.puff(x, 0.6, z, '#6b5a4a', 8, 'smoke'); Sound.play('boom'); } else if (s === 'frost') { V.puff(x, 0.7, z, '#dff5ff', 26); V.puff(x, 0.5, z, '#9fd4ec', 16); Sound.play('spell'); } else if (s === 'venom') { V.puff(x, 0.6, z, '#86c043', 22); V.puff(x, 0.5, z, '#9ccf5a', 12, 'smoke'); Sound.play('spell'); }
+      else { const c = { mend: '#8fe0a8', antidote: '#7fc7d9', ward: '#f3cf6a' }[s]; if (c) for (const g of own) V.puff(g.position.x, 0.8, g.position.z, c, 8); Sound.play('spell'); } }
+  }
+  draw(dt) {
+    const V = this.v, r = V.renderer, S = this.scene; if (this.wh !== this.view.w + 'x' + this.view.h) this.size(); this.time = (this.time || 0) + dt; const side = new THREE.Vector3(1, 0, 0).applyQuaternion(V.camera.quaternion);
+    for (const [id, g] of this.men) {
+      const o = this.at.get(id); if (!o) continue; if (!g.set) { g.position.set(o.x, 0, o.z); g.rotation.y = g.p.own ? Math.PI : 0; g.set = true; } const k = Math.min(1, dt * 9); g.position.x += (o.x - g.position.x) * k; g.position.z += (o.z - g.position.z) * k; g.down = o.hp <= 0;
+      const walk = (o.act & 3) === 1 && !g.down, fight = (o.act & 3) === 2 && !g.down, iced = o.act & 8, foe = this.spot(o.at); if (foe && !g.down && !iced) { const d = Math.atan2(foe.x - g.position.x, foe.z - g.position.z) - g.rotation.y; g.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 10); }
+      if (!iced) g.phase += dt * 9.2; g.hit = Math.max(0, (g.hit || 0) - dt * 3.2); const w = Math.sin(g.phase), aims = g.arm === 'bow' || g.arm === 'musket', L = walk ? w * 0.75 : fight ? 0.25 : 0; g.legs[0].rotation.x = L; g.legs[1].rotation.x = -L;
+      g.arms[0].rotation.x = g.guard ? -0.85 : aims && !walk ? -1.45 : walk ? -w * 0.6 : fight ? -0.7 : 0; g.arms[1].rotation.x = aims && !walk ? -1.5 + g.hit * 0.25 : fight ? -1.75 + Math.sin(g.hit * Math.PI) * 1.35 : walk ? -0.5 + w * 0.35 : g.arm === 'spear' ? -0.35 : -0.2;
+      g.lie += ((g.down ? 1 : 0) - g.lie) * Math.min(1, dt * 6); g.rotation.order = 'YXZ'; g.rotation.x = -g.lie * 1.45; g.position.y = g.lie * 0.12 + (walk ? Math.abs(w) * 0.04 : 0); g.ice.visible = !!iced && !g.down; if (g.ice.visible) { g.ice.position.set(g.position.x, 0.85, g.position.z); }
+      if (o.act & 4 && Math.random() < dt * 5) V.puff(g.position.x, 0.9, g.position.z, '#86c043', 1); const aim = this.aim === id; g.ring.position.set(g.position.x, 0.03, g.position.z); g.ring.visible = !g.down; g.ring.scale.setScalar(aim ? 1.35 + Math.sin(this.time * 7) * 0.12 : 1); g.ring.material.color.set(aim ? '#ffd23e' : o.act & 16 ? '#f7e3a0' : g.p.own ? '#4f93d6' : '#d8452f');
+      const [a, b] = g.bars, W = 0.95, y = 1.72; a.visible = b.visible = !g.down; g.tag.visible = !g.down && (aim || !(this.clock > 6)); a.scale.set(W + 0.07, 0.19, 1); b.scale.set(Math.max(0.01, W * o.hp / g.p.max), 0.12, 1); a.position.set(g.position.x, y, g.position.z).addScaledVector(side, -W / 2 - 0.035); b.position.set(g.position.x, y, g.position.z).addScaledVector(side, -W / 2); const T = 0.4; g.tag.scale.set(T * g.tag.material.userData.wide, T, 1); g.tag.position.set(g.position.x, y + 0.33, g.position.z);
+    }
+    for (const g of this.crowd || []) { g.position.y = Math.abs(Math.sin(this.time * 5 + g.position.z * 3)) * 0.07; g.arms[1].rotation.x = -2.5 + Math.sin(this.time * 9 + g.position.z) * 0.3; }
+    V.drawBits(dt); const sh = r.shadowMap; sh.autoUpdate = false; sh.needsUpdate = this.odd = !this.odd; if (this.view.finish) this.view.finish.draw(S, V.camera, S.background, 0); else r.render(S, V.camera); r.autoClear = false; r.render(V.over, V.camera); r.autoClear = true;
+  }
+  pick(px, py) { let best = null, d0 = 58; for (const [id, g] of this.men) { if (g.p.own || g.down) continue; const [x, y] = this.v.screen(g.position.x, 0.7, g.position.z), d = Math.hypot(x - px, y - py); if (d < d0) { d0 = d; best = id; } } return best; }
+  gone() { Paint.season.snow.value = this.snow; for (const g of this.men.values()) { g.arms[1].remove(g.tool); if (g.guard) g.arms[0].remove(g.guard); for (const b of g.bars) b.material.dispose(); } this.scene.traverse(o => { if (o.isSprite) return; o.geometry?.dispose(); if (o.material && o.material !== Models.mat) o.material.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose(); }); this.maps.forEach(t => t.dispose()); }
+}
+
+const Battle = (() => {
+  const { SPELLS, TOOLS, BATTLE, WEAPONS, RES } = DATA, SEEN = 'hearth-and-crown-mail', $ = id => document.getElementById(id);
+  let on = null, box = null, F = null, mailAt = -1e9, busy = false, settling = false; const crew = { who: null, pack: {}, for: null };
+  const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(SEEN, JSON.stringify(o)); } catch {} };
+  const say = (t, bad) => { const e = $('netsay'); if (e) { e.textContent = t; e.classList.toggle('why', !!bad); } }, mine = () => on.sim(), left = o => on.span(Math.max(60, Math.round((86400 - (box.now - o.since) / 1000) / 60) * 60));
+
+  // ---------- the mailbox ----------
+  const calls = o => (o.state === 'sent' && !o.mine) || o.state === 'yes' || o.state === 'on' || o.state === 'done' && !seen()[o.id + 'done'];   // what is worth a red number
+  async function look(now) {                                  // now and then while the game is open, and at once after something changed
+    const wall = Date.now() / 1000; if (!Online.friends && mine().packed && !F && wall - mailAt > 40) { mailAt = wall; settle(); } if (!Online.friends || F || document.hidden || navigator.onLine === false || (!now && wall - mailAt < 40)) return; mailAt = wall;
+    try { take(await Online.call('GET', '/v1/mail')); } catch {} settle();
+  }
+  function take(o) {
+    box = o; const old = seen(), next = {}; for (const m of o.list) { next[m.id] = m.state; if (old[m.id + 'done']) next[m.id + 'done'] = 1; if (m.here) next[m.id + 'here'] = 1; const nick = on.esc(m.nick);
+      if (m.state === 'sent' && !m.mine && !old[m.id]) on.toast(`${nick} challenges you to a battle! Look in your mailbox`, 'good'); else if (m.state === 'yes' && m.mine && old[m.id] === 'sent') on.toast(`${nick} accepts your challenge! Look in your mailbox`, 'good'); else if (m.state === 'no' && old[m.id] && old[m.id] !== 'no') on.toast(`${nick} can't fight right now`); else if (m.state === 'yes' && m.here && !old[m.id + 'here']) on.toast(`${nick} is waiting for you in the arena`, 'good'); }
+    keep(next); on.changed();
+  }
+  function mailbox() {
+    if (!box) { on.modal('<h2>Mailbox</h2><p>Looking…</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-ok>Done</button></div>'); const here = $('netsay'); return Online.call('GET', '/v1/mail').then(o => { take(o); if (here.isConnected) mailbox(); }, e => { if (here.isConnected) say(e.message, true); }); }
+    const row = m => { const nick = on.esc(m.nick), i = `data-id="${m.id}"`, say = { sent: m.mine ? `Waiting for an answer. ${left(m)} left` : `Challenges you to a battle! ${left(m)} left`, yes: m.here ? 'Is waiting for you in the arena!' : `Ready for battle when you both are. ${left(m)} left`, on: 'The battle is on', no: 'Can\'t fight right now', done: `${m.win > 0 ? 'You won' : m.win < 0 ? 'You lost' : 'A draw'}${m.win && !m.counted ? ', not counted' : ''}` }[m.state];
+      const acts = m.state === 'sent' && !m.mine ? `<button class="btn" data-m="duelyes" ${i}>Accept</button><button class="btn soft" data-m="duelno" ${i}>No, thanks</button>` : m.state === 'sent' ? `<button class="btn soft" data-m="duelno" ${i}>Take back</button>` : m.state === 'yes' ? `<button class="btn" data-m="duelgo" ${i}>To the arena</button><button class="btn soft" data-m="duelno" ${i}>Call it off</button>` : m.state === 'on' && mine().packed?.id === m.id ? `<button class="btn" data-m="duelback" ${i}>Go back in</button>` : m.state === 'done' ? `<button class="btn soft" data-m="duel" data-ref="${m.ref}">Again</button>` : '';
+      return `<li class="${m.state === 'done' || m.state === 'no' ? 'old' : 'new'}"><b>${nick}${m.place ? `<small>${on.esc(m.place)}</small>` : ''}<small>${say}</small></b><span>${acts}</span></li>`; };
+    on.modal(`<h2>Mailbox</h2><p>Wars won: <b>${box.won}</b>${box.lost ? `, lost: ${box.lost}` : ''}</p>${box.list.length ? `<ol class="board mail">${box.list.map(row).join('')}</ol>` : '<p>No letters. Challenge a friend, and their answer comes here.</p>'}<p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="pals">Challenge a friend</button><button class="btn" data-ok>Done</button></div>`);
+    const s = seen(); for (const m of box.list) if (m.state === 'done') s[m.id + 'done'] = 1; keep(s); on.changed();
+  }
+  async function post(body, wait) { if (busy) return null; busy = true; say(wait); try { const o = await Online.call('POST', '/v1/duel', body); if (o.list) take(o); return o; } catch (e) { say(e.message, true); if (e.status === 404 || e.status === 409) mailAt = -1e9; return null; } finally { busy = false; } }
+  // ---------- one friend ----------
+  function friend({ ref }) {
+    const f = Online.pal(ref) || box?.list.find(m => m.ref === ref); if (!f) return; const nick = on.esc(f.nick), open = box?.list.find(m => m.ref === ref && ['sent', 'yes', 'on'].includes(m.state));
+    on.modal(`<h2>Battle ${nick}</h2><p>Up to five of your people against five of theirs, in an arena. They fight by themselves. You cast the spells and say whom to go for.</p><p class="small">Just for fun: everyone is home and well right after. Only the spells you cast are used up. Towns meet as they are, however far apart.</p>
+      <div class="btns" style="flex-direction:column">${open ? '<button class="btn" data-m="mail">See your mailbox</button>' : `<button class="btn" data-m="duelask" data-ref="${ref}">Send a challenge</button>`}<button class="btn soft" data-m="duelplay" data-ref="${ref}">Fight their team now, for practice</button></div><p class="small">A challenge lands in their mailbox and stays open for a day. They see it when they next play. You meet in the arena when you are both here, and the winner gets one more war won. The first three wins a day against the same friend count. In a practice fight the game plays for them, and it counts for nothing.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="pals">Back to friends</button></div>`);
+  }
+
+  // ---------- who goes, and what they bring ----------
+  const known = () => BATTLE.filter(k => mine().tools[k]), able = () => mine().hands().filter(p => !p.hurt), power = p => Duel.maxHp(Duel.of(mine(), p)) / 60 + (WEAPONS[p.gear]?.dmg || 2) * (1 + 0.016 * mine().level(p, 'fight')) / 3;
+  function muster(target) {                                   // target: { id, nick } for a real battle, { ref, nick } for practice
+    const why = mine().raid ? 'Not while raiders are about' : !able().length ? 'Nobody is well enough to fight' : ''; if (why) { on.toast(why, 'bad'); return; }
+    crew.for = target; const all = able().sort((a, b) => power(b) - power(a)); crew.who = new Set([...(crew.who || [])].filter(id => all.some(p => p.id === id))); if (!crew.who.size) crew.who = new Set(all.slice(0, Duel.MOST).map(p => p.id)); choose();
+  }
+  function choose() {
+    const s = mine(), all = able().sort((a, b) => crew.who.has(b.id) - crew.who.has(a.id) || power(b) - power(a)), team = all.filter(p => crew.who.has(p.id)).map(p => Duel.of(s, p)), room = team.length ? Duel.room(team) : 0, K = known(); let n = 0, ess = Math.floor(s.res.essence);
+    for (const k of BATTLE) { let v = K.includes(k) ? Math.min(crew.pack[k] || 0, room - n, Math.floor(ess / SPELLS[k].use)) : 0; if (v > 0) { crew.pack[k] = v; n += v; ess -= v * SPELLS[k].use; } else delete crew.pack[k]; }
+    const chip = p => { const g = [p.gear && RES[p.gear].name.toLowerCase().replace(/s$/, ''), p.suit && { pad: 'padded coat', mail: 'chain mail', plate: 'steel plate' }[p.suit], p.shield && 'shield'].filter(Boolean).join(', '), yes = crew.who.has(p.id); return `<button class="chip ${yes ? 'on' : ''}" aria-pressed="${yes}" data-m="crewin" data-p="${p.id}" ${!yes && team.length >= Duel.MOST ? 'disabled' : ''}>${on.face(p)}${on.esc(p.name)}<b class="title">Fighting ${s.level(p, 'fight')}</b><small>${g || 'no weapon'}</small>${s.level(p, 'brew') > 4 ? `<small>Alchemy ${s.level(p, 'brew')}</small>` : ''}</button>`; };
+    on.redo(`<h2>Choose your team</h2><p>Against ${on.esc(crew.for.nick)}. ${team.length} of ${Duel.MOST} chosen</p><div class="row all">${all.map(chip).join('')}</div>
+      <p class="lead">Spells to bring${K.length ? `: ${n} of ${room}` : ''}</p>${K.length ? `<div class="packs">${K.map(k => `<div>${on.img(k)}<b>${TOOLS[k].name}<small>${SPELLS[k].use} essence</small></b><button data-m="packless" data-k="${k}" aria-label="One less ${TOOLS[k].name}" ${crew.pack[k] ? '' : 'disabled'}>−</button><i>${crew.pack[k] || 0}</i><button data-m="packmore" data-k="${k}" aria-label="One more ${TOOLS[k].name}" ${n < room && ess >= SPELLS[k].use ? '' : 'disabled'}>+</button></div>`).join('')}</div><p class="small">This takes ${Duel.cost(crew.pack)} essence from your store, and leaves ${ess}. What you don't cast comes home. The best alchemist on your team makes spells stronger and lets you bring more.</p>` : '<p class="small">Battle spells are written at the alchemist\u2019s tower: fire, freeze, poison, heal, antidote and revive.</p>'}
+      <p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-ok>Not now</button><button class="btn" data-m="crewgo" ${team.length ? '' : 'disabled'}>To the arena</button></div>`);
+  }
+  async function set() {
+    if (busy || F) return; const s = mine(), T = crew.for, team = able().filter(p => crew.who.has(p.id)).sort((a, b) => power(b) - power(a)).map(p => Duel.of(s, p)), pack = Duel.pack(crew.pack, team); if (!team.length) return;
+    if (s.packed) await settle(); if (s.packed) return say('The last battle is not settled yet. Try again in a moment', true);
+    if (T.ref) {                                              // practice: their team as it was in the last copy of their town
+      busy = true; say(`Finding ${T.nick}'s team…`); const here = $('netsay'); let o; try { o = Sim.visit(await Online.townOf(T.ref)); } catch (e) { say(e.message === 'old' ? 'One of you needs to update the game' : e.message, true); } finally { busy = false; } if (!o || !here.isConnected || F) return;
+      const rank = p => o.level(p, 'fight') * 2 + (WEAPONS[p.gear]?.dmg || 2) * 3, foes = o.hands().sort((a, b) => rank(b) - rank(a)).slice(0, Duel.MOST).map(p => Duel.of(o, p)); if (!foes.length) return say('Nobody is at home there to fight', true);
+      const theirs = {}; for (const k of BATTLE) if (o.tools[k]) theirs[k] = 1; const why = s.packUp(pack, 'practice'); if (why) return say(why, true); const duel = new Duel([{ nick: Online.nick, place: s.townName, team, pack }, { nick: T.nick, place: T.place, team: foes, pack: theirs }], Date.now() % 2147483647);
+      enter({ ref: T.ref, nick: T.nick, place: T.place, duel, pack }); return meet(duel.roll().map(({ side, ...p }) => ({ ...p, own: !side })), 0);
+    }
+    busy = true; say('Going to the arena…'); let o; try { o = await Online.call('POST', '/v1/duel', { do: 'enter', id: T.id, team, pack }); } catch (e) { say(e.message, true); mailAt = -1e9; } finally { busy = false; } if (!o || F) return;
+    const why = s.packUp(pack, T.id, o.door); if (why) return say(why, true); enter({ id: T.id, nick: T.nick, pack, door: o.door }); wait(); dial();
+  }
+  function back({ id }) { const q = mine().packed, m = box?.list.find(m => m.id === id); if (!q || q.id !== id || F) return; enter({ id, nick: m?.nick || 'your friend', pack: q.pack, door: q.door }); wait(); dial(); }
+  function enter(o) { on.store(); F = { used: {}, at: Date.now(), acc: 0, ...o }; on.lock(true); }
+  const wait = () => on.modal(`<h2>In the arena</h2><p>Your team stands ready. Waiting for ${on.esc(F.nick)}…</p><p class="small">The battle begins as soon as you are both here. If they don't come within ten minutes your team goes home, and the challenge stays in your mailbox.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="duelleave">Go home</button></div>`);
+
+  // ---------- the line to the server ----------
+  function dial() {
+    const f = F; if (!f || f.over) return; let w; try { w = f.ws = new WebSocket(Online.door(f.door)); } catch { return again(f); }
+    w.onmessage = e => { if (F !== f || f.ws !== w) return; let o; try { o = JSON.parse(e.data); } catch { return; } hear(o); }; w.onclose = () => { if (F === f && f.ws === w && !f.over) again(f); };
+  }
+  function again(f) { f.ws = null; f.lost = f.lost || Date.now(); if (Date.now() - f.lost > 45000) return home('The connection was lost. What you did not cast comes back as soon as the result is known'); note('Connection lost. Trying again…'); say('Connection lost. Trying again…'); setTimeout(() => { if (F === f && !f.ws) dial(); }, 1500); }
+  const send = o => { if (F.ws?.readyState === 1) F.ws.send(JSON.stringify(o)); };
+  function hear(o) {
+    F.lost = 0; if (o.k === 'wait') return say(''); if (o.k === 'late') return home(`${F.nick} did not come this time. The challenge is still in your mailbox`); if (o.k === 'shut') return home('');
+    if (o.k === 'men') { note(''); if (F.view) return; F.place = o.foe?.place; F.nick = o.foe?.nick || F.nick; F.pack = o.pack; return meet(o.men, o.count); }
+    if (o.k === 'v') { F.used = o.used; F.last = o; news(o); return; } if (o.k === 'away') return note(`${F.nick} lost the connection. ${o.sec} seconds to come back`); if (o.k === 'back') return note(`${F.nick} is back`, 2500); if (o.k === 'no') { note(o.why, 1500); return Sound.play('no'); }
+    if (o.k === 'over') { F.used = o.used; end(o); }
+  }
+
+  // ---------- the battle ----------
+  function meet(men, count) {
+    const f = F; f.men = men; on.shut(); const own = men.filter(p => p.own), foes = men.filter(p => !p.own), n = L => `${L.length} ${L.length > 1 ? 'fighters' : 'fighter'}`;
+    const open = () => { if (F !== f) return; try { f.view = new ArenaView(on.view(), men); } catch (e) { console.warn(e); return home('The arena could not be drawn. Your spells are safe'); } if (f.duel) f.last = f.duel.view(0); else if (!f.last) f.last = { t: 0, men: men.map((p, i) => [p.id, 0, 99, p.max, 0, 0]) }; if (f.last.men[0][2] !== 99) f.view.set(f.last); f.go = true; hud(); on.show(true); if (f.over) finish(); };
+    if (count > 3 || f.duel) on.faceoff(foes, own, [on.esc(f.place || `${f.nick}\u2019s town`), `${on.esc(f.nick)}, ${n(foes)}`], [on.esc(mine().townName || 'Your town'), n(own)], open) || open(); else open();
+  }
+  function hud() {
+    const f = F, K = Object.keys(f.pack); $('arena').innerHTML = `<div class="sides"><div class="me"><b>${on.esc(mine().townName || 'Your team')}</b><i><u></u></i></div><time>3:00</time><div class="them"><b>${on.esc(f.nick)}</b><i><u></u></i></div></div><p id="arenasay" role="status"></p><div class="spells">${K.map(k => `<button data-spell="${k}" aria-label="${TOOLS[k].name}">${on.img(k)}<b></b><small>${TOOLS[k].name}</small><i></i></button>`).join('')}</div><button class="btn soft quit">Give up</button>`; note(`Tap ${f.nick}'s fighters to say whom to go for`, 5000);
+  }
+  function note(t, ms) { const e = $('arenasay'); if (!e) return; clearTimeout(note.t); e.textContent = t; if (ms) note.t = setTimeout(() => { if (e.textContent === t) e.textContent = ''; }, ms); }
+  function news(v) { if (!F.view) return; F.view.set(v); for (const e of v.news) { F.view.happen(e); if (e[0] === 'cast') { const own = F.men.find(p => p.own).id > Duel.MOST === !!e[1]; note(`${own ? 'You cast' : `${F.nick} casts`} ${TOOLS[e[2]].name}`, 2200); } } }
+  const bar = own => { const L = F.men.filter(p => !!p.own === own), hp = new Map(F.last.men.map(m => [m[0], m[3]])); return L.reduce((n, p) => n + hp.get(p.id), 0) / L.reduce((n, p) => n + p.max, 0); };
+  function draw() {
+    const v = F.last, b = $('arena'); if (!v || !b.firstChild) return; const [me, them] = b.querySelectorAll('.sides u'); me.style.width = bar(true) * 100 + '%'; them.style.width = bar(false) * 100 + '%'; const t = Math.max(0, Math.ceil(Duel.LIMIT - v.t)), s = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, T = b.querySelector('time'); if (T.textContent !== s) T.textContent = s;
+    for (const q of b.querySelectorAll('[data-spell]')) { const k = q.dataset.spell, n = F.pack[k] - (F.used[k] || 0), w = v.wait?.[k] || 0; q.querySelector('b').textContent = n; q.disabled = !n || !!v.over; q.querySelector('i').style.height = n && w ? Math.min(1, w / Duel.REST) * 100 + '%' : 0; }
+  }
+  function frame(dt) {
+    const f = F; if (!f.go) return; if (f.duel && !f.over) {
+      f.acc = Math.min(0.5, f.acc + dt); let moved = false; while (f.acc >= Duel.STEP && !f.duel.over) { f.duel.think(1); f.duel.tick(); f.acc -= Duel.STEP; moved = true; }
+      if (moved) { const v = f.last = f.duel.view(0, f.duel.news.splice(0)); f.used = v.used; news(v); } if (f.duel.over) { const { win, how } = f.duel.over; end({ win: win < 0 ? 0 : win ? -1 : 1, how, used: f.used }); }
+    }
+    f.view.draw(dt); draw(); Sound.score({ season: mine().season, stage: mine().stage, night: 0, raid: !f.over, fierce: bar(true) < 0.4 });
+  }
+  function cast(k) { const f = F; if (f.over) return; if (!f.duel) return send({ cast: k }); const why = f.duel.cast(0, k); if (why) { note(why, 1500); return Sound.play('no'); } mine().packed.used = { ...f.duel.sides[0].used }; on.store(); }
+  function tap(e) {
+    const f = F; if (!f?.go || f.over) return; const s = e.target.closest('[data-spell]'); if (s) return cast(s.dataset.spell); if (e.target.closest('.quit')) return quit(); if (e.target.closest('.sides, .spells')) return;
+    const id = f.view.pick(e.clientX, e.clientY); if (!id) return; const aim = f.last.aim === id ? 0 : id; Sound.play('tap'); if (f.duel) f.duel.aim(0, aim); else send({ aim }); f.view.aim = f.last.aim = aim; if (aim) note(`Everyone goes for ${f.men.find(p => p.id === aim).name}`, 1800);
+  }
+  function quit() { const f = F, q = $('arena').querySelector('.quit'); if (!q.classList.contains('sure')) { q.classList.add('sure'); q.textContent = 'Really give up?'; setTimeout(() => { if (q.isConnected) { q.classList.remove('sure'); q.textContent = 'Give up'; } }, 3000); return; } if (f.duel) return f.duel.end(1, 'left'); send({ quit: 1 }); }
+  function end(o) { const f = F; if (f.over) return; f.over = o; if (f.go) finish(); }
+  function finish() {
+    const f = F, o = f.over; if (f.shown) return; f.shown = true; Sound.outcome(o.win > 0 ? true : o.win < 0 ? false : null); note('');
+    setTimeout(() => { if (F !== f) return; const spent = Object.keys(o.used || {}).filter(k => o.used[k]).map(k => `${o.used[k]} ${TOOLS[k].name}`), rest = Duel.cost(f.pack) - Duel.cost(o.used || {}), nick = on.esc(f.nick);
+      on.modal(`<h2>${o.win > 0 ? 'Victory!' : o.win < 0 ? 'Defeat' : 'A draw'}</h2><p>${{ left: o.win > 0 ? `${nick} left the arena.` : 'You left the arena.', time: `Time is up. ${o.win > 0 ? 'Your team was in better shape.' : o.win < 0 ? `${nick}\u2019s team was in better shape.` : 'Neither side was better.'}`, down: o.win > 0 ? `${nick}\u2019s team is beaten.` : o.win < 0 ? 'Your team is beaten.' : 'Nobody was left standing.' }[o.how]}</p>
+        <p><b>${f.duel ? 'A practice fight, so it doesn\u2019t count' : !o.win ? 'Nobody wins this war' : !o.counted ? 'Three wins against the same friend already counted today, so this one was for honour' : o.win > 0 ? 'One more war won!' : `${nick} has one more war won`}</b></p><p>Everyone is home and well.${spent.length ? ` Used up: ${spent.join(', ')}.` : ''}${rest ? ` ${rest} essence worth of spells came back.` : ''}</p><div class="btns">${f.duel ? '<button class="btn soft" data-m="duelagain">Fight again</button>' : ''}<button class="btn" data-m="duelhome">Go home</button></div>`); }, 1500);
+  }
+  // Home again: the arena goes, what was not cast goes back in the store, and the town catches up on the time.
+  function home(say) {
+    const f = F; if (!f) return; F = null; const w = f.ws; f.ws = null; try { w?.close(); } catch {} f.view?.gone(); $('arena').innerHTML = ''; on.show(false); on.shut(); on.lock(false); const s = mine();
+    if (f.duel) s.unpack(f.duel.sides[0].used); else if (f.over) s.unpack(f.over.used || {}); on.store(); on.after((Date.now() - f.at) / 1000); if (say) on.toast(on.esc(say)); mailAt = -1e9; setTimeout(() => look(true), f.duel ? 0 : 1200);
+  }
+  // After a crash or a lost line: the server knows which spells were cast. Until it answers, nothing is given back.
+  async function settle() {
+    const s = mine(), q = s.packed; if (!q || F || settling) return; if (q.id === 'practice') { s.unpack(q.used || {}); return on.store(); }
+    settling = true; try { const o = await Online.call('GET', '/v1/duel?id=' + encodeURIComponent(q.id)); if (s.packed === q && !F && (o.state !== 'on' || o.old)) { s.unpack(o.used || {}); on.store(); } } catch (e) { if ((e.status === 404 || e.status === 401) && s.packed === q && !F) { s.unpack({}); on.store(); } } finally { settling = false; }
+  }
+  function attach(o) {
+    on = o; $('arena').addEventListener('click', tap);
+    Object.assign(o.menuDo, { mail: () => { mailbox(); }, duel: friend, duelask: async ({ ref }) => { if (await post({ do: 'ask', ref }, 'Sending…')) mailbox(); }, duelyes: async ({ id }) => { if (await post({ do: 'yes', id }, 'Answering…')) mailbox(); }, duelno: async ({ id }) => { if (await post({ do: 'no', id }, 'Answering…')) mailbox(); },
+      duelgo: ({ id }) => { const m = box.list.find(m => m.id === id); if (m) muster({ id, nick: m.nick }); }, duelplay: ({ ref }) => { const f = Online.pal(ref); if (f) muster({ ref, nick: f.nick, place: f.place }); }, duelback: back, duelleave: () => home(''), duelhome: () => home(''), duelagain: () => { const T = crew.for; home(''); setTimeout(() => muster(T), 400); },
+      crewin: ({ p }) => { const id = +p; if (!crew.who.delete(id)) crew.who.add(id); choose(); }, packmore: ({ k }) => { crew.pack[k] = (crew.pack[k] || 0) + 1; choose(); }, packless: ({ k }) => { crew.pack[k]--; choose(); }, crewgo: set });
+  }
+  return { attach, look, mailbox, frame, settle, get on() { return !!F; }, get letters() { return box ? box.list.filter(calls).length : 0; }, get state() { return F; } };
 })();
 
 </script>
@@ -5906,6 +6239,7 @@ const actions = {
     if (why && !up) { toast(why, 'bad'); Sound.play('no'); return; }
     Sound.play(why ? 'no' : 'yes'); toast(why || (on ? `${p.name} is off guard duty` : `${p.name} will guard the ${BUILDINGS[b.t].name.toLowerCase()}${p.gear !== was ? `, with ${an(armOf(p.gear))}` : ''}`), why ? 'bad' : 'good'); store(true); draw();
   },
+  mail: () => Battle.mailbox(),
   look: d => { const b = sim.building(+d.b); if (!b) return; view.look(b.x, b.z); Sound.play('tap'); open({ k: 'building', id: b.id }); },
   mend: () => { const n = sim.mend(); if (!n) return Sound.play('no'); Sound.play('store'); toast(`${n} ${n > 1 ? 'pieces' : 'piece'} mended`, 'good'); store(true); draw(); },
   rebuild: () => { const n = sim.rebuild(game.panel.id); if (!n) return Sound.play('no'); Sound.play('store'); toast(`${n} ${n > 1 ? 'pieces' : 'piece'} rebuilt`, 'good'); store(true); draw(); },
@@ -6149,12 +6483,16 @@ function endPlacing() { endMany(); if (game.place) { game.place = null; view.set
 // A short scene before the fight: blades sweep the screen, both sides slide in and clash, and it opens on the raid. Nothing moves in the
 // town until it is over, so it costs no time. A tap ends it. `after` runs when the fight begins. False if this is no moment for it.
 function clash(after) {
-  const R = sim.raid, box = $('clash'); if (!R || game.clash || game.paused || document.hidden) return false;
+  const R = sim.raid; if (!R) return false;
   const ours = sim.hands().filter(p => !p.hurt), front = [...ours].sort((a, b) => sim.level(b, 'fight') - sim.level(a, 'fight')).slice(0, 5), some = {}; for (const f of R.foes) some[f.kind] = (some[f.kind] || 0) + 1;
   const first = Object.keys(some).map(k => R.foes.find(f => f.kind === k)), band = [...first, ...R.foes.filter(f => !first.includes(f))], names = { bandit: 'bandits', archer: 'archers', brute: 'brutes', climber: 'climbers', wyvern: 'wyverns' }, tell = Object.keys(some).map(k => `${some[k]} ${some[k] > 1 ? names[k] : names[k].slice(0, -1)}`).join(', ');
-  const C = game.clash = { t: [] }, wait = (ms, f) => C.t.push(setTimeout(f, ms)), town = townName() || `The ${STAGES[sim.stage].name}`, arms = ours.filter(p => p.gear).length;
+  const town = townName() || `The ${STAGES[sim.stage].name}`, arms = ours.filter(p => p.gear).length;
+  return faceoff(band, front, [`${R.n} raiders attack!`, tell], [esc(town), `${ours.length} stand ready${arms ? `, ${arms} armed` : ''}`], after);
+}
+function faceoff(band, front, [title, tell], [town, ready], after) {
+  const box = $('clash'); if (game.clash || game.paused || document.hidden) return false; const C = game.clash = { t: [] }, wait = (ms, f) => C.t.push(setTimeout(f, ms));
   box.className = ''; box.hidden = false;
-  box.innerHTML = `<div class="blades" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="half foes"><div class="rush"></div><div class="men"></div><p><b>${R.n} raiders attack!</b><span>${tell}</span></p></div><div class="half ours"><div class="rush"></div><div class="men"></div><p><b>${esc(town)}</b><span>${ours.length} stand ready${arms ? `, ${arms} armed` : ''}</span></p></div><div class="seam"></div><svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="#7b2a1c" stroke="#f0d9a8" stroke-width="5"/><g stroke-linecap="round"><g transform="rotate(45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g><g transform="rotate(-45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g></g></svg><div class="flash"></div><small>Tap to skip</small>`;
+  box.innerHTML = `<div class="blades" aria-hidden="true">${'<i></i>'.repeat(7)}</div><div class="half foes"><div class="rush"></div><div class="men"></div><p><b>${title}</b><span>${tell}</span></p></div><div class="half ours"><div class="rush"></div><div class="men"></div><p><b>${town}</b><span>${ready}</span></p></div><div class="seam"></div><svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="#7b2a1c" stroke="#f0d9a8" stroke-width="5"/><g stroke-linecap="round"><g transform="rotate(45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g><g transform="rotate(-45 50 50)"><path d="M50 8v62" stroke="#e8edf2" stroke-width="8"/><path d="M50 8v62" stroke="#9fb0bd" stroke-width="2"/><path d="M37 70h26" stroke="#f3bd3b" stroke-width="7"/><path d="M50 73v14" stroke="#4a2c18" stroke-width="7"/></g></g></svg><div class="flash"></div><small>Tap to skip</small>`;
   C.end = quick => { if (C.over) return; C.over = true; C.t.forEach(clearTimeout); box.classList.add('open'); if (quick) box.classList.add('quick'); setTimeout(() => { if (game.clash !== C) return; box.hidden = true; box.innerHTML = ''; box.className = ''; }, quick ? 220 : 520); setTimeout(() => { if (game.clash !== C) return; game.clash = null; last = performance.now(); after(); }, quick ? 230 : 530); };
   wait(470, () => {                        // the screen is dark now: time to draw both sides
     try { box.querySelector('.foes .men').append(view.lineup(band, -1)); box.querySelector('.ours .men').append(view.lineup(front, 1)); } catch (e) { console.warn(e); }
@@ -6281,7 +6619,7 @@ function draw(fresh) {
   const canLearn = sim.count('library') && Object.keys(TECHS).some(k => !sim.techs[k] && !sim.techBlock(k) && sim.know >= TECHS[k].cost);
   const canCraft = Object.keys(TOOLS).some(k => !TOOLS[k].spell && !sim.tools[k] && !sim.toolBlock(k) && !(k in sim.orders) && sim.has(TOOLS[k].cost));
   const nav = list => list.map(([k, n, i, dot, count]) => `<button data-do="${k}" aria-label="${n}" class="${game.panel?.k === k ? 'on' : ''} ${dot ? 'dot' : ''}">${img(i)}${k === 'build' || k === 'craft' ? n : ''}${count ? `<em>${count}</em>` : ''}</button>`).join('');
-  set($('tabs'), nav([...(packed ? [['inventory', 'Inventory', 'bag' + sim.stage, low || owned.some(k => sim.res[k] >= cap)]] : []), ['people', free ? `People, ${free} waiting for orders` : 'People', 'cottage', !free && !sim.recruitBlock(), free], ['learn', 'Learn', 'know', canLearn], ...(sim.stage >= 3 ? [['army', 'Defence', 'army', !sim.peace && sim.armed() < sim.hands().length / 2]] : []), ...(sim.count('alchemy') ? [['magic', 'Magic', 'essence']] : []), ...(!sim.tradeBlock() || sim.count('market') ? [['trade', 'Trade', 'gold', !!sim.bargain() && sim.mostOf(sim.bargain()) > 0]] : [])]));
+  set($('tabs'), nav([...(packed ? [['inventory', 'Inventory', 'bag' + sim.stage, low || owned.some(k => sim.res[k] >= cap)]] : []), ['people', free ? `People, ${free} waiting for orders` : 'People', 'cottage', !free && !sim.recruitBlock(), free], ['learn', 'Learn', 'know', canLearn], ...(sim.stage >= 3 ? [['army', 'Defence', 'army', !sim.peace && sim.armed() < sim.hands().length / 2]] : []), ...(sim.count('alchemy') ? [['magic', 'Magic', 'essence']] : []), ...(!sim.tradeBlock() || sim.count('market') ? [['trade', 'Trade', 'gold', !!sim.bargain() && sim.mostOf(sim.bargain()) > 0]] : []), ...(Online.friends ? [['mail', `Mailbox${Battle.letters ? `, ${Battle.letters} new` : ''}`, 'letter', false, Battle.letters]] : [])]));
   set($('dock'), `<button data-do="guide" aria-label="Guidebook: ${met} of ${goals.length} goals done">${img('guide')}Guide<em>${met}/${goals.length}</em></button>` + nav([['craft', 'Craft', 'hammer', canCraft], ['build', 'Build', 'house']]));
   $('dock').hidden = !!game.panel; $('side').hidden = $('tabs').hidden = ['inventory', 'build', 'decor', 'craft', 'people', 'learn', 'trade', 'building', 'army', 'magic', 'map'].includes(game.panel?.k);
   const G = game.place, B = game.panel?.k === 'building' && sim.building(game.panel.id);
@@ -6340,6 +6678,9 @@ const menuDo = {
 };
 
 Online.attach({ sim: () => game.visit?.mine || sim, modal, shut, ask, toast, esc, menuDo, visit, aided });
+// Battles with friends happen in an arena of their own. The town stands still meanwhile, and catches up afterwards as if you had been away.
+Battle.attach({ sim: () => game.visit?.mine || sim, view: () => view, modal, redo, shut, toast, esc, menuDo, img, face, span, faceoff, store: () => store(true), after: sec => { last = performance.now(); wallAt = Date.now(); catchUp(sec); draw(true); }, changed: () => draw(),
+  lock: on => { game.duel = on; if (on) { close(); closeBook(); game.pins = false; queue.length = 0; } }, show: on => { $('arena').hidden = !on; document.body.classList.toggle('battling', on); $('floats').textContent = ''; } });
 
 // ---------- visiting a friend ----------
 // The friend's town is a copy. Your own is saved and set aside first, and nothing is saved over it until you are home again.
@@ -6677,6 +7018,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   const wall = Date.now(), gap = (wall - wallAt) / 1000; wallAt = wall;
+  if (game.duel) { try { Battle.frame(dt); } catch (e) { console.error(e); } fillFaces(); return; }
   if (game.visit) { try { if (!game.paused) { acc = Math.min(3, acc + dt); while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; } if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; } } passing(); news(); if ((uiWait += dt) > 0.3) { uiWait = 0; draw(); } view.frame(dt, game); Sound.score({ season: sim.season, stage: sim.stage, night: sim.night }); } catch (e) { goHome(e); } return; }
   if (gap > 3) { cloudCheck(); catchUp(gap); }                            // the tab was hidden or the phone asleep
   if (game.catching) return;
@@ -6685,7 +7027,7 @@ function loop(now) {
     acc = Math.min(3, acc + dt);
     while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; if (sim.events.some(e => e.type === 'stage')) break; }
     news();
-    if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; store(); }
+    if ((saveWait += dt) > 8) { Online.tick(saveWait); Battle.look(); saveWait = 0; store(); }
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
   if (!game.book) view.frame(dt, game); pins(); fillFaces();          // the book covers the world, so save the battery
@@ -6726,7 +7068,7 @@ function launch(hot) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.rest(); store(true); if (running) note(null); } else { Sound.start(true); if (running) note('playing'); last = performance.now(); cloudCheck(); } });
   addEventListener('pagehide', () => { store(); if (running) note(null); });
   if (old && !read('-twist')) { write('-twist', 1); setTimeout(() => { if (running && !game.visit) toast('New: put two fingers on the screen and turn them to look at your town from any side', 'good'); }, 9000); }
-  running = true; setTimeout(() => { if (running && old && !game.catching && !sim.raid) Online.invite(); if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
+  running = true; setTimeout(() => Battle.look(true), 3000); setTimeout(() => { if (running && old && !game.catching && !sim.raid) Online.invite(); if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
   setInterval(() => { const b = read('-before'); if (running && !game.catching && !game.visit && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
   last = performance.now(); wallAt = Date.now(); requestAnimationFrame(loop);
   window.claude?.use?.('db').then(db => { cloud = db; return cloudCheck(); }).catch(() => {});
