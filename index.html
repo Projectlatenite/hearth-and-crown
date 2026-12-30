@@ -214,6 +214,10 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 .lvls{width:100%;border-collapse:collapse;margin:2px 0 8px;font-size:15px}.lvls td,.lvls th{padding:4px 6px;text-align:left;border-bottom:1.5px solid var(--line)}.lvls td:nth-child(n+2),.lvls th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}.lvls b{color:var(--ok)}
 .bare #hud,.bare #tabs,.bare #side,.bare #foot,.bare #toasts,.bare #floats,.bare #pins,.bare #shade{display:none!important}
 #hint{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:14px;background:rgba(43,30,20,.82);color:#fff;font-weight:700;white-space:nowrap;pointer-events:none;animation:hint 4s forwards}#hint[hidden]{display:none}@keyframes hint{0%,75%{opacity:1}to{opacity:0}}
+
+/* online */
+.nick{width:100%;min-height:50px;margin:4px 0 12px;text-align:center;font-size:20px}.card .small{font-size:14px;line-height:1.35}
+.board{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto;text-align:left}.board li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line);font-size:17px}.board li.you{background:var(--gold);border-radius:10px}.board i{font-style:normal;font-weight:700;text-align:center}.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board span{text-align:right;font-weight:700}.board small{display:block;font-weight:500;font-size:13px}
 </style>
 </head>
 <body>
@@ -4539,6 +4543,67 @@ const Sound = {
 
 </script>
 <script>
+// The optional online part: a nickname, a report of how far the town is, and leaderboards. The game never waits for it,
+// and nothing is sent until the player joins. Without a SERVER none of this shows.
+const Online = (() => {
+  const SERVER = 'https://online.hearthandcrown.workers.dev', KEY = 'hearth-and-crown-online', EVERY = 300;
+  const { STAGES, JOBS, BUILDINGS } = DATA, url = () => window.HEARTH_SERVER || (location.protocol === 'https:' ? SERVER : ''),   // the server only answers the game's own website
+     read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  let me = read(), on = null, sent = '', at = -1e9, by = 'far', busy = false;
+  const keep = o => { me = { ...me, ...o }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} };
+  const ready = () => !!url() && !window.claude;                 // inside Claude the page may not talk to other servers
+  async function call(method, path, body, key = me.key) {
+    let r; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000);
+    try { r = await fetch(url() + path, { method, signal: stop.signal, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { authorization: 'Bearer ' + key } : {}) }, body: body && JSON.stringify(body) }); }
+    catch { throw Error('No connection. Your town is safe on this device. Try again later'); } finally { clearTimeout(t); }
+    const o = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(o.error || 'Something went wrong. Try again later'), { status: r.status }); return o;
+  }
+  function town() {
+    const s = on.sim(), g = s.goals(), skill = Object.keys(JOBS).map(j => [j, Math.max(1, ...s.hands().map(p => s.level(p, j)))]).sort((a, b) => b[1] - a[1])[0];
+    return { stage: s.stage, decree: s.decree || 0, goals: g.filter(o => o.done).length, of: g.length, people: s.souls(), helpers: s.folk().length, lands: s.explored(), buildings: s.buildings.filter(b => b.done && !BUILDINGS[b.t].path && !BUILDINGS[b.t].decor && !BUILDINGS[b.t].wall).length, skill: skill[0], lv: skill[1], day: s.day, minutes: Math.floor((me.sec || 0) / 60) };
+  }
+  async function report(now) {
+    if (!ready() || !me.key || busy || navigator.onLine === false) return; const t = town(), big = `${t.stage}.${t.decree}.${t.goals}`, wall = Date.now() / 1000;
+    if (!now && wall - at < (big !== sent ? 20 : EVERY)) return; busy = true; at = wall;
+    try { const o = await call('PUT', '/v1/me', { town: t }); sent = big; if (o.nick && o.nick !== me.nick) keep({ nick: o.nick }); }
+    catch (e) { if (e.status === 401) keep({ key: null, nick: null }); } finally { busy = false; }
+  }
+  // Called now and then while the game is open.
+  function tick(dt) { if (!ready() || !me.key) return; const was = me.sec || 0; me.sec = was + dt; if (Math.floor(me.sec / 30) !== Math.floor(was / 30)) keep({}); report(); }
+
+  const say = (t, bad) => { const e = document.getElementById('netsay'); if (e) { e.textContent = t; e.classList.toggle('why', !!bad); } };
+  const share = '<p class="small">Other players see your nickname, stage, goals, people, lands and best skill. The maker of the game also sees your helpers, buildings, game day, how long and how often you play, and when you last played. No email, no location. You can leave at any time, and all of it is deleted.</p>';
+  const field = (v = '') => `<input id="nick" class="nick" maxlength="16" value="${on.esc(v)}" placeholder="Nickname" aria-label="Nickname" autocomplete="off" autocapitalize="words" spellcheck="false">`;
+  function joining() {
+    on.modal(`<h2>Play online</h2><p>Choose a nickname to join the leaderboards. Please don't use your real full name.</p>${field()}${share}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netjoin">Agree and join</button><button class="btn soft" data-ok>Not now</button></div>`);
+  }
+  async function join() {
+    if (busy) return; busy = true; say('Joining…'); try { const o = await call('POST', '/v1/join', { nick: document.getElementById('nick').value, agree: true, town: town() }, null); keep({ key: o.key, nick: o.nick }); at = Date.now() / 1000; busy = false; boards(); } catch (e) { busy = false; say(e.message, true); }
+  }
+  const BOARDS = { far: ['Furthest', r => STAGES[r.stage].name, r => r.stage === 6 && r.decree ? `Decree ${r.decree + 1}` : `${r.goals} of ${r.goals_of} goals`], people: ['People', r => r.people, () => 'people'], lands: ['Lands', r => r.lands, () => 'lands'], skill: ['Skill', r => r.skill_lv, r => JOBS[r.skill]?.name || ''] };
+  async function boards(k = by) {
+    by = k; if (!me.key) return joining(); const seg = `<div class="seg">${Object.keys(BOARDS).map(b => `<button data-m="net_${b}" class="${b === by ? 'on' : ''}" aria-pressed="${b === by}">${BOARDS[b][0]}</button>`).join('')}</div>`;
+    const frame = inner => on.modal(`<h2>Leaderboards</h2>${seg}<div id="board">${inner}</div><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="netme">My nickname</button><button class="btn" data-ok>Done</button></div>`);
+    frame('<p>Looking…</p>'); const card = document.getElementById('board');
+    try {
+      if (sent !== `${on.sim().stage}.${on.sim().decree || 0}.${on.sim().goals().filter(o => o.done).length}` && Date.now() / 1000 - at > 20) await report(true);
+      const o = await call('GET', '/v1/board?by=' + k), B = BOARDS[k]; if (!card.isConnected) return;
+      card.innerHTML = `<p>${o.rank ? `<b>${on.esc(o.nick)}</b>, you are number ${o.rank} of ${o.of}` : 'You are not on the boards right now'}</p><ol class="board">${o.list.map((r, i) => `<li class="${r.you ? 'you' : ''}"><i>${i + 1}</i><b>${on.esc(r.nick)}</b><span>${B[1](r)}<small>${B[2](r)}</small></span></li>`).join('')}</ol>`;
+    } catch (e) { if (!card.isConnected) return; if (e.status === 401) { keep({ key: null, nick: null }); return joining(); } card.innerHTML = ''; say(e.message, true); }
+  }
+  function mine() { on.modal(`<h2>My nickname</h2>${field(me.nick)}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netname">Save nickname</button><button class="btn soft" data-m="net">Back to the boards</button><button class="btn soft" data-m="netleave">Leave and delete my online data</button></div>${share}`); }
+  async function rename() { say('Saving…'); try { const o = await call('PUT', '/v1/me', { nick: document.getElementById('nick').value }); keep({ nick: o.nick }); say('Saved'); } catch (e) { say(e.message, true); } }
+  function leaving() { on.modal(`<h2>Leave online play?</h2><p>Your nickname and everything shared online is deleted. Your town stays on this device.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="net">Stay</button><button class="btn soft" data-m="netgone">Leave and delete</button></div>`); }
+  async function leave() { say('Leaving…'); try { await call('DELETE', '/v1/me'); } catch (e) { if (e.status !== 401) return say(e.message, true); } keep({ key: null, nick: null, sec: 0 }); on.shut(); on.toast('Your online data is deleted', 'good'); }
+  // Someone who has a town already hears of it once.
+  function invite() { if (!ready() || me.key || me.asked || navigator.onLine === false) return; keep({ asked: 1 }); on.ask(`<h2>New: leaderboards</h2><p>You can now choose a nickname and see how your town compares with others. It is up to you, and the game still works without internet.</p><div class="btns"><button class="btn" data-m="net">Have a look</button><button class="btn soft" data-ok>No, thanks</button></div><p class="small">You can always join later from the settings.</p>`); }
+
+  function attach(o) { on = o; Object.assign(o.menuDo, { net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
+  return { attach, tick, report, invite, ready, get nick() { return me.nick; }, get joined() { return !!me.key; } };
+})();
+
+</script>
+<script>
 'use strict';
 // Ties it together: the interface, touch, saving and the clock.
 {
@@ -5368,7 +5433,7 @@ function ask(...a) { if ($('modal').hidden) modal(...a); else queue.push(a); }
 function menu() {
   modal(`<h2>Paused</h2><p>Your town saves by itself. When you close the game, everyone keeps working in real time.</p>
     <div class="btns" style="flex-direction:column"><button class="btn" data-ok>Back to town</button>
-    <button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
+    ${Online.ready() ? `<button class="btn soft" data-m="net">${Online.joined ? `Leaderboards, as ${esc(Online.nick)}` : 'Leaderboards and nickname'}</button>` : ''}<button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
     ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="bare">Hide all buttons and names</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
@@ -5389,6 +5454,8 @@ const menuDo = {
   load() { const c = game.other; game.other = null; cloudReady = true; shut(false); if (c) resume(c); },
   keep() { game.other = null; cloudReady = true; shut(); store(true); if (queue.length) modal(...queue.shift()); },
 };
+
+Online.attach({ sim: () => sim, modal, shut, ask, toast, esc, menuDo });
 
 function intro() {
   const [a, b] = sim.people;
@@ -5633,7 +5700,7 @@ function loop(now) {
     acc = Math.min(3, acc + dt);
     while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; if (sim.events.some(e => e.type === 'stage')) break; }
     news();
-    if ((saveWait += dt) > 8) { saveWait = 0; store(); }
+    if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; store(); }
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
   if (!game.book) view.frame(dt, game); pins(); fillFaces();          // the book covers the world, so save the battery
@@ -5674,7 +5741,7 @@ function launch(hot) {
   addEventListener('resize', () => view.resize());
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.rest(); store(true); if (running) note(null); } else { Sound.start(true); if (running) note('playing'); last = performance.now(); cloudCheck(); } });
   addEventListener('pagehide', () => { store(); if (running) note(null); });
-  running = true; setTimeout(() => { if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
+  running = true; setTimeout(() => { if (running && old && !game.catching && !sim.raid) Online.invite(); if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
   setInterval(() => { const b = read('-before'); if (running && !game.catching && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
   last = performance.now(); wallAt = Date.now(); requestAnimationFrame(loop);
   window.claude?.use?.('db').then(db => { cloud = db; return cloudCheck(); }).catch(() => {});
