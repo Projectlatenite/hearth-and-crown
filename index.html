@@ -218,6 +218,11 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
 /* online */
 .nick{width:100%;min-height:50px;margin:4px 0 12px;text-align:center;font-size:20px}.card .small{font-size:14px;line-height:1.35}
 .board{list-style:none;margin:0;padding:0;max-height:46vh;overflow-y:auto;text-align:left}.board li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-bottom:1.5px solid var(--line);font-size:17px}.board li.you{background:var(--gold);border-radius:10px}.board i{font-style:normal;font-weight:700;text-align:center}.board b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board span{text-align:right;font-weight:700}.board small{display:block;font-weight:500;font-size:13px}
+.visiting #hud,.visiting #tabs,.visiting #foot,.visiting #pins,.visiting #map,.visiting #arrange,.visiting #where{display:none!important}
+#visit{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}#visit[hidden]{display:none}
+#visit>div{background:rgba(43,30,20,.86);color:#fff;border-radius:16px;padding:9px 16px;text-align:center;max-width:440px}#visit b{display:block;font:800 22px/1.15 Alegreya,serif}#visit small{display:block;font-size:15px;line-height:1.3;margin-top:2px}#visit .btn{pointer-events:auto;min-width:190px;width:auto}.visiting #toasts{top:calc(118px + env(safe-area-inset-top))}
+.code{font-size:30px;font-weight:800;letter-spacing:2px;margin:0 0 8px!important;user-select:all;-webkit-user-select:all}.addpal{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 6px}.addpal input{text-transform:uppercase}.addpal .btn,.pals .btn{width:auto;min-height:44px;padding:6px 16px;margin:0}
+.board.pals li{grid-template-columns:1fr auto 44px}.board.pals b small{text-align:left;white-space:normal}.pals .x{position:static;width:44px;height:44px}
 </style>
 </head>
 <body>
@@ -256,6 +261,7 @@ body.raiding .stack,body.raiding #toasts{top:calc(var(--t) + 250px)}
   <div id="base"><nav id="five" aria-label="Your five"></nav><nav id="dock"></nav></div>
 </div>
 <section id="book" aria-label="Guidebook" hidden></section>
+<div id="visit" hidden><div><b></b><small></small></div><button class="btn" id="leave">Go home</button></div>
 <div id="modal" hidden></div>
 <p id="wait">Lighting the campfire…</p>
 
@@ -773,6 +779,9 @@ const inside = (x, z) => x >= 0 && z >= 0 && x < W && z < W;
 const regionOf = (x, z) => Math.floor(z / R) * N + Math.floor(x / R);
 const ringOf = r => Math.max(Math.abs(r % N - 2), Math.abs(Math.floor(r / N) - 2));
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
+
+// Everything a save holds, besides the people and what grows.
+const KEEP = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled'];
 
 class Sim {
   constructor(save) {
@@ -2616,11 +2625,16 @@ class Sim {
   save() {
     const nodes = [];
     for (const n of this.nodes.values()) if (this.seen[regionOf(n.i % W, Math.floor(n.i / W))]) nodes.push((n.amt > 0 ? [n.i, n.t, n.amt, 0, n.cut ? 'cut' : 0] : [n.i, n.t, 0, Math.round(n.back || 0), n.plan ? 'plan' : n.young ? (n.cut ? 'youngcut' : 'young') : n.cut ? 'cut' : 0]).concat(n.look != null ? [n.rot ?? null, n.sown ? 1 : 0, n.look] : n.sown ? [n.rot ?? null, 1] : n.rot ?? []));
-    const keep = ['seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled'];
     const o = { v: SAVE_VERSION, savedAt: Date.now(), nodes };
-    for (const k of keep) o[k] = this[k];
+    for (const k of KEEP) o[k] = this[k];
     o.people = this.people.map(p => ({ ...p, path: null, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }));
     return JSON.parse(JSON.stringify(o));
+  }
+  // Someone else's town, for a visit. It came over the internet, so only what a town holds is let in, and no text that could be code.
+  static visit(o) {
+    const clean = (v, deep = 0) => typeof v === 'string' ? v.replace(/'/g, '\u2019').replace(/[<>&"`\\]/g, '').slice(0, 40) : typeof v === 'number' ? Math.max(-1e12, Math.min(1e12, v)) : !v || typeof v !== 'object' ? v : deep > 8 ? null : Array.isArray(v) ? v.map(e => clean(e, deep + 1)) : Object.fromEntries(Object.keys(v).filter(k => /^[\w:-]{1,40}$/.test(k) && !(k in Object.prototype)).map(k => [k, clean(v[k], deep + 1)]));
+    const t = { v: o?.v, nodes: clean(o?.nodes), people: clean(o?.people) }; for (const k of KEEP) if (o && Object.hasOwn(o, k)) t[k] = clean(o[k]);
+    t.raid = t.raidAt = null; t.peace = true; const s = new Sim(t); for (const p of s.people) { p.hidden = false; p.name = String(p.name).slice(0, 16); } return s;
   }
   load(o) {
     if (o?.v === 1) throw new Error('old');
@@ -3857,6 +3871,7 @@ class View {
 
   // ---------- world ----------
   show(sim) {
+    this.scene?.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose(); });   // give the last town's memory back
     this.sim = sim;
     const S = this.scene = new THREE.Scene(); S.environment = this.air; this.over = new THREE.Scene();   // over: speech bubbles, drawn last
     this.sky = new THREE.HemisphereLight('#dfeafa', '#8a7f56', 1.55); S.add(this.sky);
@@ -4549,7 +4564,7 @@ const Online = (() => {
   const SERVER = 'https://online.hearthandcrown.workers.dev', KEY = 'hearth-and-crown-online', EVERY = 300;
   const { STAGES, JOBS, BUILDINGS } = DATA, url = () => window.HEARTH_SERVER || (location.protocol === 'https:' ? SERVER : ''),   // the server only answers the game's own website
      read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  let me = read(), on = null, sent = '', at = -1e9, by = 'far', busy = false;
+  let me = read(), on = null, sent = '', at = -1e9, by = 'far', busy = false, townAt = -1e9, then = null, list = [];
   const keep = o => { me = { ...me, ...o }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} };
   const ready = () => !!url() && !window.claude;                 // inside Claude the page may not talk to other servers
   async function call(method, path, body, key = me.key) {
@@ -4565,8 +4580,15 @@ const Online = (() => {
   async function report(now) {
     if (!ready() || !me.key || busy || navigator.onLine === false) return; const t = town(), big = `${t.stage}.${t.decree}.${t.goals}`, wall = Date.now() / 1000;
     if (!now && wall - at < (big !== sent ? 20 : EVERY)) return; busy = true; at = wall;
-    try { const o = await call('PUT', '/v1/me', { town: t }); sent = big; if (o.nick && o.nick !== me.nick) keep({ nick: o.nick }); }
-    catch (e) { if (e.status === 401) keep({ key: null, nick: null }); } finally { busy = false; }
+    try { const o = await call('PUT', '/v1/me', { town: t }); sent = big; if (o.nick && o.nick !== me.nick) keep({ nick: o.nick }); if (me.share && o.friends > (me.pals || 0)) { on.toast('A new friend has added you. Look under Settings, Friends and visits', 'good'); } if (o.friends != null) keep({ pals: o.friends }); }
+    catch (e) { if (e.status === 401) gone(); } finally { busy = false; }
+    sendTown();
+  }
+  const gone = () => keep({ key: null, nick: null, share: null, pals: 0 });
+  // The copy friends visit: when the game opens, then every ten minutes.
+  async function sendTown(soon) {
+    const wall = Date.now() / 1000; if (!me.key || !me.share || wall - townAt < (soon ? 65 : 600)) return; townAt = wall;
+    try { await call('PUT', '/v1/town', { town: on.sim().save() }); } catch (e) { if (e.status === 401) gone(); if (e.status === 403) keep({ share: null }); }
   }
   // Called now and then while the game is open.
   function tick(dt) { if (!ready() || !me.key) return; const was = me.sec || 0; me.sec = was + dt; if (Math.floor(me.sec / 30) !== Math.floor(was / 30)) keep({}); report(); }
@@ -4575,31 +4597,61 @@ const Online = (() => {
   const share = '<p class="small">Other players see your nickname, stage, goals, people, lands and best skill. The maker of the game also sees your helpers, buildings, game day, how long and how often you play, and when you last played. No email, no location. You can leave at any time, and all of it is deleted.</p>';
   const field = (v = '') => `<input id="nick" class="nick" maxlength="16" value="${on.esc(v)}" placeholder="Nickname" aria-label="Nickname" autocomplete="off" autocapitalize="words" spellcheck="false">`;
   function joining() {
-    on.modal(`<h2>Play online</h2><p>Choose a nickname to join the leaderboards. Please don't use your real full name.</p>${field()}${share}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netjoin">Agree and join</button><button class="btn soft" data-ok>Not now</button></div>`);
+    on.modal(`<h2>Play online</h2><p>Choose a nickname to join the leaderboards and visit friends. Please don't use your real full name.</p>${field()}${share}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netjoin">Agree and join</button><button class="btn soft" data-ok>Not now</button></div>`);
   }
   async function join() {
-    if (busy) return; busy = true; say('Joining…'); try { const o = await call('POST', '/v1/join', { nick: document.getElementById('nick').value, agree: true, town: town() }, null); keep({ key: o.key, nick: o.nick }); at = Date.now() / 1000; busy = false; boards(); } catch (e) { busy = false; say(e.message, true); }
+    if (busy) return; busy = true; say('Joining…'); try { const o = await call('POST', '/v1/join', { nick: document.getElementById('nick').value, agree: true, town: town() }, null); keep({ key: o.key, nick: o.nick }); at = Date.now() / 1000; busy = false; const go = then || boards; then = null; go(); } catch (e) { busy = false; say(e.message, true); }
   }
   const BOARDS = { far: ['Furthest', r => STAGES[r.stage].name, r => r.stage === 6 && r.decree ? `Decree ${r.decree + 1}` : `${r.goals} of ${r.goals_of} goals`], people: ['People', r => r.people, () => 'people'], lands: ['Lands', r => r.lands, () => 'lands'], skill: ['Skill', r => r.skill_lv, r => JOBS[r.skill]?.name || ''] };
   async function boards(k = by) {
-    by = k; if (!me.key) return joining(); const seg = `<div class="seg">${Object.keys(BOARDS).map(b => `<button data-m="net_${b}" class="${b === by ? 'on' : ''}" aria-pressed="${b === by}">${BOARDS[b][0]}</button>`).join('')}</div>`;
+    by = k; if (!me.key) { then = null; return joining(); } const seg = `<div class="seg">${Object.keys(BOARDS).map(b => `<button data-m="net_${b}" class="${b === by ? 'on' : ''}" aria-pressed="${b === by}">${BOARDS[b][0]}</button>`).join('')}</div>`;
     const frame = inner => on.modal(`<h2>Leaderboards</h2>${seg}<div id="board">${inner}</div><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="netme">My nickname</button><button class="btn" data-ok>Done</button></div>`);
     frame('<p>Looking…</p>'); const card = document.getElementById('board');
     try {
       if (sent !== `${on.sim().stage}.${on.sim().decree || 0}.${on.sim().goals().filter(o => o.done).length}` && Date.now() / 1000 - at > 20) await report(true);
       const o = await call('GET', '/v1/board?by=' + k), B = BOARDS[k]; if (!card.isConnected) return;
       card.innerHTML = `<p>${o.rank ? `<b>${on.esc(o.nick)}</b>, you are number ${o.rank} of ${o.of}` : 'You are not on the boards right now'}</p><ol class="board">${o.list.map((r, i) => `<li class="${r.you ? 'you' : ''}"><i>${i + 1}</i><b>${on.esc(r.nick)}</b><span>${B[1](r)}<small>${B[2](r)}</small></span></li>`).join('')}</ol>`;
-    } catch (e) { if (!card.isConnected) return; if (e.status === 401) { keep({ key: null, nick: null }); return joining(); } card.innerHTML = ''; say(e.message, true); }
+    } catch (e) { if (!card.isConnected) return; if (e.status === 401) { gone(); then = null; return joining(); } card.innerHTML = ''; say(e.message, true); }
   }
   function mine() { on.modal(`<h2>My nickname</h2>${field(me.nick)}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netname">Save nickname</button><button class="btn soft" data-m="net">Back to the boards</button><button class="btn soft" data-m="netleave">Leave and delete my online data</button></div>${share}`); }
   async function rename() { say('Saving…'); try { const o = await call('PUT', '/v1/me', { nick: document.getElementById('nick').value }); keep({ nick: o.nick }); say('Saved'); } catch (e) { say(e.message, true); } }
   function leaving() { on.modal(`<h2>Leave online play?</h2><p>Your nickname and everything shared online is deleted. Your town stays on this device.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="net">Stay</button><button class="btn soft" data-m="netgone">Leave and delete</button></div>`); }
-  async function leave() { say('Leaving…'); try { await call('DELETE', '/v1/me'); } catch (e) { if (e.status !== 401) return say(e.message, true); } keep({ key: null, nick: null, sec: 0 }); on.shut(); on.toast('Your online data is deleted', 'good'); }
-  // Someone who has a town already hears of it once.
-  function invite() { if (!ready() || me.key || me.asked || navigator.onLine === false) return; keep({ asked: 1 }); on.ask(`<h2>New: leaderboards</h2><p>You can now choose a nickname and see how your town compares with others. It is up to you, and the game still works without internet.</p><div class="btns"><button class="btn" data-m="net">Have a look</button><button class="btn soft" data-ok>No, thanks</button></div><p class="small">You can always join later from the settings.</p>`); }
+  async function leave() { say('Leaving…'); try { await call('DELETE', '/v1/me'); } catch (e) { if (e.status !== 401) return say(e.message, true); } gone(); keep({ sec: 0 }); on.shut(); on.toast('Your online data is deleted', 'good'); }
 
-  function attach(o) { on = o; Object.assign(o.menuDo, { net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
-  return { attach, tick, report, invite, ready, get nick() { return me.nick; }, get joined() { return !!me.key; } };
+  // ---------- friends ----------
+  const pretty = c => `${c.slice(0, 4)}-${c.slice(4)}`, ago = s => s < 120 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} ${s < 172800 ? 'day' : 'days'} ago`;
+  const askShare = () => on.modal(`<h2>Friends and visits</h2><p>Swap codes with a friend, then walk around each other's towns and take a small gift home every day.</p><p class="small">Friends can visit a copy of your town: the land, buildings, stores, and your people with the names you gave them. They also see your nickname, how far you are and when the copy was made. The copy is kept on the game's server, and the maker of the game sees how many friends you have. Nobody can change your town or take anything from it. Only people with your code can add you, and both of you can then visit. You can stop at any time, and the copy is deleted.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="palson">Agree and turn on</button><button class="btn soft" data-ok>Not now</button></div>`);
+  function circle(o) {
+    if (!o.on) { keep({ share: null, pals: 0 }); return askShare(); } list = o.list; keep({ share: 1, pals: list.length }); sendTown(true);
+    on.modal(`<h2>Friends</h2><p>Your friend code</p><p class="code">${pretty(on.esc(o.code))}</p><div class="btns"><button class="btn soft" data-m="palsend" data-code="${pretty(on.esc(o.code))}">Send my code</button></div>
+      <div class="addpal"><input id="palcode" maxlength="12" placeholder="Friend's code" aria-label="Friend's code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-m="paladd">Add</button></div><p id="netsay" role="status"></p>
+      ${list.length ? `<ol class="board pals">${list.map((f, i) => `<li><b>${on.esc(f.nick)}<small>${STAGES[f.stage]?.name || ''}, ${f.at ? `town from ${ago((o.now - f.at) / 1000)}` : 'town not here yet'}</small></b><button class="btn" data-m="palgo" data-i="${i}" ${f.at ? '' : 'disabled'}>Visit</button><button class="x" data-m="palout" data-i="${i}" aria-label="Remove ${on.esc(f.nick)}">×</button></li>`).join('')}</ol>` : '<p>No friends yet. Send your code to someone who plays, or type theirs above.</p>'}
+      <div class="btns"><button class="btn soft" data-m="palsoff">Stop sharing</button><button class="btn" data-ok>Done</button></div>`);
+  }
+  async function pals() {
+    if (!me.key) { then = pals; return joining(); } on.modal('<h2>Friends</h2><p>Looking…</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-ok>Done</button></div>'); const here = document.getElementById('netsay');
+    try { const o = await call('GET', '/v1/friends'); if (here.isConnected) circle(o); } catch (e) { if (!here.isConnected) return; if (e.status === 401) { gone(); then = pals; return joining(); } here.previousElementSibling.textContent = ''; say(e.message, true); }
+  }
+  async function change(body, wait, done) { if (busy) return; busy = true; say(wait); const here = document.getElementById('netsay'); try { const o = await call('POST', '/v1/friends', body); if (here.isConnected) { circle(o); if (done) say(done(o)); } } catch (e) { say(e.message, true); } finally { busy = false; } }
+  const addPal = () => change({ do: 'add', code: document.getElementById('palcode').value }, 'Looking for them…', o => `${o.list[0]?.nick} is now your friend`);
+  function sendCode({ code }) { const text = `Add me in Hearth and Crown! My friend code is ${code}. ${location.origin + location.pathname}`; if (navigator.share) return navigator.share({ text }).catch(() => {}); (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => say('Copied. Paste it in a message to your friend'), () => say('Tell your friend the code above')); }
+  function outPal({ i }) { const f = list[i]; if (f) on.modal(`<h2>Remove ${on.esc(f.nick)}?</h2><p>You will no longer be able to visit each other. You also get a new friend code, so the old one stops working.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="pals">Keep</button><button class="btn soft" data-m="palgone" data-i="${i}">Remove</button></div>`); }
+  const palsOff = () => on.modal('<h2>Stop sharing your town?</h2><p>The copy of your town, your friend code and your friends list are deleted. Your town on this device stays as it is.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="pals">Keep sharing</button><button class="btn soft" data-m="palsstop">Stop</button></div>');
+  async function go({ i }) {
+    const f = list[i]; if (!f || busy) return; busy = true; say(`On the road to ${f.nick}…`); const here = document.getElementById('netsay');
+    try { const o = await call('GET', '/v1/town?of=' + encodeURIComponent(f.ref)); if (here.isConnected) on.visit(JSON.parse(o.town), { ref: f.ref, nick: o.nick }); } catch (e) { say(e.message, true); } finally { busy = false; }
+  }
+  // Gifts from friends' towns: a few a day from each, and only so many in all.
+  const EACH = 3, ALL = 9, today = () => new Date().toDateString(), took = () => me.took?.day === today() ? me.took : { day: today(), n: {} };
+  const left = ref => { const { n } = took(); return Math.max(0, Math.min(EACH - (n[ref] || 0), ALL - Object.values(n).reduce((a, b) => a + b, 0))); };
+  const take = ref => { const t = took(); keep({ took: { day: t.day, n: { ...t.n, [ref]: (t.n[ref] || 0) + 1 } } }); };
+
+  // Someone who has a town already hears of it once.
+  function invite() { if (!ready() || navigator.onLine === false) return; if (me.key && !me.share && !me.heard) { keep({ heard: 1 }); return on.ask('<h2>New: visit your friends</h2><p>Swap friend codes, walk around each other\'s towns and take a small gift home every day.</p><div class="btns"><button class="btn" data-m="pals">Have a look</button><button class="btn soft" data-ok>Not now</button></div><p class="small">You find it in the settings, under Friends and visits.</p>'); }
+    if (me.key || me.asked || navigator.onLine === false) return; keep({ asked: 1 }); on.ask(`<h2>New: leaderboards</h2><p>You can now choose a nickname and see how your town compares, and visit your friends' towns. It is up to you, and the game still works without internet.</p><div class="btns"><button class="btn" data-m="net">Have a look</button><button class="btn soft" data-ok>No, thanks</button></div><p class="small">You can always join later from the settings.</p>`); }
+
+  function attach(o) { on = o; Object.assign(o.menuDo, { net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave, pals, palson: () => change({ do: 'on', agree: true }, 'Turning on…'), paladd: addPal, palsend: sendCode, palout: outPal, palgone: ({ i }) => change({ do: 'remove', ref: list[i]?.ref }, 'Removing…'), palsoff: palsOff, palsstop: () => change({ do: 'off' }, 'Stopping…'), palgo: go }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
+  return { attach, tick, report, invite, ready, left, took: take, get nick() { return me.nick; }, get joined() { return !!me.key; } };
 })();
 
 </script>
@@ -5302,6 +5354,7 @@ function bare(on) {
   document.body.classList.toggle('bare', on); $('hint').hidden = !on; draw(true);
 }
 function tap(px, py) {
+  if (game.visit) return tapThere(px, py);
   if (game.bare) { Sound.play('tap'); return bare(false); }
   const pin = game.pins && (game.spots || []).filter(o => Math.abs(o.px - px) < 30 && Math.abs(o.py - py) < 36).sort((a, b) => Math.hypot(a.px - px, a.py - py) - Math.hypot(b.px - px, b.py - py))[0];
   if (pin) { game.pins = false; if (view.zoom > 13) view.zoomTo = 9; Sound.play('tap'); return actions.select({ p: pin.p.id }); }
@@ -5386,6 +5439,7 @@ function bars(el, was, html) {
 }
 function set(el, html) { if (el._h !== html) { if (!bars(el, el._h, html)) el.innerHTML = html; el._h = html; } }
 function draw(fresh) {
+  if (game.visit) return visitBar();
   const pop = sim.souls();
   $('stage').textContent = STAGES[sim.stage].name;
   $('day').textContent = `${sim.season}, day ${sim.day}`;
@@ -5433,7 +5487,7 @@ function ask(...a) { if ($('modal').hidden) modal(...a); else queue.push(a); }
 function menu() {
   modal(`<h2>Paused</h2><p>Your town saves by itself. When you close the game, everyone keeps working in real time.</p>
     <div class="btns" style="flex-direction:column"><button class="btn" data-ok>Back to town</button>
-    ${Online.ready() ? `<button class="btn soft" data-m="net">${Online.joined ? `Leaderboards, as ${esc(Online.nick)}` : 'Leaderboards and nickname'}</button>` : ''}<button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
+    ${Online.ready() ? `<button class="btn soft" data-m="pals">Friends and visits</button><button class="btn soft" data-m="net">${Online.joined ? `Leaderboards, as ${esc(Online.nick)}` : 'Leaderboards and nickname'}</button>` : ''}<button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
     ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="bare">Hide all buttons and names</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
@@ -5455,7 +5509,36 @@ const menuDo = {
   keep() { game.other = null; cloudReady = true; shut(); store(true); if (queue.length) modal(...queue.shift()); },
 };
 
-Online.attach({ sim: () => sim, modal, shut, ask, toast, esc, menuDo });
+Online.attach({ sim: () => game.visit?.mine || sim, modal, shut, ask, toast, esc, menuDo, visit });
+
+// ---------- visiting a friend ----------
+// The friend's town is a copy. Your own is saved and set aside first, and nothing is saved over it until you are home again.
+function visit(o, who) {
+  if (sim.raid) return toast('Not while raiders are about', 'bad'); if (game.catching || game.visit) return;
+  let there; try { there = Sim.visit(o); } catch (e) { console.warn(e); return toast('This town can\'t be opened. One of you may need to update the game', 'bad'); }
+  shut(false); queue.length = 0; close(); closeBook(); game.pins = false; store(true);
+  game.visit = { ...who, mine: sim, at: Date.now() }; document.body.classList.add('visiting'); $('visit').hidden = false; $('toasts').textContent = $('floats').textContent = '';
+  try { begin(there); const h = sim.buildings[0]; view.look(h.x + 1, h.z + 1); Sound.play('built'); } catch (e) { goHome(e); }
+}
+function goHome(why) {
+  const V = game.visit; if (!V) return; game.visit = null; document.body.classList.remove('visiting'); $('visit').hidden = true; $('toasts').textContent = $('floats').textContent = ''; shut(false);
+  begin(V.mine); const h = sim.buildings[0]; view.look(h.x + 1, h.z + 1); catchUp((Date.now() - V.at) / 1000); store(true);
+  if (why instanceof Error) { console.warn(why); toast('That town could not be shown', 'bad'); }
+}
+// Only what can be seen in passing: no messages about someone else's people.
+function passing() { const seen = []; for (const e of sim.events.splice(0)) if (e.type === 'built') seen.push({ type: 'building', b: e.b }); else if (['hit', 'fell', 'building', 'removed', 'turned', 'moved', 'made'].includes(e.type)) seen.push(e); sim.events.push(...seen); }
+function visitBar() { const V = game.visit, el = $('visit'), left = Online.left(V.ref); set(el.querySelector('b'), `${esc(V.nick)}\u2019s town`); set(el.querySelector('small'), `${STAGES[sim.stage].name}, day ${sim.day}. ${left ? `Tap a tree, rock or bush to take a gift home. ${left} left today` : 'You have all your gifts from here for today'}`); }
+function tapThere(px, py) {
+  const hit = view.pick(px, py), V = game.visit;
+  if (hit.kind === 'person') { Sound.play('tap'); return toast(`${hit.p.name}, ${sim.title(hit.p).toLowerCase()}`); }
+  if (hit.kind === 'building') { const b = hit.b; Sound.play('tap'); return toast(`${BUILDINGS[b.t].name}${sim.grade(b) > 1 ? `, level ${sim.grade(b)}` : ''}`); }
+  if (hit.kind !== 'node') return;
+  const n = hit.n, N = NODES[n.t], no = t => { Sound.play('no'); toast(t, 'bad'); }; if (n.plan || n.young || n.amt <= 0) return no('Still growing');
+  if (!Online.left(V.ref)) return no('You have all your gifts from here for today'); const why = V.mine.nodeBlock(n.t) || V.mine.lvBlock(N.job, N.lv); if (why) return no(why);
+  const got = Math.floor(V.mine.gain(N.res, N.lv < 10 ? 10 : N.lv < 20 ? 6 : 3)); if (!got) return no(`Your stores have no room for more ${RES[N.res].name.toLowerCase()}`);
+  Online.took(V.ref); const o = V.mine.save(); o.savedAt = V.at; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}   // still counted from when you left, so nobody at home loses any time
+  const x = n.i % Sim.W, z = Math.floor(n.i / Sim.W); view.puff(x, 0.6, z, '#ffd84d', 8); float(x, 1, z, `+${got}${img(N.res)}`); Sound.play('store'); draw();
+}
 
 function intro() {
   const [a, b] = sim.people;
@@ -5592,7 +5675,7 @@ function bookTap(e) {
 let cloud = null, cloudReady = false, cloudAt = 0, savedAt = 0, writing = false;
 function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, tunes: Sound.music, lite: !!game.lite })); } catch {} }
 function store(now) {
-  if (!sim || game.catching || game.stopped) return;                   // never save half a catch-up
+  if (!sim || game.catching || game.stopped || game.visit) return;                   // never save half a catch-up
   const o = sim.save(); savedAt = o.savedAt;
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
   if (cloudReady && !writing && (now || Date.now() - cloudAt > 45000)) {
@@ -5637,7 +5720,7 @@ function drawingLost() {
   $('wait').textContent = 'Drawing the town again…'; $('wait').hidden = false; note(null); setTimeout(() => location.reload(), 600);
 }
 async function cloudCheck() {
-  if (!cloud || game.other) return;
+  if (!cloud || game.other || game.visit) return;
   cloudReady = false;                                  // look before writing over another device's work
   try {
     const snap = await cloud.doc('saves/town').get();
@@ -5693,6 +5776,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   const wall = Date.now(), gap = (wall - wallAt) / 1000; wallAt = wall;
+  if (game.visit) { try { if (!game.paused) { acc = Math.min(3, acc + dt); while (acc >= 0.1) { sim.tick(0.1); acc -= 0.1; } if ((saveWait += dt) > 8) { Online.tick(saveWait); saveWait = 0; } } passing(); news(); if ((uiWait += dt) > 0.3) { uiWait = 0; draw(); } view.frame(dt, game); Sound.score({ season: sim.season, stage: sim.stage, night: sim.night }); } catch (e) { goHome(e); } return; }
   if (gap > 3) { cloudCheck(); catchUp(gap); }                            // the tab was hidden or the phone asleep
   if (game.catching) return;
   if (!game.paused) {
@@ -5730,25 +5814,25 @@ function launch(hot) {
   $('sheet').addEventListener('click', press); for (const id of ['dock', 'five', 'tabs', 'crest', 'raid']) $(id).addEventListener('click', press);
   $('goods').addEventListener('click', e => { const b = e.target.closest('[data-good]'); if (b) toast(`${RES[b.dataset.good].name}: ${Math.floor(sim.res[b.dataset.good])} of ${sim.cap()}${b.dataset.good === 'grain' ? '. People eat grain when food runs out' : ''}`); });
   $('book').addEventListener('click', bookTap);
-  $('menu').addEventListener('click', menu);
+  $('menu').addEventListener('click', menu); $('leave').addEventListener('click', () => { Sound.play('tap'); goHome(); });
   $('turn').addEventListener('click', () => { view.yawTo += Math.PI / 2; });
   $('map').addEventListener('click', () => { Sound.play('tap'); actions.map(); });
   $('where').addEventListener('click', () => { Sound.play('tap'); if (arranging()) open(null); game.pins = !game.pins; if (game.pins) view.fit(sim.hands()); });
   $('arrange').addEventListener('click', () => actions.arrange());
   $('home').addEventListener('click', () => { const h = sim.buildings[0]; view.look(h.x + 1, h.z + 1); if (view.zoom > 13) view.zoomTo = 9; });
-  $('modal').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) return menuDo[m.dataset.m](); if (e.target.closest('[data-ok]')) { shut(); if (queue.length) modal(...queue.shift()); } });
+  $('modal').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m) return menuDo[m.dataset.m](m.dataset); if (e.target.closest('[data-ok]')) { shut(); if (queue.length) modal(...queue.shift()); } });
   addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('modal').hidden) { if ($('modal').querySelector('[data-ok]')) shut(); } else if (game.book) closeBook(); else close(); } });
   addEventListener('resize', () => view.resize());
   document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.rest(); store(true); if (running) note(null); } else { Sound.start(true); if (running) note('playing'); last = performance.now(); cloudCheck(); } });
   addEventListener('pagehide', () => { store(); if (running) note(null); });
   running = true; setTimeout(() => { if (running && old && !game.catching && !sim.raid) Online.invite(); if (running) { tries = 0; if (!document.hidden) note('playing'); } }, 4000);
-  setInterval(() => { const b = read('-before'); if (running && !game.catching && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
+  setInterval(() => { const b = read('-before'); if (running && !game.catching && !game.visit && !(b && Date.now() - b.at < 6 * 3600e3)) write('-before', { at: Date.now(), json: JSON.stringify(sim.save()) }); }, 60000);   // an older copy, in case
   last = performance.now(); wallAt = Date.now(); requestAnimationFrame(loop);
   window.claude?.use?.('db').then(db => { cloud = db; return cloudCheck(); }).catch(() => {});
 }
 window.HEARTH = game;                                  // handy in the browser console and for tests
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ town: sim?.save() }));
+hot?.snapshot?.(() => ({ town: (game.visit?.mine || sim)?.save() }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 
