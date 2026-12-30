@@ -461,7 +461,7 @@ const DATA = (() => {
     fountain:{ name: 'Fountain', size: 2, stage: 3, lv: 10, cost: { stone: 1250, clay: 75 }, eff: 300, sec: 45, unique: true, joy: 8, text: 'A place to meet. The heart of a town square.' },
     barn:    { name: 'Dairy barn', size: 3, near: ['water', 'farm'], stage: 3, lv: 12, cost: { planks: 150, wood: 600, fibre: 90 }, eff: 280, sec: 55, text: 'Two cows. Turns a little grain into plenty of food.' },
     garden:  { name: 'Garden', size: 1, stage: 3, lv: 4, cost: { wood: 100, fibre: 30 }, eff: 40, sec: 10, joy: 1.5, text: 'Flowers. Each one makes people a little happier.' },
-    barracks:{ name: 'Barracks', size: 3, near: ['store'], stage: 3, lv: 12, cost: { wood: 500, hardwood: 60, stone: 900, planks: 90 }, eff: 440, sec: 45, unique: true, text: 'One of your five can train here to become a soldier. Helpers drill here by themselves.' },
+    barracks:{ name: 'Barracks', size: 3, near: ['store'], stage: 3, lv: 12, cost: { wood: 500, hardwood: 60, stone: 900, planks: 90 }, eff: 440, sec: 45, unique: true, text: 'One of your five can train here to become a soldier. Helpers drill here by themselves. From level 2 there are straw dummies to fight.' },
     // Defences. wall: how much a piece can take. Your own people get through, raiders have to break in or go round.
     palisade: { name: 'Spiked fence', size: 1, stage: 3, lv: 4, cost: { wood: 40 }, eff: 16, sec: 0, path: true, wall: 120, tier: 1, text: 'Raiders have to break through it or go round. Your people hit them over the top.' },
     gate:    { name: 'Gate', size: 1, stage: 3, lv: 6, cost: { wood: 160, stone: 60 }, eff: 60, sec: 0, path: true, wall: 120, text: 'The quick way through a fence or wall for your people. Raiders must break it down. It gets stronger with each stage.' },
@@ -3350,8 +3350,8 @@ const Models = (() => {
       for (const x of [-0.62, 0.22]) k.box(0.2, 0.55, 0.03, C.red, x, 0.62, 0.03).box(0.2, 0.05, 0.035, C.gold, x, 0.72, 0.035);
       for (const x of [0.75, 1.25]) k.box(0.06, 0.62, 0.06, C.timber, x, 0.08, 0.35); k.box(0.56, 0.05, 0.05, C.timber, 1, 0.55, 0.35);
       for (let i = 0; i < 4; i++) k.cyl(0.014, 0.014, 0.95, C.wood, 0.82 + i * 0.12, 0.08, 0.41, 5, -0.12).cone(0.03, 0.12, C.iron, 0.82 + i * 0.12, 1.0, 0.3, 4);
-      for (const [x, z] of [[-0.9, 0.85], [-0.1, 1]]) k.cyl(0.035, 0.04, 0.85, C.timber, x, 0.08, z, 6).box(0.56, 0.05, 0.05, C.timber, x, 0.62, z).as('thatch').cyl(0.12, 0.1, 0.36, C.thatch, x, 0.42, z, 9).ball(0.1, C.thatch, x, 0.93, z, 1).as();
-      return k.flag(1.3, 0.05, -1.25, 1.9, C.red).barrel(1.15, 1.1);
+      k.as('dirt').box(1.95, 0.03, 1.15, C.soil, -0.3, 0.07, 0.82).as();   // the trampled drill ground. Dummies stand on it from level 2 (see DUMMY)
+      return k.flag(1.3, 0.05, -1.25, 1.9, C.red).barrel(1.22, -0.2);
     },
     tower: () => {
       const k = kit().box(0.94, 0.7, 0.94, C.stone, 0, 0, 0).box(1, 0.1, 1, C.stone2, 0, 0.66, 0);
@@ -3429,6 +3429,20 @@ const Models = (() => {
   const STAND = {
     bench: { spots: [[0.3, -0.3], [-0.3, -0.3], [0, -0.5]], at: [0, 2] },
     smithy: { spots: [[0.52, 0.62], [0.16, 0.78]], at: [0.5, 0.25] },
+  };
+
+  // Straw men for the barracks yard: a post in a cross foot, a stuffed body with straps and a painted mark, a sack for a head, a cap and a shield.
+  const DUMMY = {
+    at: [[-1.05, 0.52], [-0.33, 0.52], [0.39, 0.52], [1.1, 0.86]], count: grade => grade > 1 ? Math.min(4, grade + 1) : 0, y: 0.1,
+    make: () => {
+      const k = kit().box(0.44, 0.05, 0.07, C.timber, 0, 0, 0, 0, 0.6).box(0.44, 0.05, 0.07, C.timber, 0, 0, 0, 0, -0.97).cyl(0.032, 0.038, 0.86, C.timber, 0, 0, 0, 7).cyl(0.026, 0.026, 0.66, C.wood, 0, 0.23, 0, 6, 0, 0, -Math.PI / 2);
+      k.as('thatch').cyl(0.135, 0.1, 0.34, C.thatch, 0, 0.3, 0, 11).cyl(0.105, 0.135, 0.06, C.thatch, 0, 0.62, 0, 11); for (const a of [-1, 1]) k.cyl(0.05, 0.06, 0.17, C.thatch, a * 0.2, 0.475, 0, 8, 0, 0, -Math.PI / 2);
+      for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; k.box(0.025, 0.1, 0.02, C.thatch, Math.sin(a) * 0.1, 0.22, Math.cos(a) * 0.1, 0, a); } k.as();
+      k.cyl(0.14, 0.132, 0.035, C.wood, 0, 0.56, 0, 11).cyl(0.12, 0.115, 0.035, C.wood, 0, 0.38, 0, 11);
+      k.cyl(0.075, 0.075, 0.02, C.cloth, 0, 0.48, 0.122, 14, Math.PI / 2).cyl(0.05, 0.05, 0.022, C.red, 0, 0.48, 0.126, 14, Math.PI / 2).cyl(0.02, 0.02, 0.024, C.cloth, 0, 0.48, 0.13, 10, Math.PI / 2);
+      k.ball(0.092, '#cbb083', 0, 0.78, 0, 2, 1.08).cyl(0.06, 0.066, 0.025, C.wood, 0, 0.675, 0, 10).as('metal').cyl(0.055, 0.1, 0.07, C.iron, 0, 0.82, 0, 12).cyl(0.012, 0.055, 0.035, C.iron, 0, 0.885, 0, 12).as();
+      return k.cyl(0.115, 0.115, 0.025, C.wood, -0.3, 0.55, 0.05, 14, Math.PI / 2).as('metal').cyl(0.035, 0.04, 0.03, C.iron, -0.3, 0.55, 0.07, 10, Math.PI / 2).as();
+    },
   };
 
   // ---------- picture icons for goods and tools ----------
@@ -3517,7 +3531,7 @@ const Models = (() => {
     crane: () => kit().box(0.1, 1.1, 0.1, C.timber, -0.25, 0, 0).box(0.9, 0.09, 0.09, C.wood, 0.1, 1.02, 0, 0, 0, 0.15).box(0.02, 0.5, 0.02, C.cloth, 0.46, 0.56, 0).box(0.26, 0.22, 0.26, C.stone, 0.46, 0.34, 0).box(0.7, 0.1, 0.5, C.timber, -0.2, 0, 0),
   };
 
-  return { C, mat, glass, Kit, kit, NODES, BUILD, HELD, STAND, TOP, ICON, depth };
+  return { C, mat, glass, Kit, kit, NODES, BUILD, HELD, DUMMY, STAND, TOP, ICON, depth };
 })();
 
 </script>
@@ -4055,6 +4069,9 @@ class View {
       g = new THREE.Group(); g.position.set(b.x + mid, 0, b.z + mid);
       g.body = this.buildingMesh(b.t, b.id, b.tint); g.add(g.body); if (b.grade > 1) { const n = b.grade - 1; g.body.scale.set(1, 1 + 0.06 * n, 1); g.add(Models.BUILD.pennants(size, n).mesh()); } const pretty = DATA.BUILDINGS[b.t].decor; if (DATA.BUILDINGS[b.t].lit) g.add(this.halo());
       const worn = new THREE.Mesh(this.wornGeo = this.wornGeo || new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.dirtMat); worn.scale.set(size + 1.5, 1, size + 1.5); worn.position.y = 0.012; worn.receiveShadow = true; if (!pretty) g.add(worn);
+      if (b.t === 'barracks' && (b.grade || 1) > 1) {     // straw men to fight, three at level 2, then four
+        const D = Models.DUMMY; this.dummyGeo = this.dummyGeo || D.make().geometry(); g.dummies = D.at.slice(0, D.count(b.grade)).map(([x, z]) => { const m = new THREE.Mesh(this.dummyGeo, Models.mat); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = Models.depth; m.position.set(x, D.y, z); m.rotation.order = 'YXZ'; m.jolt = 0; m.from = 0; g.add(m); return m; });
+      }
       if (b.t === 'farm') { g.crop = new THREE.Mesh(Models.BUILD.crops().geometry(), Paint.material()); g.crop.position.y = 0.1; g.crop.castShadow = true; g.add(g.crop); }
       g.rotation.y = (b.rot || 0) * Math.PI / 2; g.userData.id = b.id; this.houses.set(b.id, g); this.scene.add(g);
     }
@@ -4079,6 +4096,13 @@ class View {
   turnBuilding(b) { const g = this.houses.get(b.id); if (g) g.turnTo = (b.rot || 0) * Math.PI / 2; }
   removeBuilding(id) { const g = this.houses.get(id); if (g) { this.scene.remove(g); if (g.lack) this.over.remove(g.lack); if (g.word) this.over.remove(g.word); if (g.job) this.over.remove(g.job); this.houses.delete(id); } this.sim.dirty.add(-1); }
 
+  // A blow lands on a straw man: he rocks away from it, and straw flies.
+  strike(p, g, m, at, b) {
+    const far = p.gear === 'bow' || p.gear === 'musket', way = Math.atan2(at[0] - g.position.x, at[1] - g.position.z) - (b.rot || 0) * Math.PI / 2, near = this.zoom < 15;
+    m.jolt = 1; m.from = way; if (!near) return; if (far) this.shot(g.position.x, 0.62, g.position.z, at[0], at[1], p.gear === 'bow' ? '#c9a26a' : '#3a3a42', 0.03);
+    this.puff(at[0], 0.6, at[1], '#d9b25c', 2); if (this.onScreen(at[0], at[1])) Sound.play('straw');
+  }
+  onScreen(x, z) { const [a, c] = this.screen(x, 0.5, z); return a > 0 && c > 0 && a < this.w && c < this.h; }
   // Something flies from one place to another: an arrow, a ball, a fireball.
   shot(x, y, z, tx, tz, color, r = 0.05) { const t = Math.max(0.12, Math.hypot(tx - x, tz - z) / 16); this.bits.push({ x, y, z, vx: (tx - x) / t, vy: (0.5 - y) / t, vz: (tz - z) / t, t: 0, life: t, r, kind: 'shot', c: new THREE.Color(color) }); }
   // Strips on the ground from a building to what it is connected to: [[x1, z1, x2, z2, kind], ...]
@@ -4164,6 +4188,7 @@ class View {
       g.body.visible = b.done || b.prog > 0.02; g.body.scale.y = (b.done ? 1 : Math.max(0.05, b.prog)) * (1 + 0.06 * ((b.grade || 1) - 1));
       if (g.turnTo != null) { const d = Math.atan2(Math.sin(g.turnTo - g.rotation.y), Math.cos(g.turnTo - g.rotation.y)); if (Math.abs(d) < 0.01) { g.rotation.y = g.turnTo; g.turnTo = null; } else g.rotation.y += d * Math.min(1, dt * 10); }
       if (g.pop) { g.pop = Math.max(0, g.pop - dt * 2.2); const k = 1 + Math.sin(g.pop * Math.PI * 2) * 0.07 * g.pop; g.scale.set(k, 2 - k, k); }
+      if (g.dummies) for (const m of g.dummies) { m.visible = b.done; m.jolt = Math.max(0, m.jolt - dt * 1.7); const a = Math.sin((1 - m.jolt) * 17) * 0.5 * m.jolt * m.jolt; m.rotation.x = a * Math.cos(m.from); m.rotation.z = -a * Math.sin(m.from); }   // they rock back when they are struck
       if (g.crop) { g.crop.visible = b.done && b.grow > 0.04; g.crop.scale.set(1, 0.15 + b.grow * 0.95, 1); g.crop.material.color.set('#6f9a3c').lerp(new THREE.Color('#dfb046'), Math.max(0, b.grow * 1.7 - 0.7)).lerp(this.frost, Paint.season.snow.value * 0.82); }
       this.siteBar(b, g);
       if (DATA.BUILDINGS[b.t].near) this.lackSign(b, g); this.words(b, g);
@@ -4187,11 +4212,15 @@ class View {
       const shop = !foe && (p.act === 'craft' || p.act === 'work') && s.building(p.task?.b), stand = shop && Models.STAND[shop.t]; let px = p.x, pz = p.z, look = p.face;
       if (stand) { const n = taken[shop.id] = (taken[shop.id] || 0) + 1, spot = stand.spots[n - 1]; if (spot) { const m = (DATA.BUILDINGS[shop.t].size - 1) / 2, a = turned(...spot, shop.rot), c = turned(...stand.at, shop.rot); px = shop.x + m + a[0]; pz = shop.z + m + a[1]; look = [shop.x + m + c[0], shop.z + m + c[1]]; g.inside = 1; } }
       if (px === p.x && pz === p.z && g.inside) g.inside = Math.max(0, g.inside - dt * 2);
+      // at a barracks with straw men they step into the yard and fight one: two to each, bows and guns from further off
+      let straw = null, yard = null; if (!foe && p.act === 'train') { const b = s.building(p.task?.b), Y = b && this.houses.get(b.id); if (Y?.dummies && b.done) { yard = b; const D = Models.DUMMY, n = taken[b.id] = (taken[b.id] || 0) + 1, N = Y.dummies.length, m = (DATA.BUILDINGS[b.t].size - 1) / 2, i = (n - 1) % N, [x, z] = D.at[i], far = { bow: 0.92, musket: 0.92, sword: 0.5 }[p.gear] || 0.68, a = turned(x, z, b.rot); straw = Y.dummies[i]; look = [b.x + m + a[0], b.z + m + a[1]];
+        if (n <= 2 * N) { const c = n <= N ? turned(x, Math.min(1.42, z + far), b.rot) : turned(x - 0.36, z + 0.16, b.rot); px = b.x + m + c[0]; pz = b.z + m + c[1]; g.inside = 1; } } }
       const post = !foe && p.up && s.building(p.up), top = post && Models.TOP[post.t]; if (top) { const m = (DATA.BUILDINGS[post.t].size - 1) / 2, [a, c] = turned(...top.at[Math.max(0, post.men.indexOf(p.id)) % top.at.length], post.rot); px = post.x + m + a; pz = post.z + m + c; g.inside = 1; }
       const k = Math.min(1, dt * (g.inside ? 5 : 14)), dx = px - g.position.x, dz = pz - g.position.z;
       if (dx * dx + dz * dz > 16) g.position.set(px, 0, pz); else { g.position.x += dx * k; g.position.z += dz * k; }
       if (look) { const want = Math.atan2(look[0] - px, look[1] - pz); if (Math.hypot(look[0] - px, look[1] - pz) > 0.05) { let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * 10); } }
-      const moving = p.act === 'walk'; g.phase += dt * (moving ? 9.2 : 5.6);
+      const moving = p.act === 'walk', beat = Math.floor((g.phase / Math.PI - 1) / 2); g.phase += dt * (moving ? 9.2 : 5.6);
+      if (straw && Math.floor((g.phase / Math.PI - 1) / 2) > beat && Math.hypot(dx, dz) < 0.15) this.strike(p, g, straw, look, yard);
       const w = Math.sin(g.phase);
       g.legs[0].rotation.x = moving ? w * 0.75 : 0; g.legs[1].rotation.x = moving ? -w * 0.75 : 0;
       const job = p.act === 'work' ? (DATA.RECIPES[p.task?.r]?.job || 'craft') : p.act;
@@ -4199,7 +4228,7 @@ class View {
       g.arms[0].rotation.x = moving ? -w * 0.6 : aim ? -1.45 : swing ? -0.7 : job === 'study' ? -1.1 : job === 'forage' ? -1 + w * 0.3 : 0;
       g.arms[1].rotation.x = moving ? w * 0.6 : aim ? -1.5 + Math.max(0, w) * 0.12 : swing ? -1.5 + Math.pow(Math.abs(Math.sin(g.phase / 2)), 0.5) * 1.35 : job === 'fish' ? -1.1 + w * 0.05 : job === 'study' ? -1.1 : job === 'forage' ? -1 - w * 0.3 : 0;
       const load = p.carry || p.loot, hauling = load && (moving || !p.act); if (hauling) g.arms[0].rotation.x = g.arms[1].rotation.x = -0.95;
-      g.position.y = (moving ? Math.abs(w) * 0.04 : 0) + (this.deck?.size && this.deck.has(Sim.at(Math.round(g.position.x), Math.round(g.position.z))) ? 0.06 : 0) + (g.lifted = (g.lifted || 0) + ((top ? top.y : 0) - (g.lifted || 0)) * Math.min(1, dt * 5));
+      g.position.y = (moving ? Math.abs(w) * 0.04 : 0) + (this.deck?.size && this.deck.has(Sim.at(Math.round(g.position.x), Math.round(g.position.z))) ? 0.06 : 0) + (g.lifted = (g.lifted || 0) + ((top ? top.y : straw && g.inside === 1 ? 0.09 : 0) - (g.lifted || 0)) * Math.min(1, dt * 5));
       g.children[0].rotation.x = 0; g.rotation.order = 'YXZ'; g.rotation.x = job === 'forage' ? 0.3 : swing ? 0.12 : 0;
       const hold = foe || (s.raid && !p.hurt) || job === 'train' || job === 'fight' ? arm : Models.HELD[job] ? job : '';
       if (g.hold !== hold) { if (g.tool) g.arms[1].remove(g.tool); g.tool = null; if (hold) { this.toolGeo = this.toolGeo || {}; const geo = this.toolGeo[hold] = this.toolGeo[hold] || Models.HELD[hold]().geometry(); g.tool = new THREE.Mesh(geo, Models.mat); g.arms[1].add(g.tool); } g.hold = hold; }
@@ -4421,7 +4450,7 @@ const Sound = {
   },
   play(k) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
-    const now = this.ctx.currentTime, gap = { chop: 0.16, mine: 0.16, forage: 0.2, fish: 0.3, blow: 0.12, arrow: 0.12 }[k] || 0.04;
+    const now = this.ctx.currentTime, gap = { chop: 0.16, mine: 0.16, forage: 0.2, fish: 0.3, blow: 0.12, straw: 0.4, arrow: 0.12 }[k] || 0.04;
     if (now - (this.last[k] || -9) < gap) return; this.last[k] = now;
     const j = 0.93 + Math.random() * 0.14, T = (...a) => this.tone(...a);
     ({
@@ -4439,6 +4468,7 @@ const Sound = {
       stage: () => [[392, 0], [392, 0.16], [392, 0.32], [523, 0.48], [659, 0.8], [784, 1.1]].forEach(([f, at]) => { T(f, 0.5, { type: 'sawtooth', v: 0.06, at }); T(f / 2, 0.5, { v: 0.12, at }); }),
       raid: () => [[196, 0], [196, 0.35], [294, 0.7]].forEach(([f, at]) => { T(f, 0.6, { type: 'sawtooth', v: 0.09, at }); T(f * 1.5, 0.6, { type: 'sawtooth', v: 0.04, at }); }),
       blow: () => { this.noise(0.05, 2600 * j, 0.13); T(900 * j, 0.08, { type: 'square', v: 0.02 }); },
+      straw: () => { this.noise(0.06, 700 * j, 0.07); T(130 * j, 0.06, { v: 0.035, to: 80 }); },
       arrow: () => this.noise(0.1, 1500 * j, 0.07),
       boom: () => { this.noise(0.6, 180, 0.7); T(80, 0.5, { v: 0.3, to: 32 }); },
       spell: () => [659, 880, 1109, 1319, 1760].forEach((f, i) => T(f, 0.5, { type: 'sine', v: 0.08, at: i * 0.06 })),
@@ -4600,7 +4630,7 @@ function doing(p) {
   const b = t.b && sim.building(t.b), name = b ? BUILDINGS[b.t].name.toLowerCase() : '';
   return { gather: () => ({ tree: 'Chopping wood', oak: 'Felling oaks', ironwood: 'Felling ironwood', pike: 'Fishing the deeps', honey: 'Taking honey', rock: 'Mining stone', berry: 'Picking berries', coffee: 'Picking coffee beans', flax: 'Gathering flax', fish: 'Fishing', clay: 'Digging clay', ore: 'Mining iron ore', coal: 'Mining coal', gold: 'Mining gold', herb: 'Gathering herbs', sulphur: 'Digging sulphur', nitre: 'Digging saltpetre', crystal: 'Cutting crystal' })[t.t],
     build: () => `Building the ${name}`, craft: () => `Making: ${TOOLS[t.tool].name.toLowerCase()}`, work: () => `${RECIPES[t.r].name} at the ${name}`,
-    farm: () => 'Tending the farm', study: () => 'Studying at the library', mentor: () => 'Learning to be a mentor', tend: () => p.act === 'farm' ? 'Planting' : 'Digging things up', train: () => 'Training to fight', explore: () => `Scouting ${BIOMES[sim.biomes[t.r]]}`, move: () => 'Walking' }[t.k]();
+    farm: () => 'Tending the farm', study: () => 'Studying at the library', mentor: () => 'Learning to be a mentor', tend: () => p.act === 'farm' ? 'Planting' : 'Digging things up', train: () => sim.grade(b) > 1 && b.done ? 'Fighting the training dummies' : 'Training to fight', explore: () => `Scouting ${BIOMES[sim.biomes[t.r]]}`, move: () => 'Walking' }[t.k]();
 }
 
 function give(p, task, spot, steady) {
@@ -4687,6 +4717,7 @@ function gains(b, n) {
   const B = BUILDINGS[b.t], x = n - 1, out = [], pct = f => `${Math.round((f - 1) * 100)}%`, works = Object.values(RECIPES).some(r => r.at === b.t), job = b.t === 'farm' ? 'farm' : b.t === 'library' ? 'study' : b.t === 'barracks' ? 'train' : works ? 'work' : '';
   if (B.store) out.push(['Holds of each good', sim.holds(b, x)]); if (B.beds) out.push(['Beds', sim.sleeps(b, x)]);
   if (job) out.push(['Can work here at once', Sim.room(job, x)], ['Faster work', pct(Sim.brisker(x))]); if (works || b.t === 'farm') out.push(['More from each batch', pct(Sim.richer(x))]);
+  if (b.t === 'barracks') out.push(['Training dummies', Models.DUMMY.count(n)]);
   if (B.guard) out.push(['Harder shots', pct(Sim.richer(x))]); if (B.joy && !B.beds) out.push(['Happiness', `+${Math.round(B.joy * (1 + 0.25 * x))}`]); return out;
 }
 function levels(b) {
