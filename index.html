@@ -572,7 +572,7 @@ const DATA = (() => {
   // size in tiles; stage = earliest stage it can be built in.
   const BUILDINGS = {
     house:   { name: 'Your house', size: 2, beds: 2, store: 500, fixed: true, roams: true, text: 'Home of the founders. Supplies are kept here.' },
-    camp:    { name: 'First campfire', size: 1, fixed: true, roams: true, text: 'Warmth and light. People without a bed sleep beside it. You can build more campfires under Decorations.' },
+    camp:    { name: 'First campfire', size: 1, fixed: true, roams: true, cost: { wood: 20, stone: 15 }, eff: 10, sec: 20, text: 'Warmth and light. People without a bed sleep beside it. You can build more campfires under Decorations.' },
     bench:   { name: 'Workstation', size: 2, stage: 1, lv: 1, cost: { wood: 60, stone: 30 }, eff: 45, sec: 24, max: 2, text: 'Every hand tool is made here. You can also saw planks.' },
     cottage: { name: 'Cottage', size: 2, near: ['water'], stage: 2, lv: 3, cost: { wood: 300, stone: 150, fibre: 15 }, eff: 100, sec: 32, beds: 3, text: 'Beds for more people. Far from your house, it can start a settlement.' },
     store:   { name: 'Storehouse', size: 2, stage: 2, lv: 2, cost: { wood: 350, stone: 200 }, eff: 110, sec: 30, store: 1000, text: 'Room for more of everything. Workers can drop goods here.' },
@@ -734,6 +734,8 @@ const DATA = (() => {
   // goal: [text, function(sim) -> [have, want], tip, guide]. guide is the guidebook id the goal amounts to,
   // or a list of what must come first (see guide.js).
   const skill = (job, lv, tip) => [`Reach ${JOBS[job].name} level ${lv}`, s => [s.best(job), lv], tip || (job === 'study' ? `Send one person to the library, tap them and choose "Keep practising", so they stay when the library is full.` : '') || `Any one of your people will do. Keep them at it and the level rises.`, `l:${job}:${lv}`];
+  // The founders' home, stage by stage: its name, how many squares wide it wants to be, and a word about it. Once the castle stands it is that.
+  const HOMES = [null, ['Run-down shack', 2, 'The roof leaks and the door hangs crooked, but it is yours.'], ['Founders\u2019 cottage', 2, 'Dry at last, with glass in the windows.'], ['Great house', 3, 'Two floors of good timber on a stone footing.'], ['Manor house', 3, 'Stone, brick and a tower to look out from.'], ['Stone keep', 4, 'Thick walls and turrets. Only a castle could follow this.'], ['Stone keep', 4, 'Thick walls and turrets. Only a castle could follow this.']];
   const STAGES = [
     null,
     { name: 'Camp', about: 'Two people, one house and a fire. Learn to gather, put up a workstation and make your first tools.', goals: [
@@ -832,7 +834,7 @@ const DATA = (() => {
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { TREES, RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
+  return { TREES, RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, HOMES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -972,7 +974,7 @@ const Story = (() => {
   ];
   // who: a and b are the founders, by is whoever searched, wick the peddler. Without one it is told, not said.
   const SCENES = {
-    fire: { title: 'The Cold Fire', lines: [['', 'A few steps from your camp lies a ring of old stones. The ash in it is a hundred years cold, and beside it is firewood somebody stacked and never burned.'], ['a', 'Whoever left this meant to come back.'], ['b', 'Then we\u2019ll keep it warm for them.']],
+    fire: { title: 'The Cold Fire', fresh: [['', 'Two people, a shack with a hole in its roof, and beside it an old hearth. Its stones have tumbled apart. The ash is a hundred years cold, and next to it is firewood somebody stacked and never burned.'], ['a', 'Whoever left this meant to come back.'], ['b', 'Then let\u2019s put it back together, and keep it warm for them. You fetch wood, I\u2019ll find stone.']], lines: [['', 'A few steps from your camp lies a ring of old stones. The ash in it is a hundred years cold, and beside it is firewood somebody stacked and never burned.'], ['a', 'Whoever left this meant to come back.'], ['b', 'Then we\u2019ll keep it warm for them.']],
       late: [['', 'Your people have walked past it for seasons: a ring of old stones, half sunk in the grass. The ash in it is a hundred years cold, and beside it is firewood somebody stacked and never burned.'], ['a', 'All this time we thought we were the first ones here.'], ['b', 'Whoever left this meant to come back. Let\u2019s find out who they were.']] },
     toy: { title: 'Under the stones', by: true, lines: [['by', 'There\u2019s something under here. A little wooden horse. Somebody hid it well.'], ['', 'Burned into its side is a mark: a flame inside a crown.'], ['a', 'No scorched walls, no graves. They put out the fire, hid a toy and walked away. Why?'], ['b', 'I came here so children could learn a trade in peace. I\u2019d like to know whose child this was.']] },
     wick: { title: 'Smoke on the Horizon', lines: [['', 'Your smoke can be seen for miles now. The first to follow it is a peddler with a squeaking cart.'], ['wick', 'Wick\u2019s the name. No one\u2019s lit a fire in this valley since my gran\u2019s gran.'], ['wick', 'You\u2019ve not seen the stones in the wood, then? Straight as a table. Who cuts stone like that and leaves?'], ['a', 'Someone who had no choice. Or thought they had none.']],
@@ -1000,7 +1002,7 @@ const Story = (() => {
     const steps = CHAPTERS.flatMap(c => c ? c.steps.map(q => q.id) : []); o.done = [...new Set(list(t.done, k => steps.includes(k)))];
     for (const k of ['wait', 'read']) o[k] = [...new Set(list(t[k], v => typeof v === 'string' && has(SCENES, v)))];
     o.log = list(t.log, e => e && has(LOG, e.k)).map(e => ({ k: e.k, day: Math.max(1, Math.floor(num(e.day))), who: typeof e.who === 'string' ? e.who.slice(0, 16) : '' }));
-    for (const p of list(t.places, p => p && has(PLACES, p.k))) { const n = PLACES[p.k].size - 1; if (o.places.some(q => q.k === p.k) || ![p.x, p.z].every(Number.isInteger) || !S.inside(p.x, p.z) || !S.inside(p.x + n, p.z + n)) continue; o.places.push({ k: p.k, x: p.x, z: p.z, f: Math.max(0, Math.min(1, num(p.f))), ...(num(p.rot) ? { rot: Math.floor(num(p.rot)) & 3 } : {}), ...(p.done ? { done: true, by: String(p.by || '').slice(0, 16), look: num(p.look), sex: p.sex === 'm' ? 'm' : 'f', founder: !!p.founder } : {}), ...(p.gone ? { gone: true } : {}) }); }
+    for (const p of list(t.places, p => p && has(PLACES, p.k))) { const n = PLACES[p.k].size - 1; if (o.places.some(q => q.k === p.k) || ![p.x, p.z].every(Number.isInteger) || !S.inside(p.x, p.z) || !S.inside(p.x + n, p.z + n)) continue; o.places.push({ k: p.k, x: p.x, z: p.z, f: Math.max(0, Math.min(1, num(p.f))), ...(num(p.rot) ? { rot: Math.floor(num(p.rot)) & 3 } : {}), ...(p.done ? { done: true, by: String(p.by || '').slice(0, 16), look: num(p.look), sex: p.sex === 'm' ? 'm' : 'f', founder: !!p.founder } : {}), ...(p.gone ? { gone: true } : {}), ...(p.hearth && p.k === 'ring' ? { hearth: true } : {}) }); }
     return o;
   }
   const place = (s, k) => s.tale?.places.find(p => p.k === k && !p.gone), stands = s => API.on && s.tale ? s.tale.places.filter(p => !p.gone) : [];
@@ -1043,9 +1045,11 @@ const Story = (() => {
   const chapter = s => CHAPTERS[s.tale?.ch] || null;
   // The steps of a chapter as they stand: { id, text, tip, have, want, done, place, go }
   function steps(s, n = s.tale.ch) {
-    return CHAPTERS[n].steps.map(q => { const done = n < s.tale.ch || s.tale.done.includes(q.id), p = q.place && s.tale.places.find(o => o.k === q.place), [have, want] = done ? [1, 1] : q.place ? [p?.done ? 1 : 0, 1] : q.count(s); const tip = q.place && !p && !done ? (q.place === 'mill' && !s.seen[grove(s)] ? 'Scout the Deepwood first.' : 'There is no clear ground for it to show. Free a square or two of open land.') : q.tip; return { ...q, tip, have: Math.min(have, want), want, done: done || have >= want }; });
+    const H = n === 1 && hearth(s), list = H ? [{ id: 'ring', text: 'Build the ring of old stones', tip: 'Bring in 20 wood and 15 stone, then tap the old stones beside the shack.', place: 'ring' }, ...CHAPTERS[1].steps.filter(q => q.id !== 'ring')] : CHAPTERS[n].steps;
+    return list.map(q => { const done = n < s.tale.ch || s.tale.done.includes(q.id), p = q.place && s.tale.places.find(o => o.k === q.place), [have, want] = done ? [1, 1] : q.place ? [p?.done ? 1 : 0, 1] : q.count(s); const tip = q.place && !p && !done ? (q.place === 'mill' && !s.seen[grove(s)] ? 'Scout the Deepwood first.' : 'There is no clear ground for it to show. Free a square or two of open land.') : q.tip; return { ...q, tip, have: Math.min(have, want), want, done: done || have >= want }; });
   }
-  const lines = (s, k) => SCENES[k].late && CHAPTERS.some((c, n) => c?.open === k && s.tale?.late.includes(n)) ? SCENES[k].late : SCENES[k].lines;
+  const hearth = s => s.tale?.places.find(p => p.hearth);
+  const lines = (s, k) => SCENES[k].fresh && hearth(s) ? SCENES[k].fresh : SCENES[k].late && CHAPTERS.some((c, n) => c?.open === k && s.tale?.late.includes(n)) ? SCENES[k].late : SCENES[k].lines;
   function note(s, k, who = '') { s.tale.log.push({ k, day: s.day, who }); }
   function tell(s, k) { const T = s.tale; if (!T.wait.includes(k) && !T.read.includes(k)) T.wait.push(k); s.emit('tale', { k }); }
   // Every tick while someone is playing, and never while they are away: then the story waits.
@@ -1065,7 +1069,7 @@ const Story = (() => {
     const p = place(s, k), P = PLACES[k]; if (!p) return 'It is gone'; if (p.done) return 'There is nothing more to find';
     if (s.raid) return 'Not while raiders are about'; if (P.first && steps(s, CHAPTERS.findIndex(c => c?.steps.some(q => q.place === k))).some(q => !q.place && !q.done)) return P.first; return '';
   }
-  const API = { on: true, lines, PLACES, CHAPTERS, SCENES, LOG, grove, fresh, mend, place, stands, tiles, at, mark, steps, tick, chapter, earned, block };
+  const API = { on: true, lines, PLACES, CHAPTERS, SCENES, LOG, grove, fresh, mend, place, stands, tiles, at, mark, around, steps, tick, chapter, earned, block };
   return API;
 })();
 if (typeof module !== 'undefined') module.exports = Story; else globalThis.Story = Story;
@@ -1078,7 +1082,9 @@ if (typeof module !== 'undefined') module.exports = Story; else globalThis.Story
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
 const Story = globalThis.Story || (typeof module !== 'undefined' ? require('./story.js') : null);
-const { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, ARMOUR, SHIELDS, FOES, SEASONS, BIOMES } = D;
+const { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, ARMOUR, SHIELDS, FOES, SEASONS, BIOMES, HOMES } = D;
+const HEARTH = ['Build the ring of old stones', s => [s.count('camp'), 1], 'Your two are already out for wood and stone. When there is enough, tap the old stones beside the shack.'];   // the first goal of a new game
+const big = b => b.size || BUILDINGS[b.t].size;   // how many squares wide it is. Only the founders' home has a size of its own
 
 const R = 16, N = 5, W = R * N;          // region size, regions per side, world size
 const HOME = 12;                          // index of the middle region
@@ -1183,6 +1189,54 @@ class Sim {
     this.addPerson({ name: 'Rowan', sex: 'm', x: o + 9, z: o + 10, founder: true, trait: 'chop' });
     this.addPerson({ name: 'Elin', sex: 'f', x: o + 11, z: o + 10, founder: true, trait: 'craft' });
     this.rollRecruits();
+  }
+
+  // How a new game opens: the old hearth beside the shack has fallen apart, and both founders are already out for wood and stone to put it
+  // back together. It becomes their campfire, and what the story hides under it is found on the way.
+  opening() {
+    const c = this.buildings.find(b => b.t === 'camp'); c.done = false; c.prog = 0; c.raw = true; if (Story.on) { this.tale = Story.fresh(); this.tale.places.push({ k: 'ring', x: c.x, z: c.z, f: 0, gone: true, hearth: true }); }
+    this.order(this.people[0], { k: 'gather', t: 'tree' }); this.order(this.people[1], { k: 'gather', t: 'rock' }); return this;
+  }
+  // ---------- the founders' home: a shack that grows with every stage, and in the end is the castle ----------
+  home() { return this.buildings[0]; }
+  homeForm() { return this.home().t === 'castle' ? 0 : HOMES[this.stage]; }      // 0: it is the castle
+  // The corner from which it would stand at its full size, over the ground it has now and clear ground beside it, or null. shy: not where it could shut someone in.
+  homeRoom(shy) {
+    const h = this.home(), F = this.homeForm(), was = big(h); if (!F || F[1] <= was) return null; const n = F[1];
+    for (let a = 0; a <= n - was; a++) for (let c = 0; c <= n - was; c++) {
+      const x = h.x - a, z = h.z - c; let ok = true; for (let i = 0; i < n && ok; i++) for (let j = 0; j < n && ok; j++) { const X = x + i, Z = z + j; ok = (X >= h.x && Z >= h.z && X < h.x + was && Z < h.z + was) || (this.plantFits(X, Z) && !this.digs.includes(at(X, Z))); }
+      if (!ok || (shy && this.shuts(x, z, n))) continue;
+      return [x, z];
+    }
+    return null;
+  }
+  // Would a square of n by n there shut off ground or a building that people can walk to now?
+  shuts(x, z, n) {
+    const go = off => { const L = new Int32Array(W * W); let k = 0; for (let i = 0; i < L.length; i++) { const free = j => { const X = j % W, Z = Math.floor(j / W); return this.walkable(X, Z) && !(off && X >= x && Z >= z && X < x + n && Z < z + n); }; if (L[i] || !free(i)) continue; k++; const Q = [i]; L[i] = k; for (const j of Q) for (const [a, c] of DIRS) { const X = j % W + a, Z = Math.floor(j / W) + c, m = at(X, Z); if (inside(X, Z) && !L[m] && free(m)) { L[m] = k; Q.push(m); } } } return L; };
+    const was = this.wasOpen = this.wasOpen || go(false), now = go(true), to = new Map(); for (let i = 0; i < was.length; i++) if (was[i] && now[i]) { if (to.has(was[i]) && to.get(was[i]) !== now[i]) return true; to.set(was[i], now[i]); }
+    for (const b of this.buildings) { if (BUILDINGS[b.t].path || b === this.home() || b.x > x + n + 1 || b.z > z + n + 1 || b.x < x - 6 || b.z < z - 6) continue; const s = big(b), side = L => { for (let a = -1; a <= s; a++) for (let c = -1; c <= s; c++) if ((a < 0 || c < 0 || a === s || c === s) && inside(b.x + a, b.z + c) && L[at(b.x + a, b.z + c)]) return true; return false; }; if (side(was) && !side(now)) return true; }
+    return false;
+  }
+  // shy: by itself. That is tried once at every stage, so ground cleared for something else is not taken later on. After that the player says so, or moves it.
+  growHome(shy) {
+    const h = this.home(); if (this.raid || (shy && h.tried === this.stage)) return false; if (shy && h.t === 'house') h.tried = this.stage;
+    this.wasOpen = null; const to = this.homeRoom(shy); this.wasOpen = null; if (!to) return false; const n = this.homeForm()[1]; [h.x, h.z] = to; h.size = n;
+    for (let a = 0; a < n; a++) for (let c = 0; c < n; c++) this.occ[at(h.x + a, h.z + c)] = h.id;
+    this.resettle(h); this.emit('moved', { b: h.id }); return true;
+  }
+  // When the castle is done the founders move in. It keeps the beds and the room of their old home, whose ground is free again.
+  crown() {
+    const h = this.home(), c = h.t === 'house' && this.buildings.find(b => b.t === 'castle' && b.done); if (!c) return false;
+    this.buildings = [c, ...this.buildings.filter(b => b !== h && b !== c)]; for (let i = 0; i < this.occ.length; i++) if (this.occ[i] === h.id) this.occ[i] = 0;
+    this.resettle(c); this.emit('removed', { id: h.id }); return true;
+  }
+  // Everyone finds their way anew, and nobody is left standing in a wall.
+  resettle(b) {
+    this.known = null; const n = big(b); for (const p of this.people) {
+      p.path = null; if (p.hidden && !p.hurt) p.hidden = false; const x = Math.round(p.x), z = Math.round(p.z); if (x < b.x || z < b.z || x >= b.x + n || z >= b.z + n) continue;
+      let best = null, d = 1e9; for (let a = -3; a < n + 3; a++) for (let c = -3; c < n + 3; c++) { const X = b.x + a, Z = b.z + c, e = Math.hypot(X - p.x, Z - p.z); if (e < d && this.walkable(X, Z)) { best = [X, Z]; d = e; } } if (best) [p.x, p.z] = best;
+    }
+    if (this.raid) for (const f of this.raid.foes) f.path = null;
   }
 
   // Things added after the first release. Old saves get them here too.
@@ -1326,8 +1380,8 @@ class Sim {
   // b.grade: its level, 1 when missing. b.up: being raised to that level now; until then its room and beds stay as they were.
   grade(b) { return b.grade || 1; }
   extra(b) { return b.done || !b.up ? this.grade(b) - 1 : this.grade(b) - 2; }
-  holds(b, n = this.extra(b)) { return b.done || b.up ? (BUILDINGS[b.t].store || 0) * (1 + (RAISES[b.t] ? n : 0)) : 0; }
-  sleeps(b, n = this.extra(b)) { return b.done || b.up ? (BUILDINGS[b.t].beds || 0) + (RAISES[b.t]?.beds || 0) * n : 0; }
+  holds(b, n = this.extra(b)) { return b.done || b.up ? (BUILDINGS[b.t].store || 0) * (1 + (RAISES[b.t] ? n : 0)) + (b.t === 'castle' && b === this.home() ? BUILDINGS.house.store : 0) : 0; }
+  sleeps(b, n = this.extra(b)) { return b.done || b.up ? (BUILDINGS[b.t].beds || 0) + (RAISES[b.t]?.beds || 0) * n + (b.t === 'castle' && b === this.home() ? BUILDINGS.house.beds : 0) : 0; }
   static brisker(n) { return 1 + 0.15 * n; }         // how much faster work goes there, and how much more comes of it
   static richer(n) { return 1 + 0.2 * n; }
   static room(k, n) { return (ROOM[k] || 2) + 2 * n; }    // how many can work there at once
@@ -1546,7 +1600,7 @@ class Sim {
       const pit = this.pit(d.t), at = pit && this.buildings.find(b => b.t === 'quarry' && b.done && here(b) && this.people.filter(q => q !== p && q.task?.b === b.id && q.task.k === 'work').length < this.roomAt(b, 'work'));   // no vein left: the quarry has it too
       return at && this.level(p, 'mine') >= RECIPES[pit].lv ? { k: 'work', r: pit, b: at.id } : null;
     }
-    if (d.k === 'build') { const list = this.buildings.filter(b => !b.done && here(b) && this.level(p, 'build') >= this.hard(b)); if (!list.length) return null; return { k: 'build', b: (list.find(b => b.id === p.task?.b) || list[0]).id }; }
+    if (d.k === 'build') { const list = this.buildings.filter(b => !b.done && !b.raw && here(b) && this.level(p, 'build') >= this.hard(b)); if (!list.length) return null; return { k: 'build', b: (list.find(b => b.id === p.task?.b) || list[0]).id }; }
     if (d.k === 'farm' && this.cold && !this.techs.winter && !this.buildings.some(b => b.t === 'farm' && b.done && b.grow >= 1)) return null;
     const at = d.k === 'work' ? RECIPES[d.r].at : { farm: 'farm', study: 'library', train: 'barracks' }[d.k], n = b => this.people.filter(q => q !== p && q.task?.b === b.id && q.task.k === d.k).length;
     const list = this.buildings.filter(b => b.t === at && b.done && here(b) && n(b) < this.roomAt(b, d.k)); if (!list.length) return null;
@@ -1891,7 +1945,7 @@ class Sim {
     }
     if (task.b) {
       const b = this.building(task.b);
-      if (!b) return 'It is gone';
+      if (!b) return 'It is gone'; const raw = task.k === 'build' && b.raw; if (raw && !this.has(BUILDINGS[b.t].cost)) return this.rawBlock();
       const less = this.skillBlock(p, task) || (task.k === 'sail' ? this.sailBlock(b) : ''); if (less) return less;
       const there = this.people.filter(q => q !== p && q.task?.b === b.id && q.task.k === task.k);
       if (there.length >= (task.k === 'build' ? ROOM.build : this.roomAt(this.building(task.b), task.k))) { const q = there.find(q => q.lent || q.roam); if (!q) return 'No room for more workers there'; this.free(q); q.mull = this.time + 5; }   // those there by themselves make way for someone you send
@@ -1900,6 +1954,7 @@ class Sim {
     if (p.task && LASTING[p.task.k]) p.prev = p.roam ? null : p.task;   // those left to themselves find their own way back to work
     if (LASTING[task.k]) { p.roam = false; p.duty = null; }
     if (LASTING[task.k] || task.k === 'move') { p.prev = null; p.queue = []; }   // a new plan. A single job in between leaves what is lined up alone
+    const site = task.k === 'build' && this.building(task.b); if (site?.raw) { this.pay(BUILDINGS[site.t].cost); delete site.raw; }   // the old hearth is paid for as someone sets about it
     p.task = task; p.path = null; p.prog = 0; p.paid = false; p.note = ''; p.hidden = false;
     if (this.night) { p.awake = LASTING[task.k] || p.awake === true ? true : 'job'; p.abed = false; }   // up for one job, or for the night
     return '';
@@ -1968,7 +2023,7 @@ class Sim {
     const L = LINKS[kind], s = BUILDINGS[t].size; let best = null;
     const gap = (bx, bz, bs) => Math.hypot(Math.max(0, bx - (x + s - 1), x - (bx + bs - 1)), Math.max(0, bz - (z + s - 1), z - (bz + bs - 1)));
     if (!wild) for (const b of this.buildings) if (b.done && b.id !== self && L.from.includes(b.t)) {
-      const S = BUILDINGS[b.t].size, d = gap(b.x, b.z, S); if (d <= L.far && (!best || d < best.d)) best = { x: b.x + (S - 1) / 2, z: b.z + (S - 1) / 2, name: BUILDINGS[b.t].name, d };
+      const S = big(b), d = gap(b.x, b.z, S); if (d <= L.far && (!best || d < best.d)) best = { x: b.x + (S - 1) / 2, z: b.z + (S - 1) / 2, name: BUILDINGS[b.t].name, d };
     }
     if (L.pond) for (let a = -L.pond; a < s + L.pond; a++) for (let c = -L.pond; c < s + L.pond; c++) {
       const X = x + a, Z = z + c; if (!inside(X, Z) || this.ground[at(X, Z)] !== 1 || !this.seen[regionOf(X, Z)] || this.puddles.has(at(X, Z))) continue;
@@ -2010,7 +2065,7 @@ class Sim {
     const next = j => DIRS.map(([a, c]) => [j % W + a, Math.floor(j / W) + c]).filter(([a, c]) => inside(a, c)).map(([a, c]) => at(a, c));
     const reach = (from, not) => { const out = [from], had = new Set([from, not]); for (const j of out) for (const q of next(j)) if (!had.has(q) && land(q)) { had.add(q); out.push(q); } return out.length; };
     const by = next(i).filter(land); if (by.length && reach(by[0], i) !== reach(i) - 1) return 'That would cut the land in two. Build a bridge across first';
-    for (const q of next(i)) { const b = this.occ[q] && this.building(this.occ[q]); if (!b || BUILDINGS[b.t].path) continue; const S = BUILDINGS[b.t].size; let way = false; for (let a = 0; a < S && !way; a++) way = [[b.x + a, b.z - 1], [b.x + a, b.z + S], [b.x - 1, b.z + a], [b.x + S, b.z + a]].some(([X, Z]) => inside(X, Z) && at(X, Z) !== i && land(at(X, Z))); if (!way) return `Nobody could get to the ${BUILDINGS[b.t].name.toLowerCase()}`; }
+    for (const q of next(i)) { const b = this.occ[q] && this.building(this.occ[q]); if (!b || BUILDINGS[b.t].path) continue; const S = big(b); let way = false; for (let a = 0; a < S && !way; a++) way = [[b.x + a, b.z - 1], [b.x + a, b.z + S], [b.x - 1, b.z + a], [b.x + S, b.z + a]].some(([X, Z]) => inside(X, Z) && at(X, Z) !== i && land(at(X, Z))); if (!way) return `Nobody could get to the ${BUILDINGS[b.t].name.toLowerCase()}`; }
     return '';
   }
   digHere(x, z) {                          // marks a square, or takes the mark back
@@ -2204,7 +2259,7 @@ class Sim {
   }
   // dig: things in the way are fine, the builder digs them up first. Fish and other buildings never are.
   canPlace(t, x, z, dig, self) {            // self: a building being moved, which may overlap where it stood
-    const s = BUILDINGS[t].size; if (BUILDINGS[t].path) return !this.pathBlock(t, x, z, self); if (BUILDINGS[t].float) return !this.boatBlock(x, z, self);
+    const s = self && this.building(self) ? big(this.building(self)) : BUILDINGS[t].size; if (BUILDINGS[t].path) return !this.pathBlock(t, x, z, self); if (BUILDINGS[t].float) return !this.boatBlock(x, z, self);
     for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) {
       const X = x + a, Z = z + b;
       if (!inside(X, Z) || !this.seen[regionOf(X, Z)]) return false;
@@ -2275,8 +2330,8 @@ class Sim {
     for (let a = -5; a <= 6; a++) for (let c = -5; c <= 6; c++) if (this.walkable(h.x + a, h.z + c)) dry.push([h.x + a, h.z + c]); dry.sort((a, b) => Math.hypot(a[0] - h.x, a[1] - h.z) - Math.hypot(b[0] - h.x, b[1] - h.z)); if (!dry.length) return;
     for (const p of this.people) { const x = Math.round(p.x), z = Math.round(p.z); if ((this.ground[at(x, z)] !== 1 || this.walkable(x, z)) && this.route(x, z, home, [h.x, h.z, 5], true)) continue; [p.x, p.z] = dry[p.id % Math.min(4, dry.length)]; p.path = null; p.hidden = false; }
   }
-  inTheWay(t, x, z) {
-    const out = [], s = BUILDINGS[t].size; if (BUILDINGS[t].float) return out;
+  inTheWay(t, x, z, s = BUILDINGS[t].size) {
+    const out = []; if (BUILDINGS[t].float) return out;
     for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) if (inside(x + a, z + c) && this.nodes.has(at(x + a, z + c))) out.push(this.nodes.get(at(x + a, z + c)));
     return out;
   }
@@ -2321,9 +2376,11 @@ class Sim {
   }
   lineUp(id) { const b = this.building(id); if (!b) return; delete b.own; this.dirty.add(-1); }
   swing(id, rot) { const b = this.building(id); if (!b) return false; b.rot = (rot ?? this.lie(b) + 1) & 3; if (BUILDINGS[b.t].path) { b.own = true; this.dirty.add(-1); } this.emit('turned', { b: id }); return true; }   // free, any time
-  // Moving a building is always free. It is put up again at the new spot.
+  // Moving a building is always free. It is put up again at the new spot. The founders' home and their fire move at once.
+  roams(b) { return !!BUILDINGS[b.t].roams || (b === this.home() && b.done); }
+  rawBlock() { const C = BUILDINGS.camp.cost; return `Bring in ${C.wood} wood and ${C.stone} stone first`; }   // for the old hearth
   moveBlock(b) {
-    if (BUILDINGS[b.t].roams) return '';
+    if (this.roams(b)) return '';
     if (BUILDINGS[b.t].fixed) return 'This stays where it is';
     if (!b.done) return 'Finish it first';
     if (this.raid) return 'Not while raiders are about';
@@ -2332,12 +2389,13 @@ class Sim {
   }
   move(id, x, z, rot, now) {               // now: at once, on ground with nothing to dig up. Used while everything can be moved
     const b = this.building(id); if (!b || this.moveBlock(b) || (b.x === x && b.z === z) || !this.canPlace(b.t, x, z, !now, id)) return false;
-    const roams = BUILDINGS[b.t].roams || BUILDINGS[b.t].float || now, path = BUILDINGS[b.t].path, dig = path ? [] : this.inTheWay(b.t, x, z), s = BUILDINGS[b.t].size; delete b.dig; if (path) this.shoo(at(x, z)); if (BUILDINGS[b.t].float) { this.berth(x, z); b.at = b.path = null; b.home = false; b.hold = 0; }
+    const roams = this.roams(b) || BUILDINGS[b.t].float || now, path = BUILDINGS[b.t].path, s = big(b), dig = path ? [] : this.inTheWay(b.t, x, z, s); delete b.dig; if (path) this.shoo(at(x, z)); if (BUILDINGS[b.t].float) { this.berth(x, z); b.at = b.path = null; b.home = false; b.hold = 0; }
     if (roams) dig.forEach(n => this.uproot(n)); else if (dig.length) b.dig = dig.map(n => n.i);
     const on = this.layer(b.t); for (let i = 0; i < on.length; i++) if (on[i] === id) on[i] = 0;
     for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) on[at(x + a, z + c)] = id;
     if (rot != null) b.rot = rot & 3;
     Object.assign(b, { x, z }, roams || path ? {} : { done: false, prog: 0, effort: 0, moved: true, mended: true }); this.known = null;   // mended: putting it up again teaches nothing new
+    if (b === this.home()) this.growHome();
     for (const p of this.people) { p.path = null; if (p.hidden && !p.hurt) p.hidden = false; }
     if (this.raid) for (const f of this.raid.foes) f.path = null;
     if (b.t === 'bridge') this.rescue();
@@ -2348,13 +2406,13 @@ class Sim {
   groupBlock(b) { return BUILDINGS[b.t].float || BUILDINGS[b.t].water ? 'This stays on the water' : this.moveBlock(b); }
   groupBad(ids, plants, dx, dz) {          // the squares, as 'x,z', where something can't stand. Where the group itself stands now is free
     const own = new Set(ids), go = new Set(plants), bad = [], one = (x, z, t = 'farm') => { const i = inside(x, z) ? at(x, z) : -1; if (i < 0 || !this.seen[regionOf(x, z)] || this.ground[i] === 1 || this.onTile(t, i, id => own.has(id)) || (this.nodes.has(i) && !go.has(i))) bad.push(`${x},${z}`); };
-    for (const id of ids) { const b = this.building(id), s = b ? BUILDINGS[b.t].size : 0; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) one(b.x + dx + a, b.z + dz + c, b.t); }
+    for (const id of ids) { const b = this.building(id), s = b ? big(b) : 0; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) one(b.x + dx + a, b.z + dz + c, b.t); }
     for (const i of plants) one(i % W + dx, Math.floor(i / W) + dz); return bad;
   }
   moveGroup(ids, plants, dx, dz) {
     if ((!dx && !dz) || this.raid || plants.some(i => !Sim.moves(this.nodes.get(i)) || this.nodes.get(i).plan) || ids.some(id => !this.building(id) || this.groupBlock(this.building(id))) || this.groupBad(ids, plants, dx, dz).length) return false;
     const to = new Map();
-    const bs = ids.map(id => this.building(id)), ns = plants.map(i => this.nodes.get(i)), tiles = f => { for (const b of bs) { const s = BUILDINGS[b.t].size; for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) f(at(b.x + a, b.z + c), b); } };
+    const bs = ids.map(id => this.building(id)), ns = plants.map(i => this.nodes.get(i)), tiles = f => { for (const b of bs) { const s = big(b); for (let a = 0; a < s; a++) for (let c = 0; c < s; c++) f(at(b.x + a, b.z + c), b); } };
     tiles((i, b) => { this.layer(b.t)[i] = 0; }); for (const b of bs) { delete b.dig; b.x += dx; b.z += dz; } tiles((i, b) => { this.layer(b.t)[i] = b.id; });
     for (const n of ns) this.nodes.delete(n.i);
     for (const n of ns) { const i = n.i; n.rot = (n.rot ?? Sim.facing(i)) & 7; n.look = n.look ?? i; n.i = i + dx + dz * W; to.set(i, n.i); this.nodes.set(n.i, n); }
@@ -2368,7 +2426,7 @@ class Sim {
   }
   demolish(id, more) {                     // more: others go too, so look after stranded people later
     const b = this.building(id);
-    if (!b || BUILDINGS[b.t].fixed || ((b.t === 'bridge' || BUILDINGS[b.t].wall) && this.raid)) return false;
+    if (!b || BUILDINGS[b.t].fixed || b === this.home() || ((b.t === 'bridge' || BUILDINGS[b.t].wall) && this.raid)) return false;
     if (b.broke) { this.buildings = this.buildings.filter(o => o !== b); this.known = null; this.occ[at(b.x, b.z)] = 0; this.emit('removed', { id }); return true; }   // nothing left worth keeping
     if (b.base) this.unsettle(b); if (b.up) this.unraise(id); for (let g = 2; g <= this.grade(b); g++) { const M = this.raiseCost(b, g); for (const k in M) this.gain0(k, Math.floor(M[k] / 2)); }   // half of what its levels took as well
     const C = BUILDINGS[b.t].cost, cheap = b.cheap ? BUILDINGS[b.t].eff / Object.values(C).reduce((a, n) => a + n, 0) : 1;   // cheap: built before prices went up, so it gives back about what it cost
@@ -2622,7 +2680,7 @@ class Sim {
   }
   // Where the next band will come in. It is settled when they are first seen, and again if a wall has shut that way since.
   entry() {
-    const h = this.buildings[0], size = BUILDINGS[h.t].size, home = this.beside(h.x, h.z, size), edges = this.fronts().spots; let from = null;
+    const h = this.buildings[0], size = big(h), home = this.beside(h.x, h.z, size), edges = this.fronts().spots; let from = null;
     if (this.front && (edges.length ? edges.includes(at(...this.front)) : this.rim(...this.front))) return this.front;
     for (let i = 0; i < 12 && !from && edges.length; i++) { const k = pick(edges, Math.random), e = [k % W, Math.floor(k / W)]; if (this.route(...e, home, [h.x + 1, h.z + 1, size], false, 1)) from = e; }
     // Every way shut with something that is no wall, such as a picket fence, trees, houses or a moat: they come all the same, over whatever is easiest.
@@ -2650,7 +2708,7 @@ class Sim {
   fallIn(p, dt) {
     const M = this.muster, [x, z] = M.at[p.id] || [M.x, M.z], b = this.post(p); p.act = '';
     if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.25); }
-    if (b && b.done && this.fits(p, b)) { if (p.up === b.id) return; if (!(p.lost > this.time)) { const r = this.goTo(p, b.x, b.z, BUILDINGS[b.t].size); if (r) p.up = b.id; if (r != null) return; p.lost = this.time + 15; } }   // guards go up to their post
+    if (b && b.done && this.fits(p, b)) { if (p.up === b.id) return; if (!(p.lost > this.time)) { const r = this.goTo(p, b.x, b.z, big(b)); if (r) p.up = b.id; if (r != null) return; p.lost = this.time + 15; } }   // guards go up to their post
     if (Math.hypot(p.x - x, p.z - z) > 0.6) { if ((p.seek = (p.seek || 0) - dt) > 0) return; p.seek = 2; const w = this.route(p.x, p.z, (a, c) => a === x && c === z, [x, z, 1], false, -1) || this.route(p.x, p.z, (a, c) => a === x && c === z, [x, z, 1], true, -1); p.path = w?.length ? w : null; return; }
     p.face = this.front || [x, z];
   }
@@ -2765,7 +2823,7 @@ class Sim {
         const open = f.kind === 'brute' && !R0.wrecked ? this.buildings.filter(o => o.done && !BUILDINGS[o.t].fixed && !BUILDINGS[o.t].unique && !BUILDINGS[o.t].decor && !BUILDINGS[o.t].path) : [];
         b = this.nearestOf(open.length ? open : this.buildings.filter(o => o.done && BUILDINGS[o.t].store), f); if (!b) { f.leave = true; continue; } f.aim = b.id;
       }
-      const there = this.goTo(f, b.x, b.z, BUILDINGS[b.t].size);
+      const there = this.goTo(f, b.x, b.z, big(b));
       if (there === null) { f.leave = true; continue; }
       if (!there) continue;
       f.act = 'fight'; f.job += dt;
@@ -2809,7 +2867,7 @@ class Sim {
       if (!f.exit) return this.away1(f); to = f.exit;
     } else {
       let b = f.aim && this.building(f.aim); if (!b || !b.done) { b = this.nearestOf(this.buildings.filter(o => o.done && BUILDINGS[o.t].store), f); if (!b) { f.leave = true; return; } f.aim = b.id; }
-      const m = (BUILDINGS[b.t].size - 1) / 2, cx = b.x + m, cz = b.z + m, d = Math.hypot(cx - f.x, cz - f.z), r = m + 1.1;
+      const m = (big(b) - 1) / 2, cx = b.x + m, cz = b.z + m, d = Math.hypot(cx - f.x, cz - f.z), r = m + 1.1;
       if (d <= r + 0.05) { f.path = null; f.act = 'fight'; f.face = [cx, cz]; f.job += dt; if (f.job > 7) { f.job = 0; this.grab(f); } return; }   // within reach of every blade while it feeds
       to = [cx + (f.x - cx) / d * r, cz + (f.z - cz) / d * r];
     }
@@ -2819,7 +2877,7 @@ class Sim {
   shelter(p, dt) {
     if (p.hidden) return; p.act = '';
     if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.5); }
-    const b = this.nearestOf(this.buildings.filter(o => o.done && BUILDINGS[o.t].beds), p); if (b && this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true)) p.hidden = true;
+    const b = this.nearestOf(this.buildings.filter(o => o.done && BUILDINGS[o.t].beds), p); if (b && this.goTo(p, b.x, b.z, big(b), true)) p.hidden = true;
   }
   // While raiders are about, everyone drops their work and fights. Nobody has to be told.
   // Is a raider near enough to the town to be worth going out for? With walls or towers up, people let them come, but whoever hurts someone (f.shot) is dealt with.
@@ -2830,9 +2888,9 @@ class Sim {
     let W0 = this.weapon(p); const b = this.post(p);
     if (b && b.done && this.fits(p, b)) {   // to their post, and stay there
       const G = BUILDINGS[b.t].guard;
-      if (p.up !== b.id) { if (!(p.lost > this.time)) { if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.5); } const r = this.goTo(p, b.x, b.z, BUILDINGS[b.t].size); if (r) p.up = b.id; if (r != null) return; p.lost = this.time + 15; } }   // no way there: fight on the ground
+      if (p.up !== b.id) { if (!(p.lost > this.time)) { if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.5); } const r = this.goTo(p, b.x, b.z, big(b)); if (r) p.up = b.id; if (r != null) return; p.lost = this.time + 15; } }   // no way there: fight on the ground
       else {
-        const mid = (BUILDINGS[b.t].size - 1) / 2, o = { x: b.x + mid, z: b.z + mid }; if (G.every) { const f = this.nearestOf(this.raid.foes.filter(q => q.wait <= 0), o, G.far); if (f) { p.act = 'fight'; p.face = [f.x, f.z]; this.train(p, 'fight', dt * 8); } return; }
+        const mid = (big(b) - 1) / 2, o = { x: b.x + mid, z: b.z + mid }; if (G.every) { const f = this.nearestOf(this.raid.foes.filter(q => q.wait <= 0), o, G.far); if (f) { p.act = 'fight'; p.face = [f.x, f.z]; this.train(p, 'fight', dt * 8); } return; }
         const f = this.nearestOf(this.raid.foes.filter(q => q.wait <= 0), o, W0.far + G.far); if (!f) return;
         p.act = 'fight'; p.face = [f.x, f.z]; this.train(p, 'fight', dt * 8); if (p.cool <= 0) { p.cool = W0.every; this.emit('blow', { x: o.x, z: o.z, tx: f.x, tz: f.z, up: f.high, far: true, high: true, boom: p.gear === 'musket' }); this.hitFoe(f, this.blow(p) * G.dmg * (FOES[f.kind].fly ? 1.5 : 1) * Sim.richer(this.extra(b))); }
         return;
@@ -3023,7 +3081,7 @@ class Sim {
     if ((p.rest = (p.rest || 0) - dt) > 0) return;
     p.rest = 8 + Math.random() * 25;
     const B = this.base(p), spots = this.buildings.filter(b => b.done && !BUILDINGS[b.t].path && (!B || this.within(B, b.x, b.z))), b = pick(spots, Math.random); if (!b || (!B && Math.hypot(b.x - p.x, b.z - p.z) > 26)) return;
-    const size = BUILDINGS[b.t].size, path = this.route(p.x, p.z, this.beside(b.x, b.z, size), [b.x + (size - 1) / 2, b.z + (size - 1) / 2, size]);
+    const size = big(b), path = this.route(p.x, p.z, this.beside(b.x, b.z, size), [b.x + (size - 1) / 2, b.z + (size - 1) / 2, size]);
     if (path?.length) p.path = path; p.face = [b.x + (size - 1) / 2, b.z + (size - 1) / 2];
   }
 
@@ -3031,7 +3089,7 @@ class Sim {
     if (p.hidden) return;
     const home = this.bunk(p);
     const b = home || this.buildings.find(o => o.t === 'camp');
-    const r = this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true);
+    const r = this.goTo(p, b.x, b.z, big(b), true);
     if (r) { p.act = 'sleep'; if (home) p.hidden = true; }
   }
 
@@ -3134,7 +3192,7 @@ class Sim {
   deliver(p) {
     if (!p.carry) return true;
     const b = this.buildings.filter(o => o.done && BUILDINGS[o.t].store).sort((m, n) => Math.hypot(m.x - p.x, m.z - p.z) - Math.hypot(n.x - p.x, n.z - p.z))[0];
-    if (!this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true)) return false;
+    if (!this.goTo(p, b.x, b.z, big(b), true)) return false;
     const haul = p.carry.haul; if (haul) { p.carry.n = Object.entries(haul).reduce((n, [k, m]) => n + m * FISH[k].food, 0); }
     const kind = haul ? null : p.carry.kind, each = FISH[kind]?.food || 1, fish = p.task?.k === 'gather' && NODES[p.task.t].job === 'fish' || kind in FISH || !!haul;
     if (haul || GOODS[kind]?.price > 2) { const over = this.res.food + p.carry.n * each * (fish && this.knows('smoke') ? 1.25 : 1) - this.cap(); if (over > 0) { this.res.food -= Math.min(over, this.plain()); this.larder(); } }   // plain food makes way
@@ -3158,7 +3216,7 @@ class Sim {
     if (!b) { this.finish(p); return null; }
     if (!b.done && t.k !== 'build') { p.act = ''; p.path = null; p.note = `Waiting for the ${BUILDINGS[b.t].name.toLowerCase()} to be put up`; return null; }
     if (p.note.startsWith('Waiting for the ')) p.note = '';
-    const r = this.goTo(p, b.x, b.z, BUILDINGS[b.t].size, true);
+    const r = this.goTo(p, b.x, b.z, big(b), true);
     return r ? b : null;
   }
 
@@ -3205,10 +3263,11 @@ class Sim {
       if (b.prog < 1) return;
       b.prog = 1; b.done = true; this.known = null; delete b.dig;
       if (!b.mended) { b.mended = true; this.train(p, 'build', BUILDINGS[b.t].eff * MAKING); }   // not again for repairs
-      const up = b.up; delete b.up; this.emit('built', { b: b.id, up });
+      const up = b.up; delete b.up; this.emit('built', { b: b.id, up }); if (b.t === 'castle' && this.crown()) this.emit('home', { castle: true });
+      const o = b.t === 'camp' && this.tale?.places.find(q => q.k === 'ring' && q.hearth); if (o && !o.done) Object.assign(o, { f: 1, done: true, by: p.name, look: p.look, sex: p.sex, founder: !!p.founder });
       if (BUILDINGS[b.t].machine) b.r = b.r || Object.keys(RECIPES).find(k => RECIPES[k].at === b.t) || null;
     }
-    const next = this.buildings.find(o => !o.done && this.level(p, 'build') >= this.hard(o));
+    const next = this.buildings.find(o => !o.done && !o.raw && this.level(p, 'build') >= this.hard(o));
     if (next) { t.b = next.id; t.spent = 0; return; }
     if (p.crew && !p.roam && b.t === 'farm' && !this.workersAt(b.id, 'farm') && !p.prev) { p.task = { k: 'farm', b: b.id }; return; }
     this.finish(p);
@@ -3367,9 +3426,10 @@ class Sim {
   }
   newDecree() { this.decreeBase = { ...this.got }; this.decreeLands = Math.min(N * N, this.explored() + 2); }
 
-  goals() { return (this.stage === 6 ? this.decreeGoals() : STAGES[this.stage].goals).map(([text, f, tip]) => { const [have, want] = f(this); return { text, tip, have: Math.min(have, want), want, done: have >= want }; }); }
+  goals() { const first = this.stage === 1 && this.tale?.places?.some(q => q.hearth) ? [HEARTH] : []; return (this.stage === 6 ? this.decreeGoals() : first.concat(STAGES[this.stage].goals)).map(([text, f, tip]) => { const [have, want] = f(this); return { text, tip, have: Math.min(have, want), want, done: have >= want }; }); }
   checkGoals() {
-    Story.tick(this);
+    Story.tick(this); const own = this.home(); if (own.t === 'house' && big(own) < this.homeForm()[1] && own.hint !== this.stage) { own.hint = this.stage; this.emit('say', { text: 'Your home could be bigger, but there is no room beside it. Tap it to see what it needs' }); }
+    const hearth = this.stage === 1 && this.buildings.find(b => b.raw); if (hearth && !hearth.told && this.has(BUILDINGS.camp.cost)) { hearth.told = true; this.emit('say', { text: 'There is enough wood and stone. Tap the old stones to build the ring', good: true }); }
     const g = this.goals(), step = `${this.stage}.${this.stage === 6 ? this.decree : 0}`;
     if (this.gifts?.step !== step) this.gifts = { step, got: [] };       // which goals have had their gift, so none is given twice
     const fresh = g.map((o, i) => i).filter(i => g[i].done && !this.gifts.got.includes(i));
@@ -3379,7 +3439,7 @@ class Sim {
     }
     if (!g.every(o => o.done)) return;
     if (this.stage < 6) {
-      this.stage++; this.emit('stage', { stage: this.stage }); this.rollRecruits();
+      this.stage++; this.growHome(true); this.emit('stage', { stage: this.stage }); this.rollRecruits();
       if (this.stage === 6) this.newDecree();
     } else {
       const gold = 60 + 20 * this.decree;
@@ -3424,6 +3484,7 @@ class Sim {
     for (const b of this.buildings) if (b.r && !RECIPES[b.r]) { b.r = Object.keys(RECIPES).find(k => RECIPES[k].at === b.t) || null; b.paid = false; b.work = 0; }
     for (const p of this.people) for (const q of ['task', 'prev']) if (p[q]?.k === 'work' && !RECIPES[p[q].r]) { p[q] = p[q].r === 'qstone' ? { k: 'gather', t: 'rock' } : null; if (q === 'task') { p.paid = false; p.work = 0; p.path = null; } }
     for (const p of this.people) if (p.queue) p.queue = p.queue.filter(({ task: t }) => t.k === 'gather' ? NODES[t.t] : t.k === 'work' ? RECIPES[t.r] : this['do_' + t.k]);
+    this.buildings.forEach((b, i) => { if (b.size != null && !(i === 0 && b.t === 'house' && [2, 3, 4].includes(b.size))) delete b.size; });
     this.makeWorld();
     for (const i of [...this.nodes.keys()]) if (this.seen[regionOf(i % W, Math.floor(i / W))]) this.nodes.delete(i);
     for (let [i, t, amt, back, how, rot, sown, look] of nodes) {
@@ -3434,9 +3495,9 @@ class Sim {
       if (how === 'plan') n.plan = true; else if (how) { if (/young/.test(how)) n.young = true; if (/cut/.test(how)) n.cut = true; }
       this.nodes.set(i, n);
     }
-    for (const b of this.buildings) for (let a = 0; a < BUILDINGS[b.t].size; a++) for (let c = 0; c < BUILDINGS[b.t].size; c++) this.layer(b.t)[at(b.x + a, b.z + c)] = b.id;
+    for (const b of this.buildings) for (let a = 0; a < big(b); a++) for (let c = 0; c < big(b); c++) this.layer(b.t)[at(b.x + a, b.z + c)] = b.id;
     for (const o of Story.stands(this)) if (Story.tiles(o).every(([x, z]) => !this.occ[at(x, z)] && this.ground[at(x, z)] !== 1)) Story.mark(this, o, true); else o.gone = true;
-    this.was = null; this.flood(); this.about = this.lacks = null;
+    this.was = null; this.flood(); this.about = this.lacks = null; this.crown(); this.growHome(true);
     for (const p of this.people) { if (p.taught?.job && !p.mentors) p.mentors = { [p.taught.job]: p.taught.by }; delete p.taught; delete p.pupil; }   // pairs from when mentors found their own pupils
     if (this.recruits.some(r => !r.also || !r.post || !this.isTrade(r.post) || r.gift === undefined || (r.gift && !this.freeGifts().includes(r.gift)))) this.rollRecruits();
     for (const p of this.hands()) if (!p.founder && p.came === undefined) { p.came = {}; for (const j in JOBS) p.came[j] = Math.max(1, Math.round(this.level(p, j) * 0.7)); p.fee = { food: 60 }; }   // recruited before this was kept track of: a fair guess
@@ -3446,7 +3507,7 @@ class Sim {
 }
 
 Sim.lap = a => Math.atan2(Math.sin(a), Math.cos(a));   // any angle as one between half a turn left and right
-Object.assign(Sim, { SEA, SHOAL, SAILOR, MENTOR, TAUGHT, CHEAP, AID, STEEP, tradeOf, tradeLv, dutyOf, PARTY, SPADE, LAKE, STEADY, SPELL, JOIN, FALLEN, TOLL, QUEUE, DIRS, LONGEST, BARGAIN, TRIPLE, DECORS, LORE, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SEEN, RALLY, REACH, RANKS, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, DAY, NIGHT, at, inside, regionOf, ringOf, rng });
+Object.assign(Sim, { big, SEA, SHOAL, SAILOR, MENTOR, TAUGHT, CHEAP, AID, STEEP, tradeOf, tradeLv, dutyOf, PARTY, SPADE, LAKE, STEADY, SPELL, JOIN, FALLEN, TOLL, QUEUE, DIRS, LONGEST, BARGAIN, TRIPLE, DECORS, LORE, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SEEN, RALLY, REACH, RANKS, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, DAY, NIGHT, at, inside, regionOf, ringOf, rng });
 if (typeof module !== 'undefined') module.exports = Sim; else globalThis.Sim = Sim;
 })();
 
@@ -3945,6 +4006,49 @@ const Models = (() => {
     k.smoke = [-0.42, 2.3, -0.35];
     return k;
   }
+  // ---------- the founders' home before and after it was a cottage ----------
+  function shack() {
+    const G = '#8a7a66', D = '#6f5f4e', k = kit().box(1.6, 0.05, 1.5, C.yard, 0, 0, 0);
+    k.box(1.2, 0.84, 1.0, C.dark, 0, 0.04, -0.05);                                                        // the dark inside, seen between the boards
+    for (let i = 0; i < 8; i++) { const x = -0.57 + i * 0.163, h = 0.8 + (i * 5 % 4) * 0.04; if (i !== 6) k.box(0.15, h, 0.05, i % 3 ? G : D, x, 0.04, 0.48, 0, 0, (i % 2 ? 1 : -1) * 0.02); k.box(0.15, 0.86, 0.05, i % 2 ? G : D, x, 0.04, -0.58); }
+    for (let i = 0; i < 6; i++) for (const e of [-1, 1]) if (!(e > 0 && i === 3)) k.box(0.05, 0.82 + (i % 3) * 0.03, 0.16, i % 2 ? D : G, e * 0.62, 0.04, -0.48 + i * 0.18, 0, 0, e * 0.03);
+    k.roof(1.62, 0.62, 1.4, C.thatch, 0, 0.82, -0.05, 0, D);
+    k.box(0.5, 0.05, 0.42, C.dark, 0.4, 1.11, 0.2, 0, 0, -0.65).box(0.56, 0.035, 0.1, G, 0.42, 1.14, 0.08, 0, 0.15, -0.65).box(0.52, 0.035, 0.1, D, 0.42, 1.14, 0.3, 0, -0.1, -0.65);   // a hole, badly boarded
+    k.box(0.36, 0.62, 0.05, C.wood, -0.14, 0.04, 0.55, 0, 0.3, 0.1).box(0.34, 0.05, 0.03, D, -0.14, 0.2, 0.6, 0, 0.3, 0.5);           // the door hangs from one hinge
+    k.box(0.32, 0.07, 0.04, G, 0.42, 0.42, 0.53, 0, 0, 0.3).box(0.32, 0.07, 0.04, D, 0.42, 0.44, 0.54, 0, 0, -0.35);
+    beam(k, [0.98, 0.02, 0.25], [0.6, 0.86, 0.1], 0.07, C.timber); k.cyl(0.07, 0.08, 0.5, C.stone2, -0.4, 1.1, -0.3, 6, 0, 0, 0.14);
+    k.box(0.6, 0.04, 0.12, G, 0.35, 0.05, 0.84, 0, 0.5).box(0.5, 0.04, 0.12, D, 0.5, 0.08, 0.8, 0, -0.3).crate(-0.72, 0.68, 0.2).tuft(-0.7, 0.05, 0.2, '#4d7a33', '#9cc05c').tuft(0.78, 0.04, -0.4, '#4d7a33', '#9cc05c');
+    k.smoke = [-0.46, 1.65, -0.3]; return k;
+  }
+  function greathouse() {
+    const R = C.blue, k = kit().box(2.75, 0.1, 2.6, C.stone2, 0, 0, 0).box(2.1, 0.78, 1.6, C.stone, 0, 0.1, -0.25);
+    framed(k, 2.24, 0.8, 1.74, 0, 0.88, -0.25); k.roof(2.05, 1.05, 2.7, R, 0, 1.66, -0.25, Math.PI / 2);
+    k.box(0.98, 0.78, 0.9, C.stone, -0.5, 0.1, 0.62); framed(k, 1.06, 0.8, 0.96, -0.5, 0.88, 0.62); k.roof(1.36, 0.86, 1.7, R, -0.5, 1.66, 0.42);   // the wing in front
+    k.door(-0.5, 0.1, 1.08, 0, 0.62).pane(0.3, 0.32, -0.72, 1.36, 1.11).pane(0.3, 0.32, -0.28, 1.36, 1.11).pane(0.2, 0.24, -0.5, 1.98, 1.13);
+    for (const x of [0.36, 0.82]) k.pane(0.28, 0.32, x, 1.36, 0.63).pane(0.24, 0.26, x, 0.56, 0.56); for (const e of [-1, 1]) k.pane(0.28, 0.32, e * 1.13, 1.36, -0.25, Math.PI / 2);
+    k.box(0.3, 1.1, 0.3, C.stone, 0.75, 1.9, -0.6).box(0.38, 0.09, 0.38, C.stone2, 0.75, 2.98, -0.6).cyl(0.07, 0.08, 0.1, C.brick, 0.75, 3.06, -0.6, 7);
+    k.barrel(0.62, 0.84).barrel(0.9, 0.78).crate(1.1, 0.98, 0.26).flag(-1.22, 0.05, 1.12, 1.9, C.red); bush(k, 1.24, -1.1, 0.2); bush(k, -1.26, -0.3, 0.2); posy(k, 0.06, 1.16); posy(k, -1.1, 1.18);
+    k.smoke = [0.75, 3.2, -0.6]; return k;
+  }
+  function manorhouse() {
+    const R = C.blue, k = kit().box(2.85, 0.14, 2.75, C.stone2, 0, 0, 0).box(2.3, 1.0, 1.5, C.stone, 0, 0.14, -0.4);
+    framed(k, 2.36, 0.85, 1.56, 0, 1.14, -0.4); k.roof(1.95, 1.05, 2.72, R, 0, 1.99, -0.4, Math.PI / 2);
+    for (const e of [-1, 1]) { k.box(0.84, 1.0, 1.0, C.brick, e * 0.82, 0.14, 0.62); framed(k, 0.88, 0.7, 1.02, e * 0.82, 1.14, 0.62); k.roof(1.14, 0.8, 1.6, R, e * 0.82, 1.84, 0.42).pane(0.32, 0.36, e * 0.82, 1.52, 1.14).pane(0.3, 0.4, e * 0.82, 0.68, 1.13); }
+    k.box(0.72, 0.09, 0.3, C.stone2, 0, 0.14, 0.62).box(0.72, 0.07, 0.62, C.stone2, 0, 1.0, 0.62).cyl(0.05, 0.06, 0.8, C.marble, -0.28, 0.2, 0.86, 8).cyl(0.05, 0.06, 0.8, C.marble, 0.28, 0.2, 0.86, 8).door(0, 0.2, 0.38, 0, 0.7).pane(0.4, 0.4, 0, 1.52, 0.4);
+    tower(k, 1.12, -1.0, 0.3, 2.7, R); k.flag(1.12, 3.5, -1.0, 0.6, C.gold).pane(0.14, 0.28, 1.12, 2.2, -0.68);
+    for (const x of [-0.7, 0.4]) k.box(0.26, 0.95, 0.26, C.brick, x, 2.35, -0.7).box(0.34, 0.08, 0.34, C.stone2, x, 3.28, -0.7);
+    bush(k, -0.36, 1.24, 0.15); bush(k, 0.36, 1.24, 0.15); posy(k, -1.2, 1.28); posy(k, 1.2, 1.28); k.smoke = [-0.7, 3.45, -0.7]; return k;
+  }
+  function keep() {
+    const R = C.blue, k = kit().box(3.8, 0.14, 3.8, C.stone2, 0, 0, 0);
+    k.box(2.2, 1.7, 1.9, C.stone, 0, 0.14, -0.55).box(2.34, 0.12, 2.04, C.stone2, 0, 0.98, -0.55).box(2.38, 0.12, 2.08, C.stone2, 0, 1.82, -0.55);
+    for (const e of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(0.2, 0.18, 0.13, C.stone, -0.95 + i * 0.38, 1.94, -0.55 + e * 0.98); for (let i = 0; i < 5; i++) k.box(0.13, 0.18, 0.2, C.stone, e * 1.12, 1.94, -1.35 + i * 0.4); }
+    k.roof(1.5, 0.75, 1.75, R, 0, 1.94, -0.55); for (const [x, z] of [[-1.15, -1.5], [1.15, 0.4]]) tower(k, x, z, 0.32, 2.2, R); k.flag(1.15, 3.0, 0.4, 0.6, C.gold);
+    k.box(1.0, 1.0, 0.8, C.stone, 0, 0.14, 0.85).box(1.1, 0.1, 0.9, C.stone2, 0, 1.12, 0.85); for (const x of [-0.42, -0.14, 0.14, 0.42]) k.box(0.15, 0.16, 0.13, C.stone, x, 1.22, 1.25);
+    k.box(0.5, 0.7, 0.08, C.dark, 0, 0.14, 1.23).box(0.64, 0.09, 0.14, C.stone2, 0, 0.84, 1.24).box(0.8, 0.09, 0.3, C.stone2, 0, 0.08, 1.44);
+    for (const e of [-1, 1]) { k.box(0.24, 0.55, 0.03, C.red, e * 0.76, 1.08, 0.42).box(0.24, 0.06, 0.035, C.gold, e * 0.76, 1.08, 0.42).pane(0.16, 0.32, e * 1.12, 1.45, -0.6, Math.PI / 2); k.box(0.9, 0.7, 1.0, C.brick, e * 1.26, 0.14, 1.2).roof(1.15, 0.58, 1.25, R, e * 1.26, 0.84, 1.2).pane(0.28, 0.32, e * 1.26, 0.54, 1.72); }
+    bush(k, -0.6, 1.7, 0.14); bush(k, 0.6, 1.7, 0.14); k.smoke = [0.4, 2.8, -1.0]; return k;
+  }
   function tower(k, x, z, r, h, roofC, seg = 10) {
     k.cyl(r, r * 1.1, h, C.stone, x, 0, z, seg).cyl(r * 1.22, r * 1.1, 0.16, C.stone2, x, h - 0.04, z, seg).tiles(r * 1.4, r * 2.3, roofC, x, h + 0.12, z, seg).ball(0.05, C.gold, x, h + 0.14 + r * 2.3, z);
     return k;
@@ -3991,7 +4095,8 @@ const Models = (() => {
   // The mark of the Old Kingdom: a flame inside a crown.
   const EMBLEM = (k, x, y, z, s = 1) => { k.as('plain').box(0.2 * s, 0.03 * s, 0.012, C.gold, x, y - 0.09 * s, z); for (const a of [-1, 0, 1]) k.put(new THREE.ConeGeometry(0.028 * s, 0.09 * s, 4), C.gold, x + a * 0.085 * s, y - 0.025 * s, z); return k.put(new THREE.ConeGeometry(0.034 * s, 0.11 * s, 5), '#d2602a', x, y + 0.075 * s, z).as(); };
   const BUILD = {
-    house: () => cottage(C.blue, true),
+    // The founders' home, stage by stage: shack, cottage, great house, manor, keep. After that comes the castle.
+    house: (v = 2) => [null, shack, () => cottage(C.blue, true), greathouse, manorhouse, keep, keep][v || 2]?.() || cottage(C.blue, true),
     cottage: (v = 0) => cottage([C.slate, C.blue, '#94553d', C.thatch][v % 4]),
     camp: () => {
       const k = kit().cyl(0.4, 0.42, 0.04, C.yard, 0, 0, 0, 10);
@@ -4249,6 +4354,11 @@ const Models = (() => {
     swords: () => { const k = kit().box(0.74, 0.07, 0.34, C.dark, 0, 0, 0).box(0.05, 0.62, 0.08, C.dark, -0.29, 0.05, 0).box(0.05, 0.62, 0.08, C.dark, 0.29, 0.05, 0); for (const y of [0.24, 0.42, 0.6]) k.as('metal').box(0.66, 0.035, 0.014, '#c9d2dc', 0.06, y, 0.06, 0, 0, 0.05).box(0.03, 0.09, 0.05, C.gold, -0.27, y - 0.04, 0.06).as().box(0.17, 0.035, 0.03, C.red, -0.37, y - 0.02, 0.06, 0, 0, 0.05); return k; },
     oldstone: () => EMBLEM(kit().box(0.5, 0.08, 0.34, C.stone2, 0, 0, 0, 0, 0.05).box(0.34, 0.58, 0.2, C.rock, 0, 0.06, 0, 0, 0, 0.05).cyl(0.17, 0.17, 0.2, C.rock, -0.03, 0.54, 0, 12, Math.PI / 2), -0.02, 0.5, 0.11, 0.8).box(0.18, 0.02, 0.01, C.dark, 0, 0.26, 0.106).box(0.1, 0.02, 0.01, C.dark, -0.03, 0.2, 0.106).tuft(0.24, 0.12, 0.2, '#4d7a33', '#9cc05c').tuft(-0.25, 0.08, 0.16, '#4d7a33', '#9cc05c').ball(0.07, '#6f8a4a', -0.1, 0.64, 0.04, 1, 0.5),
     // The old places of the story
+    // the old hearth as the founders find it: stones tumbled apart, cold ash, and a stack of grey firewood
+    scatter: () => {
+      const k = kit().as('dirt').cyl(0.36, 0.4, 0.03, '#4a443d', 0, 0, 0, 12).as().round(); [[-0.42, 0.1], [-0.2, 0.42], [0.36, 0.3], [0.45, -0.12], [0.12, -0.4], [-0.34, -0.3], [0.05, 0.16]].forEach(([x, z], i) => k.boulder(0.1 + (i % 3) * 0.02, i % 2 ? C.stone2 : C.rock, x, 0.05, z, 0.75, i + 2));
+      k.round(false); for (let i = 0; i < 3; i++) k.cyl(0.045, 0.05, 0.42, i % 2 ? '#a5835c' : '#8b6a48', 0.02 + i * 0.09 - (i === 2 ? 0.13 : 0), i === 2 ? -0.08 : -0.16, -0.08, 7, Math.PI / 2, 0.3); return k.tuft(0.44, 0.1, -0.3, '#4d7a33', '#9cc05c').tuft(-0.44, 0.09, 0.3, '#4d7a33', '#9cc05c');
+    },
     ring: () => {
       const k = kit().as('dirt').cyl(0.34, 0.36, 0.03, '#4a443d', 0, 0, 0, 12).as().round(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; k.boulder(0.1 + (i % 3) * 0.02, i % 2 ? C.stone2 : C.rock, Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4, 0.75, i + 2); }
       k.round(false); [[-0.06, 0.03, 0.05], [0.07, 0.03, -0.02], [0, 0.11, 0.02]].forEach(([x, y, z], i) => k.cyl(0.05, 0.055, 0.5, i % 2 ? '#a5835c' : '#8b6a48', x, y - 0.1, z, 7, Math.PI / 2, 0.4 + i * 0.5));
@@ -4326,15 +4436,15 @@ const Models = (() => {
       k.smoke = [0.6, 0.95, 0.55]; return k;
     },
     castle: () => {
-      const k = kit().box(3.9, 0.16, 3.9, C.stone2, 0, 0, 0);
-      const wall = (x, z, w, d) => { k.box(w, 1.1, d, C.stone, x, 0.14, z); const n = 6; for (let i = 0; i < n; i++) k.box(w > d ? 0.24 : w + 0.06, 0.18, w > d ? d + 0.06 : 0.24, C.stone, x + (w > d ? -w / 2 + (i + 0.5) * w / n : 0), 1.24, z + (w > d ? 0 : -d / 2 + (i + 0.5) * d / n)); };
+      const k = kit().box(3.95, 0.16, 3.95, C.stone2, 0, 0, 0);
+      const wall = (x, z, w, d) => { k.box(w, 1.25, d, C.stone, x, 0.14, z); const n = 6; for (let i = 0; i < n; i++) k.box(w > d ? 0.24 : w + 0.06, 0.18, w > d ? d + 0.06 : 0.24, C.stone, x + (w > d ? -w / 2 + (i + 0.5) * w / n : 0), 1.39, z + (w > d ? 0 : -d / 2 + (i + 0.5) * d / n)); };
       wall(0, -1.6, 3, 0.3); wall(-1.6, 0, 0.3, 3); wall(1.6, 0, 0.3, 3); wall(-0.95, 1.6, 1.1, 0.3); wall(0.95, 1.6, 1.1, 0.3);
-      for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) tower(k, x, z, 0.38, 1.8, C.red).flag(x, 2.7, z, 0.6, C.gold);
-      k.box(0.9, 1.5, 0.46, C.stone2, 0, 0.14, 1.6).box(0.5, 0.75, 0.5, C.dark, 0, 0.14, 1.62).box(0.24, 0.6, 0.03, C.red, -0.34, 0.85, 1.85).box(0.24, 0.6, 0.03, C.red, 0.34, 0.85, 1.85);
-      k.box(1.7, 2.1, 1.5, C.stone, 0, 0.14, -0.35).roof(2, 0.9, 1.7, C.blue, 0, 2.24, -0.35);
-      tower(k, -0.75, 0.3, 0.32, 2.7, C.blue); tower(k, 0.75, -0.95, 0.38, 3.2, C.blue).flag(0.75, 4.1, -0.95, 0.8, C.gold);
-      for (const x of [-0.35, 0.1, 0.5]) k.pane(0.18, 0.42, x, 1.6, 0.41); k.door(0.2, 0.14, 0.41, 0, 0.6);
-      return k.pane(0.14, 0.3, -0.75, 2.2, 0.62);
+      for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) tower(k, x, z, 0.4, 2.3, C.red).flag(x, 3.3, z, 0.6, C.gold);
+      k.box(1.0, 1.75, 0.5, C.stone2, 0, 0.14, 1.6).box(0.52, 0.8, 0.54, C.dark, 0, 0.14, 1.62).box(0.24, 0.7, 0.03, C.red, -0.36, 0.95, 1.87).box(0.24, 0.7, 0.03, C.red, 0.36, 0.95, 1.87); for (const x of [-0.42, -0.14, 0.14, 0.42]) k.box(0.16, 0.18, 0.54, C.stone, x, 1.89, 1.6);
+      k.box(1.9, 3.0, 1.6, C.stone, 0, 0.14, -0.4).box(2.0, 0.12, 1.7, C.stone2, 0, 1.75, -0.4).box(2.0, 0.12, 1.7, C.stone2, 0, 3.05, -0.4).roof(2.1, 1.15, 1.8, C.blue, 0, 3.14, -0.4);
+      tower(k, -0.92, 0.36, 0.34, 3.7, C.blue).flag(-0.92, 4.7, 0.36, 0.5, C.gold); tower(k, 0.92, 0.36, 0.34, 3.7, C.blue).flag(0.92, 4.7, 0.36, 0.5, C.gold); tower(k, 0.5, -1.05, 0.46, 5.0, C.blue).flag(0.5, 6.2, -1.05, 0.9, C.gold);
+      for (const x of [-0.42, 0, 0.42]) k.pane(0.18, 0.5, x, 2.45, 0.42).pane(0.16, 0.36, x, 1.5, 0.42); k.door(0, 0.14, 0.42, 0, 0.7).box(0.3, 0.7, 0.03, C.red, 0, 3.05, 0.47);
+      return k.pane(0.14, 0.32, -0.92, 2.9, 0.7).pane(0.14, 0.32, 0.92, 2.9, 0.7);
     },
     scaffold: size => { const k = kit(), h = size / 2 - 0.08, H = 0.7 + size * 0.3; k.box(size - 0.1, 0.05, size - 0.1, C.yard, 0, 0, 0); for (const a of [-1, 1]) { for (const b of [-1, 1]) k.box(0.07, H, 0.07, C.wood, a * h, 0, b * h); for (const y of [0.45, 0.95]) if (y < H) k.box(h * 2, 0.05, 0.05, C.plank, 0, y, a * h).box(0.05, 0.05, h * 2, C.plank, a * h, y, 0); } return k; },
     sign: () => kit().box(0.1, 1.1, 0.1, C.timber, 0, 0, 0).box(0.9, 0.36, 0.08, C.plank, 0.08, 0.72, 0.04).box(0.5, 0.05, 0.02, C.timber, 0, 0.92, 0.09).box(0.62, 0.05, 0.02, C.timber, 0.02, 0.82, 0.09).cone(0.18, 0.2, C.plank, 0.61, 0.8, 0.04, 4, 0, 0, -Math.PI / 2),
@@ -4423,7 +4533,7 @@ const Models = (() => {
   const mallet = (k, c) => k.box(0.5, 0.28, 0.28, c, 0, 0.84, 0);
   const ICON = {
     fir: () => NODES.tree0(), ...Object.fromEntries(['birch', 'cherry', 'maple', 'willow', 'cypress', 'xmas'].map(k => [k, () => NODES[k]()])),
-    ring: () => BUILD.ring(), mill: () => BUILD.oldmill(),
+    ring: () => BUILD.ring(), scatter: () => BUILD.scatter(), mill: () => BUILD.oldmill(),
     toy: () => { const k = kit().round(false).box(0.5, 0.2, 0.18, '#b07d48', 0, 0.36, 0); for (const [x, z] of [[-0.19, 0.06], [0.19, 0.06], [-0.19, -0.06], [0.19, -0.06]]) k.box(0.08, 0.3, 0.07, '#9a6a3a', x, 0.08, z); k.box(0.16, 0.34, 0.14, '#b07d48', 0.26, 0.48, 0, 0, 0, -0.35).box(0.26, 0.13, 0.13, '#b07d48', 0.4, 0.74, 0).box(0.05, 0.1, 0.04, '#7a5230', 0.3, 0.86, 0.04).box(0.07, 0.24, 0.04, '#6b4527', -0.28, 0.32, 0).box(0.78, 0.07, 0.3, '#8d6136', 0, 0, 0); return EMBLEM(k, -0.02, 0.46, 0.095, 0.8); },
     wood: () => { const k = kit(); log(k, -0.16, 0, 0); log(k, 0.16, 0, 0); log(k, 0, 0.24, 0); return k; },
     hardwood: () => { const k = kit(), g = (x, y, z, r) => k.cyl(r, r, 0.95, '#4b2d1a', x, y - 0.325, z, 11, Math.PI / 2, 0.5).as('plain').cyl(r * 0.83, r * 0.83, 0.97, '#b9743f', x, y - 0.335, z, 11, Math.PI / 2, 0.5).cyl(r * 0.45, r * 0.45, 0.98, '#8a4f28', x, y - 0.34, z, 11, Math.PI / 2, 0.5).as(); g(-0.2, 0.03, 0, 0.19); g(0.2, 0.03, 0, 0.19); return k; },
@@ -4808,11 +4918,11 @@ class View {
     this.iconScene.environment = this.air; this.iconScene.add(new THREE.HemisphereLight('#f4f3ff', '#a58a66', 1.2));
     const s = new THREE.DirectionalLight('#ffe9c4', 3.4); s.position.set(-2.4, 3.6, 3); this.iconScene.add(s);
     this.iconCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
-    if (!this.lite) for (const k of [...Object.keys(Models.ICON), ...Object.keys(DATA.BUILDINGS)]) this.icons[k] = this.icon(k);
+    if (!this.lite) for (const k of [...Object.keys(Models.ICON), ...Object.keys(DATA.BUILDINGS), 'home1', 'home2', 'home3', 'home4', 'home5']) this.icons[k] = this.icon(k);
   }
   icon(k) {                                // a picture that can't be made is left out, it never stops the game
     const r = this.renderer; r.setPixelRatio(1); r.setSize(160, 160, false); r.setClearColor(0, 0);
-    try { return DATA.BUILDINGS[k] ? this.shoot(this.buildingMesh(k, 0), Math.PI / 4, 0.55) : this.shoot(Models.ICON[k]().mesh(), 0.5, 0.45); } catch (e) { console.warn(k, e); return BLANK; }
+    try { if (/^home\d$/.test(k)) return this.shoot(this.buildingMesh('house', +k[4]), Math.PI / 4, 0.55); return DATA.BUILDINGS[k] ? this.shoot(this.buildingMesh(k, 0), Math.PI / 4, 0.55) : this.shoot(Models.ICON[k]().mesh(), 0.5, 0.45); } catch (e) { console.warn(k, e); return BLANK; }
   }
   // One small canvas for all of them: a phone allows only so many.
   sheetOf(size) { const c = this.slate = this.slate || document.createElement('canvas'); c.width = c.height = size; return c; }
@@ -5107,14 +5217,17 @@ class View {
     this.hedged = false; const s = this.sim;
     for (const b of s.buildings) if (b.t === 'fence') { const g = this.houses.get(b.id); if (!g) continue; const w = s.reach(b), r = (b.rot || 0) & 3, bits = (w << r | w >> (4 - r)) & 15; if (g.bits === bits) continue; g.bits = bits; const old = g.body; g.remove(old); old.geometry.dispose(); g.body = this.buildingMesh('fence', b.id, b.tint, bits); g.add(g.body); }
   }
+  // The founders' home is another house at every stage. Where there is no room yet for its full size, it stands a little smaller.
+  form(b) { return b.t === 'house' ? this.sim.stage : b.id; }
+  snug(b) { return b.t === 'house' ? Sim.big(b) / DATA.HOMES[this.sim.stage][1] : 1; }
   syncBuilding(b, now) {
     if (b.t === 'fence' || DATA.BUILDINGS[b.t].wall) this.hedged = true;
     if (DATA.BUILDINGS[b.t].path) { this.sim.dirty.add(-1); return; }
     let g = this.houses.get(b.id);
-    const size = DATA.BUILDINGS[b.t].size, mid = (size - 1) / 2;
+    const size = Sim.big(b), mid = (size - 1) / 2;
     if (!g) {
       g = new THREE.Group(); g.position.set(b.x + mid, 0, b.z + mid);
-      g.body = this.buildingMesh(b.t, b.id, b.tint); g.add(g.body); if (b.grade > 1) { const n = b.grade - 1; g.body.scale.set(1, 1 + 0.06 * n, 1); g.add(Models.BUILD.pennants(size, n).mesh()); } const pretty = DATA.BUILDINGS[b.t].decor; if (DATA.BUILDINGS[b.t].lit) g.add(this.halo());
+      g.body = this.buildingMesh(b.t, this.form(b), b.tint); g.fit = this.snug(b); g.form = this.form(b) + ':' + g.fit; g.body.scale.setScalar(g.fit); g.add(g.body); if (b.grade > 1) { const n = b.grade - 1; g.body.scale.set(1, 1 + 0.06 * n, 1); g.add(Models.BUILD.pennants(size, n).mesh()); } const pretty = DATA.BUILDINGS[b.t].decor; if (DATA.BUILDINGS[b.t].lit) g.add(this.halo());
       const worn = new THREE.Mesh(this.wornGeo = this.wornGeo || new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.dirtMat); worn.scale.set(size + 1.5, 1, size + 1.5); worn.position.y = 0.012; worn.receiveShadow = true; if (!pretty && b.t !== 'boat') g.add(worn);
       if (b.t === 'boat') { g.furled = Models.BUILD.boat(0, null, true).mesh(true); g.furled.position.y = g.body.position.y = -0.1; g.add(g.furled); const m = new THREE.Mesh(Models.kit().as('cloth').put(new THREE.TorusGeometry(1, 0.11, 7, 26).rotateX(Math.PI / 2).scale(1.06, 0.55, 0.5), '#eef3f7').geometry(), Models.mat); m.position.y = -0.1; m.receiveShadow = true; g.rime = m; g.add(m); g.way = (b.rot || 0) * Math.PI / 2; }
       if (b.t === 'barracks' && (b.grade || 1) > 1) {     // straw men to fight, three at level 2, then four
@@ -5123,7 +5236,7 @@ class View {
       if (b.t === 'farm') { g.crop = new THREE.Mesh(Models.BUILD.crops().geometry(), Paint.material()); g.crop.position.y = 0.1; g.crop.castShadow = true; g.add(g.crop); }
       g.rotation.y = (b.rot || 0) * Math.PI / 2; g.userData.id = b.id; this.houses.set(b.id, g); this.scene.add(g);
     }
-    if (!b.done && !g.frame) { g.frame = Models.BUILD.scaffold(size).mesh(); g.add(g.frame); }
+    if (!b.done && !g.frame) { g.frame = b.t === 'camp' ? Models.BUILD.scatter().mesh() : Models.BUILD.scaffold(size).mesh(); g.add(g.frame); }
     if (b.done && g.frame) { g.remove(g.frame); g.frame = null; if (!now) g.pop = 1; }
   }
   // The pool of light a lamp throws on the ground at night.
@@ -5173,7 +5286,7 @@ class View {
   lackSign(b, g) {
     const miss = b.done && !this.sim.raid && this.zoom < 15 && this.sim.links(b).find(l => !l.to), key = miss ? DATA.LINKS[miss.k].fix : '';
     if (g.lackKey !== key) { if (g.lack) this.over.remove(g.lack); g.lack = null; g.lackKey = key; if (key) { g.lack = new THREE.Sprite(this.bubbleMat(key, '#f6b9a6')); g.lack.center.set(0.28, 0); g.lack.renderOrder = 4; this.over.add(g.lack); } }
-    if (g.lack) { const k = Math.max(0.4, Math.min(1.3, this.zoom * 0.095)); g.lack.scale.set(k, k * 1.12, 1); g.lack.position.set(g.position.x, 1.5 + DATA.BUILDINGS[b.t].size * 0.2, g.position.z); }
+    if (g.lack) { const k = Math.max(0.4, Math.min(1.3, this.zoom * 0.095)); g.lack.scale.set(k, k * 1.12, 1); g.lack.position.set(g.position.x, 1.5 + Sim.big(b) * 0.2, g.position.z); }
   }
   // After time away: draw land found, trees felled and so on.
   refresh() { this.sim.seen.forEach((on, r) => { if (on && !this.land[r]) this.addLand(r, true); }); this.syncLakes(); this.refreshMist(); this.sim.dirty.add(-1); }
@@ -5235,13 +5348,14 @@ class View {
 
     // buildings
     const camp = s.buildings.find(b => b.t === 'camp');
-    if (camp) { this.fire.position.set(camp.x, 0.8, camp.z); this.fire.intensity = 1.5 + dusk * 9 + Math.sin(t * 11) * 0.7 * (0.3 + dusk); }
+    if (camp) { this.fire.position.set(camp.x, 0.8, camp.z); this.fire.intensity = !camp.done ? 0 : 1.5 + dusk * 9 + Math.sin(t * 11) * 0.7 * (0.3 + dusk); }
     this.syncOld();
     const busy = new Set(s.people.filter(p => p.act === 'work' || p.act === 'craft' || p.act === 'study').map(p => p.task?.b));
     for (const b of s.buildings) {
       const g = this.houses.get(b.id); if (!g) { if (!DATA.BUILDINGS[b.t].path) this.syncBuilding(b, true); continue; }
+      if (b.t === 'house' && g.form !== this.form(b) + ':' + this.snug(b)) { this.removeBuilding(b.id); this.syncBuilding(b, true); this.houses.get(b.id).pop = 1; continue; }
       if (b.done === !!g.frame) this.syncBuilding(b);
-      g.body.visible = b.done || b.prog > 0.02; g.body.scale.y = (b.done ? 1 : Math.max(0.05, b.prog)) * (1 + 0.06 * ((b.grade || 1) - 1));
+      g.body.visible = b.done || b.prog > 0.02; g.body.scale.y = g.fit * (b.done ? 1 : Math.max(0.05, b.prog)) * (1 + 0.06 * ((b.grade || 1) - 1));
       if (g.turnTo != null) { const d = Math.atan2(Math.sin(g.turnTo - g.rotation.y), Math.cos(g.turnTo - g.rotation.y)); if (Math.abs(d) < 0.01) { g.rotation.y = g.turnTo; g.turnTo = null; } else g.rotation.y += d * Math.min(1, dt * 10); }
       if (g.rime) this.float(b, g, dt, t);
       if (g.pop) { g.pop = Math.max(0, g.pop - dt * 2.2); const k = 1 + Math.sin(g.pop * Math.PI * 2) * 0.07 * g.pop; g.scale.set(k, 2 - k, k); }
@@ -5268,13 +5382,13 @@ class View {
       g.visible = foe ? p.wait <= 0 : !p.hidden;
       // inside an open workshop, people step in to the table rather than stand beside the building
       const shop = !foe && (p.act === 'craft' || p.act === 'work') && s.building(p.task?.b), stand = shop && Models.STAND[shop.t]; let px = p.x, pz = p.z, look = p.face;
-      if (stand) { const n = taken[shop.id] = (taken[shop.id] || 0) + 1, spot = stand.spots[n - 1]; if (spot) { const m = (DATA.BUILDINGS[shop.t].size - 1) / 2, a = turned(...spot, shop.rot), c = turned(...stand.at, shop.rot); px = shop.x + m + a[0]; pz = shop.z + m + a[1]; look = [shop.x + m + c[0], shop.z + m + c[1]]; g.inside = 1; } }
+      if (stand) { const n = taken[shop.id] = (taken[shop.id] || 0) + 1, spot = stand.spots[n - 1]; if (spot) { const m = (Sim.big(shop) - 1) / 2, a = turned(...spot, shop.rot), c = turned(...stand.at, shop.rot); px = shop.x + m + a[0]; pz = shop.z + m + a[1]; look = [shop.x + m + c[0], shop.z + m + c[1]]; g.inside = 1; } }
       if (px === p.x && pz === p.z && g.inside) g.inside = Math.max(0, g.inside - dt * 2);
       // at a barracks with straw men they step into the yard and fight one: two to each, bows and guns from further off
-      let straw = null, yard = null; if (!foe && p.act === 'train') { const b = s.building(p.task?.b), Y = b && this.houses.get(b.id); if (Y?.dummies && b.done) { yard = b; const D = Models.DUMMY, n = taken[b.id] = (taken[b.id] || 0) + 1, N = Y.dummies.length, m = (DATA.BUILDINGS[b.t].size - 1) / 2, i = (n - 1) % N, [x, z] = D.at[i], far = { bow: 0.92, musket: 0.92, sword: 0.5 }[p.gear] || 0.68, a = turned(x, z, b.rot); straw = Y.dummies[i]; look = [b.x + m + a[0], b.z + m + a[1]];
+      let straw = null, yard = null; if (!foe && p.act === 'train') { const b = s.building(p.task?.b), Y = b && this.houses.get(b.id); if (Y?.dummies && b.done) { yard = b; const D = Models.DUMMY, n = taken[b.id] = (taken[b.id] || 0) + 1, N = Y.dummies.length, m = (Sim.big(b) - 1) / 2, i = (n - 1) % N, [x, z] = D.at[i], far = { bow: 0.92, musket: 0.92, sword: 0.5 }[p.gear] || 0.68, a = turned(x, z, b.rot); straw = Y.dummies[i]; look = [b.x + m + a[0], b.z + m + a[1]];
         if (n <= 2 * N) { const c = n <= N ? turned(x, Math.min(1.42, z + far), b.rot) : turned(x - 0.36, z + 0.16, b.rot); px = b.x + m + c[0]; pz = b.z + m + c[1]; g.inside = 1; } } }
       const deck = !foe && p.afloat && this.houses.get(p.afloat); if (deck) { const n = taken[p.afloat] = (taken[p.afloat] || 0) + 1, [sx, sz, lx, lz] = n % 2 ? [-0.36, 0.02, -0.5, 1.4] : [0.42, 0.02, 0.5, -1.4], c = Math.cos(deck.way), i = Math.sin(deck.way), to = (a, d) => [deck.position.x + a * c + d * i, deck.position.z - a * i + d * c]; [px, pz] = to(sx, sz); look = to(lx, lz); g.inside = 1; }
-      const post = !foe && p.up && s.building(p.up), top = post && Models.TOP[post.t]; if (top) { const m = (DATA.BUILDINGS[post.t].size - 1) / 2, [a, c] = turned(...top.at[Math.max(0, post.men.indexOf(p.id)) % top.at.length], post.rot); px = post.x + m + a; pz = post.z + m + c; g.inside = 1; }
+      const post = !foe && p.up && s.building(p.up), top = post && Models.TOP[post.t]; if (top) { const m = (Sim.big(post) - 1) / 2, [a, c] = turned(...top.at[Math.max(0, post.men.indexOf(p.id)) % top.at.length], post.rot); px = post.x + m + a; pz = post.z + m + c; g.inside = 1; }
       const k = Math.min(1, dt * (g.inside ? 5 : 14)), dx = px - g.position.x, dz = pz - g.position.z;
       if (dx * dx + dz * dz > 16) g.position.set(px, 0, pz); else { g.position.x += dx * k; g.position.z += dz * k; }
       if (look) { const want = Math.atan2(look[0] - px, look[1] - pz); if (Math.hypot(look[0] - px, look[1] - pz) > 0.05) { let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * 10); } }
@@ -5359,7 +5473,7 @@ class View {
     [[W + 4 * u, 10], [W, 6], [Math.max(0.001, W * f), 6]].forEach(([w, h], i) => { const m = g.job.children[i]; m.scale.set(w, h * u, 1); m.position.set(g.position.x, y, g.position.z).addScaledVector(r, -W / 2 - (i ? 0 : 2 * u)); });
     return 13 * u;
   }
-  siteBar(b, g) { const at = b.done || this.sim.raid ? null : b.prog; this.jobBar(g, at, 1.1 + DATA.BUILDINGS[b.t].size * 0.35, 74); }
+  siteBar(b, g) { const at = b.done || b.raw || this.sim.raid ? null : b.prog; this.jobBar(g, at, 1.1 + Sim.big(b) * 0.35, 74); }
   // Names float over people's heads, about the same size however far out you are.
   nameTag(p, g) {
     const name = p.lent ? `${p.name} of ${p.lent.nick}` : p.name, own = name + (p.crew ? '*' : ''); if (g.named !== own) { if (g.tag) this.over.remove(g.tag); g.named = own; g.tag = new THREE.Sprite(this.nameMat(name, p.crew)); g.tag.center.set(0.5, 0); g.tag.renderOrder = 4; this.over.add(g.tag); }
@@ -5521,7 +5635,7 @@ class View {
     const off = !!(dx || dz), no = new Set(bad), c = new THREE.Color();
     if (off && !g.men) {                   // what they look like, made once they first leave their place
       g.men = new THREE.Group(); g.add(g.men);
-      for (const o of list) { let m; if (o.b) { const mid = (o.size - 1) / 2; m = this.buildingMesh(o.b.t, 0); m.position.set(o.x + mid, 0.05, o.z + mid); m.rotation.y = this.sim.lie(o.b) * Math.PI / 2; }
+      for (const o of list) { let m; if (o.b) { const mid = (o.size - 1) / 2; m = this.buildingMesh(o.b.t, this.form(o.b)); m.scale.setScalar(this.snug(o.b)); m.position.set(o.x + mid, 0.05, o.z + mid); m.rotation.y = this.sim.lie(o.b) * Math.PI / 2; }
         else { const n = o.n, k = n.t === 'tree' ? this.treeKind(n.look ?? n.i) : n.amt <= 0 && this.inst[n.t + '0'] ? n.t + '0' : n.t; if (!this.inst[k]) continue; m = new THREE.Mesh(this.inst[k].geometry, Models.mat); m.position.set(o.x, 0.05, o.z); m.rotation.y = (n.rot ?? Sim.facing(n.i)) * Math.PI / 4; } g.men.add(m); }
     }
     if (g.men) g.men.visible = off; g.position.set(dx, 0, dz);
@@ -5547,10 +5661,10 @@ class View {
   }
   setGhost(t, x, z, self, rot = 0, strict) {   // strict: nothing will be cleared out of the way, so it is free or it is not
     if (!t) { if (this.ghost) this.scene.remove(this.ghost); this.ghost = null; return; }
-    const size = DATA.BUILDINGS[t].size, mid = (size - 1) / 2;
+    const own = self && this.sim.building(self), size = own ? Sim.big(own) : DATA.BUILDINGS[t].size, mid = (size - 1) / 2;
     if (!this.ghost || this.ghost.t !== t) {
       if (this.ghost) this.scene.remove(this.ghost);
-      const g = this.ghost = new THREE.Group(); g.t = t; g.add(this.buildingMesh(t, 0));
+      const g = this.ghost = new THREE.Group(), m = this.buildingMesh(t, own ? this.form(own) : 0); g.t = t; if (own) m.scale.setScalar(this.snug(own)); g.add(m);
       g.pad = new THREE.Mesh(new THREE.BoxGeometry(size, 0.05, size), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); g.add(g.pad);
       this.scene.add(g);
     }
@@ -6349,7 +6463,7 @@ function strips(t, x, z, id) {
   const m = (BUILDINGS[t].size - 1) / 2, out = [];
   for (const k of BUILDINGS[t].near || []) { const to = sim.near(t, x, z, k, id); if (to) out.push([x + m, z + m, to.x, to.z, k]); }
   for (const b of sim.buildings) for (const k of (b.id !== id && BUILDINGS[b.t].near) || []) if (LINKS[k].from.includes(t) && t !== 'road') {
-    const S = BUILDINGS[b.t].size, s = BUILDINGS[t].size; if (Math.hypot(Math.max(0, b.x - (x + s - 1), x - (b.x + S - 1)), Math.max(0, b.z - (z + s - 1), z - (b.z + S - 1))) <= LINKS[k].far) out.push([x + m, z + m, b.x + (S - 1) / 2, b.z + (S - 1) / 2, k]);
+    const S = Sim.big(b), s = BUILDINGS[t].size; if (Math.hypot(Math.max(0, b.x - (x + s - 1), x - (b.x + S - 1)), Math.max(0, b.z - (z + s - 1), z - (b.z + S - 1))) <= LINKS[k].far) out.push([x + m, z + m, b.x + (S - 1) / 2, b.z + (S - 1) / 2, k]);
   }
   return out;
 }
@@ -6476,9 +6590,10 @@ const panels = {
   building() {
     const b = sim.building(game.panel.id); if (!b) return null;
     const B = BUILDINGS[b.t];
-    let h = top(img(b.t), B.name + (sim.grade(b) > 1 ? `, level ${sim.grade(b)}` : ''), B.text) + levels(b);
+    const own = b === sim.home(), F = own && sim.homeForm(); if (b.raw) return top(img('scatter'), 'Old hearth stones', 'Tumbled apart, with ash a hundred years cold between them. Put the ring back together and it will be your campfire.') + cost(B.cost) + ((sim.people.some(p => p.task?.b === b.id) ? '<p class="lead">On the way</p>' : '') || (sim.has(B.cost) ? pickOne('sitework', 'Who builds it?', 'build') : `<p class="why">${sim.rawBlock()}</p>`));
+    let h = top(F ? homePic() : img(b.t), F ? F[0] : B.name + (sim.grade(b) > 1 ? `, level ${sim.grade(b)}` : ''), F ? `${F[2]} Home of the founders. Supplies are kept here.` : B.text) + levels(b) + (own ? homeward(b) : '');
     const crew = sim.people.filter(p => p.task?.b === b.id), turn = '<button class="btn soft" data-do="turnit">Turn it</button>';
-    if (B.roams) h += `<div class="btns"><button class="btn" data-do="move">Move it</button>${turn}</div>`;
+    if (sim.roams(b)) h += `<div class="btns"><button class="btn" data-do="move">Move it</button>${turn}</div>`;
     else if (!B.fixed) { const why = sim.moveBlock(b); h += `<div class="btns"><button class="btn" data-do="move" ${why ? 'disabled' : ''}>Move ${B.path ? 'this piece' : 'it'}</button>${turn}</div>` + (why && b.done ? `<p class="why">${why}</p>` : ''); }
     h += joined(b.t, b.x, b.z, b.id);
     if (B.words) h += `<div class="btns"><button class="btn soft" data-do="words">${b.words ? 'Change the words' : 'Write on it'}</button></div>${b.words ? `<p class="lead">"${esc(b.words)}"</p>` : ''}`;
@@ -6512,7 +6627,7 @@ const panels = {
     if (B.wall) h += walling(b);
     if (B.path) { const run = sim.stretch(b.id).length, no = (b.t === 'bridge' || B.wall) && sim.raid; return h + `<div class="btns"><button class="btn soft" data-do="remove" ${no ? 'disabled' : ''}>Take up this piece</button>${run > 1 ? `<button class="btn soft" data-do="removerun" ${no ? 'disabled' : ''}>${game.panel.all ? `Tap again to take up ${run}` : `Take up all ${run} joined to it`}</button>` : ''}</div><p class="lead">${no ? 'Not while raiders are about' : b.broke ? 'Broken pieces give nothing back' : 'You get all the materials back'}</p><div class="btns"><button class="btn" data-do="placing" data-t="${b.t}" data-from="${b.id}">Lay more from here</button></div>`; }
     if (b.up) return h + '<div class="btns"><button class="btn soft" data-do="unraise">Call off the upgrade (all materials back)</button></div>';
-    if (!B.fixed) h += `<div class="btns"><button class="btn soft" data-do="remove">${game.panel.sure ? 'Tap again to pull it down' : b.done || b.moved ? 'Pull down (half the materials back)' : 'Cancel (all materials back)'}</button></div>`;
+    if (!B.fixed && !own) h += `<div class="btns"><button class="btn soft" data-do="remove">${game.panel.sure ? 'Tap again to pull it down' : b.done || b.moved ? 'Pull down (half the materials back)' : 'Cancel (all materials back)'}</button></div>`;
     return h;
   },
 
@@ -6652,7 +6767,7 @@ const panels = {
 };
 
 // ---------- actions from buttons ----------
-const nearestSite = p => sim.buildings.filter(b => !b.done && sim.level(p, 'build') >= (BUILDINGS[b.t].lv || 1)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+const nearestSite = p => sim.buildings.filter(b => !b.done && (!b.raw || sim.has(BUILDINGS[b.t].cost)) && sim.level(p, 'build') >= (BUILDINGS[b.t].lv || 1)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
 const me = d => sim.person(d.p ? +d.p : game.selected);
 const actions = {
   post: d => {
@@ -6751,6 +6866,7 @@ const actions = {
   search: d => { const why = sim.search(game.panel.at, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
   retell: d => { Sound.play('tap'); scene(d.k); },
   moveold: () => { const k = game.panel.at, why = sim.oldBlock(k); if (why) { toast(why, 'bad'); return Sound.play('no'); } const o = Story.place(sim, k); game.panel = { k: 'place' }; game.selected = null; game.place = { old: k, x: o.x, z: o.z, rot: o.rot || 0 }; ghost(); Sound.play('tap'); draw(true); },
+  growhome: () => { if (sim.growHome()) { Sound.play('stage'); store(true); draw(true); } else { Sound.play('no'); toast('Something is in the way there', 'bad'); } },
   clearold: () => { const k = game.panel.at; modal(`<h2>Clear it away?</h2><p>The ground is free to build on again. What was found stays in your Chronicle.</p><div class="btns"><button class="btn soft" data-ok>Leave it</button><button class="btn" data-m="clearnow" data-k="${k}">Clear it</button></div>`); },
   scout: d => { const r = game.panel.r, why = sim.scout(r, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
   placing: d => startPlacing(d.t, d.from),
@@ -6805,7 +6921,7 @@ const actions = {
 
 // Shows what is being placed or moved where it would stand.
 function ghost() { const G = game.place; if (G.old) view.setOldGhost(G.old, G.x, G.z, G.rot); else if (G.len) view.setSpan(G.t, G.x, G.z, G.rot, G.len); else if (G.plant != null) { const n = sim.nodes.get(G.plant); if (n) view.setPlantGhost(n, G.x, G.z, G.rot); } else view.setGhost(G.t, G.x, G.z, G.move, G.rot, G.back); }
-const footing = () => game.place.old ? Story.PLACES[game.place.old].size : game.place.plant != null ? 1 : BUILDINGS[game.place.t].size;
+const footing = () => game.place.old ? Story.PLACES[game.place.old].size : game.place.plant != null ? 1 : game.place.move && sim.building(game.place.move) ? Sim.big(sim.building(game.place.move)) : BUILDINGS[game.place.t].size;
 function startPlacing(t, from) {
   if (BUILDINGS[t].path) {                  // first where the player is looking, or on from a piece already there
     const c = view.ground(view.w / 2, view.h * 0.42) || view.at, X = Math.round(c.x), Z = Math.round(c.z), b = from && sim.building(+from), near = []; let G = { t, x: X, z: Z, rot: 0, len: 1 }, best = 1e9;
@@ -6838,7 +6954,7 @@ function drawWorld() {
   for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) if (sim.seen[Sim.regionOf(x, z)]) { f.fillStyle = tone[sim.ground[Sim.at(x, z)]] || tone[0]; f.fillRect(x * 4, z * 4, 4, 4); }
   const dot = { tree: '#3f6330', oak: '#24401f', ironwood: '#5a2f3c', honey: '#f3bd3b', pike: '#9fd0e4', berry: '#c23b3b', coffee: '#6e4024', flax: '#6d7fd0', herb: '#4f9a6a', rock: '#7d7a78', clay: '#a4552f', ore: '#a0532c', coal: '#33333c', gold: '#e2ab2c', sulphur: '#d9c93a', nitre: '#efe9dc', crystal: '#9a6fd6', fish: '#dff2fa' };
   for (const n of sim.nodes.values()) { const x = n.i % W, z = Math.floor(n.i / W); if (n.amt > 0 && sim.seen[Sim.regionOf(x, z)]) { f.fillStyle = dot[n.t] || '#555'; f.fillRect(x * 4 + 0.5, z * 4 + 0.5, 3, 3); } }
-  for (const b of [...sim.buildings].sort((p, q) => (q.t === 'road') - (p.t === 'road'))) { const s = BUILDINGS[b.t].size * 4; f.fillStyle = b.t === 'road' ? '#d8d2c6' : b.t === 'bridge' ? '#8a5f38' : b.t === 'farm' ? '#dcb347' : BUILDINGS[b.t].wall ? (b.broke ? '#c6362b' : '#5a4a3c') : b.t === 'camp' ? '#f0843a' : '#3f5f94'; f.fillRect(b.x * 4, b.z * 4, s, s); if (s > 4 && b.t !== 'farm') { f.strokeStyle = '#2c2118'; f.lineWidth = 1; f.strokeRect(b.x * 4 + 0.5, b.z * 4 + 0.5, s - 1, s - 1); } }
+  for (const b of [...sim.buildings].sort((p, q) => (q.t === 'road') - (p.t === 'road'))) { const s = Sim.big(b) * 4; f.fillStyle = b.t === 'road' ? '#d8d2c6' : b.t === 'bridge' ? '#8a5f38' : b.t === 'farm' ? '#dcb347' : BUILDINGS[b.t].wall ? (b.broke ? '#c6362b' : '#5a4a3c') : b.t === 'camp' ? '#f0843a' : '#3f5f94'; f.fillRect(b.x * 4, b.z * 4, s, s); if (s > 4 && b.t !== 'farm') { f.strokeStyle = '#2c2118'; f.lineWidth = 1; f.strokeRect(b.x * 4 + 0.5, b.z * 4 + 0.5, s - 1, s - 1); } }
   const x = c.getContext('2d'), yaw = view.yawTo, S = Math.min(w / (W * 1.44), h / (W * 1.44 * 0.62)), m = [Math.cos(yaw) * S, Math.sin(yaw) * S * 0.62, -Math.sin(yaw) * S, Math.cos(yaw) * S * 0.62];
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
   const to = (a, b) => [w / 2 + (a - W / 2 + 0.5) * m[0] + (b - W / 2 + 0.5) * m[2], h / 2 + (a - W / 2 + 0.5) * m[1] + (b - W / 2 + 0.5) * m[3]];
@@ -6881,7 +6997,7 @@ function drop() {
 // ---------- moving several things at once ----------
 // game.many: { sel: what is chosen, dx, dz: how far they are from where they stand, only: what a box picks up }. Nothing has moved until it is set down.
 const MANY = 150;
-const thing = (b, n) => b ? { key: 'b' + b.id, b, x: b.x, z: b.z, size: BUILDINGS[b.t].size } : n ? { key: 'n' + n.i, n, x: n.i % Sim.W, z: Math.floor(n.i / Sim.W), size: 1 } : null;
+const thing = (b, n) => b ? { key: 'b' + b.id, b, x: b.x, z: b.z, size: Sim.big(b) } : n ? { key: 'n' + n.i, n, x: n.i % Sim.W, z: Math.floor(n.i / Sim.W), size: 1 } : null;
 const groupOf = () => { const all = [...game.many.sel.values()].filter(o => o.b ? sim.building(o.b.id) : sim.nodes.get(o.n.i) === o.n);   // some may have been cut down or taken away meanwhile
   return [all.filter(o => o.b).map(o => o.b.id), all.filter(o => o.n).map(o => o.n.i)]; };
 function groupBad() { const M = game.many, key = [M.dx, M.dz, M.sel.size, Math.floor(sim.time)].join(); if (M.badKey !== key) { M.badKey = key; M.bad = sim.groupBad(...groupOf(), M.dx, M.dz); } return M.bad; }
@@ -6975,7 +7091,7 @@ function tap(px, py) {
     Sound.play('tap'); return open({ k: 'node', i: hit.n.i });
   }
   if (hit.kind === 'building') {
-    const b = hit.b, mid = (BUILDINGS[b.t].size - 1) / 2, spot = [b.x + mid, b.z + mid, BUILDINGS[b.t].size];
+    const b = hit.b, mid = (Sim.big(b) - 1) / 2, spot = [b.x + mid, b.z + mid, Sim.big(b)];
     if (p) {
       if (!b.done) return give(p, { k: 'build', b: b.id }, spot);
       if (b.t === 'farm') return give(p, { k: 'farm', b: b.id }, spot);
@@ -7135,7 +7251,7 @@ const menuDo = {
   copy() { const t = $('backup'); t.select(); const ok = () => { $('backupsay').textContent = 'Copied'; }; (navigator.clipboard?.writeText(t.value) || Promise.reject()).then(ok, () => { if (document.execCommand('copy')) ok(); }); },
   restore() { try { const s = new Sim(JSON.parse($('backup').value)); shut(false); begin(s); store(true); toast('Town restored', 'good'); } catch { $('backupsay').textContent = 'That text is not a full backup from this game.'; } },
   new() { modal(`<h2>New world?</h2><p>This replaces ${esc(townName() || STAGES[sim.stage].name)} for good. Back it up first if you might miss it.</p><div class="btns"><button class="btn" data-ok>Keep my town</button><button class="btn soft" data-m="fresh">Start again</button></div>`); },
-  fresh() { shut(false); begin(new Sim()); store(true); intro(); },
+  fresh() { shut(false); begin(new Sim().opening()); store(true); intro(); },
   load() { const c = game.other; game.other = null; cloudReady = true; shut(false); if (c) resume(c); },
   keep() { game.other = null; cloudReady = true; shut(); store(true); if (queue.length) modal(...queue.shift()); },
 };
@@ -7245,11 +7361,18 @@ function restored(raw) {
   try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { unsaved(); }                            // at once: catching up takes a while, and is not saved half way
   shut(false); queue.length = 0; close(); closeBook(); $('toasts').textContent = ''; resume(o); store(true); draw(true); toast(`Welcome back${townName() ? ` to ${esc(townName())}` : ''}. Your town is here again`, 'good');
 }
+// The founders' home: which one it is now, and what keeps it from growing.
+const homePic = () => sim.homeForm() ? img(`home${sim.stage}`) : img('castle');
+function homeward(b) {
+  const F = sim.homeForm(); if (!F) return '<p class="lead">Home of the founders. It began as a shack</p>'; const next = sim.stage < 5 ? DATA.HOMES[sim.stage + 1] : null, small = Sim.big(b) < F[1], room = small && sim.homeRoom();
+  return `<p class="lead">${next ? `At the ${STAGES[sim.stage + 1].name} stage it becomes ${next[0].startsWith("Founders") ? "the" : "a"} ${next[0].toLowerCase()}` : 'Raise the castle and the founders move in there'}</p>`
+    + (small ? room ? '<div class="btns"><button class="btn" data-do="growhome">Give it its full size</button></div>' : `<p>It wants to be bigger: it needs ${F[1]} by ${F[1]} clear squares. Clear the ground beside it or move it somewhere open.</p>` : '');
+}
 function intro() {
   const [a, b] = sim.people;
-  modal(`<h2>Hearth and Crown</h2>${past ? '<p><b>The game has been rebuilt around skills, so this is a new beginning.</b> Your old town is kept aside on this device.</p>' : ''}<p>One house, one campfire and two people. Everything else is yours to build.</p>
+  modal(`<h2>Hearth and Crown</h2>${past ? '<p><b>The game has been rebuilt around skills, so this is a new beginning.</b> Your old town is kept aside on this device.</p>' : ''}<p>A run-down shack, the stones of an old hearth and two people. Everything else is yours to build, and one day that shack will be a castle.</p>
     <div class="pair"><div>${face(a)}<input id="n1" maxlength="16" value="${esc(a.name)}" aria-label="His name"></div><div>${face(b)}<input id="n2" maxlength="16" value="${esc(b.name)}" aria-label="Her name"></div></div>
-    <p>Tap a tree, then Gather. That is how it all begins. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>${Online.ready() ? '<button class="btn soft" data-m="bring">I have a recovery code</button>' : ''}${window.STORY_TEST?.v ? '<button class="btn soft" data-m="hamlet">Start with a small Hamlet</button>' : ''}`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
+    <p>They are off to chop wood and collect stone. When there is enough, tap the old stones beside the shack to build the ring. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>${Online.ready() ? '<button class="btn soft" data-m="bring">I have a recovery code</button>' : ''}${window.STORY_TEST?.v ? '<button class="btn soft" data-m="hamlet">Start with a small Hamlet</button>' : ''}`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
 }
 
 const gift = n => Object.entries(Sim.GIFT).map(([k, m]) => `+${m * n} ${RES[k].name.toLowerCase()}`).join(', ');
@@ -7263,9 +7386,10 @@ function news() {
     else if (e.type === 'made') { float(e.x, 1, e.z, `+${e.n}${img(e.res)}`); Sound.play('store'); }
     else if (e.type === 'building') view.syncBuilding(sim.building(e.b));
     else if (e.type === 'removed') view.removeBuilding(e.id);
+    else if (e.type === 'home') toast('The founders have moved into the castle. The ground of their old home is free', 'good');
     else if (e.type === 'turned') view.turnBuilding(sim.building(e.b));
     else if (e.type === 'moved') { const b = sim.building(e.b); view.removeBuilding(e.b); if (b) view.syncBuilding(b, true); }
-    else if (e.type === 'built') { const b = sim.building(e.b); if (b) { if (sim.grade(b) > 1) { view.removeBuilding(b.id); view.syncBuilding(b, true); } const m = (BUILDINGS[b.t].size - 1) / 2; view.puff(b.x + m, 0.6, b.z + m, '#ffd84d', 16); toast(`${BUILDINGS[b.t].name} ${e.up ? `is now level ${sim.grade(b)}` : 'finished'}`, 'good'); Sound.play('built'); } }
+    else if (e.type === 'built') { const b = sim.building(e.b); if (b) { if (sim.grade(b) > 1) { view.removeBuilding(b.id); view.syncBuilding(b, true); } const m = (Sim.big(b) - 1) / 2; view.puff(b.x + m, 0.6, b.z + m, '#ffd84d', 16); toast(`${BUILDINGS[b.t].name} ${e.up ? `is now level ${sim.grade(b)}` : 'finished'}`, 'good'); Sound.play('built'); } }
     else if (e.type === 'tool') { toast(`${TOOLS[e.k].name} made. ${TOOLS[e.k].text}`, 'good'); Sound.play('built'); }
     else if (e.type === 'bargain') { toast(`Great deal! The ${sim.merchant().name.toLowerCase()} pays ${Sim.TRIPLE} times the price for ${GOODS[e.k].name.toLowerCase()} this visit`, 'good'); Sound.play('store'); }
     else if (e.type === 'next') { const p = sim.person(e.p); if (p?.task) toast(`${p.name} moves on: ${jobName(p.task).toLowerCase()}`, 'good'); }
@@ -7317,7 +7441,7 @@ function news() {
 }
 function staged(stage) {
       const e = { stage }; Sound.play('stage'); const S = STAGES[e.stage], fresh = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && !BUILDINGS[k].decor), nice = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && BUILDINGS[k].decor && !BUILDINGS[k].gift && !BUILDINGS[k].tale);
-      ask(`<h2>${e.stage === 6 ? 'Long live the kingdom' : `You are now a ${S.name.toLowerCase()}`}</h2><p><b>Level ${stage}</b></p><p>${S.unlock}</p>${fresh.length ? `<div class="news">${fresh.map(k => `<span>${img(k)}${BUILDINGS[k].name}</span>`).join('')}</div>` : ''}${nice.length ? `<p>New decorations: ${nice.map(k => BUILDINGS[k].name.toLowerCase()).join(', ')}.</p>` : ''}<p>${e.stage === 6 ? 'There is no ending. The crown will send new decrees for as long as you play.' : ''}</p><div class="btns"><button class="btn soft" data-m="guide">What comes next?</button><button class="btn" data-ok>Carry on</button></div>`);
+      ask(`<h2>${e.stage === 6 ? 'Long live the kingdom' : `You are now a ${S.name.toLowerCase()}`}</h2><p><b>Level ${stage}</b></p>${stage < 6 ? `<div class="news"><span>${homePic()}Your home is now ${stage === 2 ? "the" : "a"} ${DATA.HOMES[stage][0].toLowerCase()}</span></div>` : ''}<p>${S.unlock}</p>${fresh.length ? `<div class="news">${fresh.map(k => `<span>${img(k)}${BUILDINGS[k].name}</span>`).join('')}</div>` : ''}${nice.length ? `<p>New decorations: ${nice.map(k => BUILDINGS[k].name.toLowerCase()).join(', ')}.</p>` : ''}<p>${e.stage === 6 ? 'There is no ending. The crown will send new decrees for as long as you play.' : ''}</p><div class="btns"><button class="btn soft" data-m="guide">What comes next?</button><button class="btn" data-ok>Carry on</button></div>`);
       store(true);
 }
 
@@ -7353,6 +7477,7 @@ function telling() {
   Sound.play('learn'); scene(T.wait[0]);
 }
 function goStep(k) {
+  const site = k === 'ring' && sim.buildings.find(b => b.raw); if (site) { closeBook(); view.look(site.x, site.z); return open({ k: 'building', id: site.id }); }
   const o = Story.place(sim, k); closeBook(); if (o) { view.look(o.x, o.z); return open({ k: 'old', at: k }); }
   if (k === 'land') { const r = Story.grove(sim), [x, z] = middle(r); view.look(x, z); return open({ k: 'land', r }); } open({ k });
 }
@@ -7365,7 +7490,7 @@ const pages = {
       if (n > T.ch) return `<article class="ahead"><header>${icon('s:' + C.stage)}<div><h3>Chapter ${n}</h3><span class="tag">${LOCK}Begins at the ${STAGES[C.stage].name} stage</span></div></header></article>`;
       const L = Story.steps(sim, n), first = L.findIndex(q => !q.done);
       return `<article class="${here ? 'here' : 'past'}"><header>${img(n === 1 ? 'ring' : 'mill')}<div><h3>Chapter ${n}: ${C.name}</h3><span class="tag">${past ? TICK + 'Done' : `${L.filter(q => q.done).length} of ${L.length} steps done`}</span></div></header>`
-        + (past ? '' : `<ol>${L.map((q, i) => { const to = q.place ? Story.place(sim, q.place) && q.place : q.go; return `<li class="${q.done ? 'done' : i === first ? 'first' : ''}"><i>${q.done ? TICK : i + 1}</i><div><b>${q.text}</b>${q.done ? '' : `<small>${q.tip}</small>${q.want > 1 ? `<div class="meter"><u style="width:${q.have / q.want * 100}%"></u></div><small>${Math.floor(q.have)} of ${q.want}</small>` : ''}${to ? `<button data-book="step" data-k="${to}">${q.place ? 'Show me the place' : 'Take me there'}</button>` : ''}`}</div></li>`; }).join('')}</ol>`)
+        + (past ? '' : `<ol>${L.map((q, i) => { const to = q.place ? (Story.place(sim, q.place) || (q.place === 'ring' && sim.buildings.some(b => b.raw))) && q.place : q.go; return `<li class="${q.done ? 'done' : i === first ? 'first' : ''}"><i>${q.done ? TICK : i + 1}</i><div><b>${q.text}</b>${q.done ? '' : `<small>${q.tip}</small>${q.want > 1 ? `<div class="meter"><u style="width:${q.have / q.want * 100}%"></u></div><small>${Math.floor(q.have)} of ${q.want}</small>` : ''}${to ? `<button data-book="step" data-k="${to}">${q.place ? 'Show me the place' : 'Take me there'}</button>` : ''}`}</div></li>`; }).join('')}</ol>`)
         + (told(n).length ? `<h4>Read again</h4><div class="scenes">${told(n).map(link).join('')}</div>` : '') + (past && C.gift && !sim.buildings.some(b => b.t === C.gift) ? `<h4>Yours to place</h4><div class="scenes"><button data-book="keepsake" data-k="${C.gift}">${BUILDINGS[C.gift].name}</button></div>` : '') + '</article>';
     }).join('') + `<article class="chron"><header>${img('toy')}<div><h3>Kingdom Chronicle</h3><span class="tag">What really happened here</span></div></header>${T.log.length ? T.log.map(e => `<p><b>Day ${e.day}</b>${Story.LOG[e.k](esc(e.who || 'Someone'))}</p>`).join('') : '<p>Nothing is written yet. What your people find will be kept here.</p>'}</article>`
       + `<div class="quiet"><button data-book="quiet" role="switch" aria-checked="${!T.quiet}">Show scenes as they happen: <b>${T.quiet ? 'off' : 'on'}</b></button></div>`;
@@ -7560,7 +7685,7 @@ function launch(hot) {
   note('town');
   const old = hot?.town || newest() || Look?.town();
   game.loadedAt = old?.savedAt || 0; game.fromSave = !!old;
-  begin(old ? new Sim(old) : new Sim());
+  begin(old ? new Sim(old) : new Sim().opening());
   $('wait').hidden = true;
   touch($('world')); $('clash').addEventListener('click', () => game.clash?.end(true)); addEventListener('keydown', e => { if (game.clash && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); game.clash.end(true); } }); document.addEventListener('visibilitychange', () => { if (document.hidden) game.clash?.end(true); });
   if (old) { toast(`Welcome back${townName() ? ` to ${townName()}` : ''}. Day ${sim.day}`, 'good'); if (old.savedAt) catchUp((Date.now() - old.savedAt) / 1000); } else intro();
