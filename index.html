@@ -224,7 +224,7 @@ body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 .visiting #hud,.visiting #tabs,.visiting #foot,.visiting #pins,.visiting #map,.visiting #arrange,.visiting #where{display:none!important}
 #visit{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}#visit[hidden]{display:none}
 #visit>div{background:rgba(43,30,20,.86);color:#fff;border-radius:16px;padding:9px 16px;text-align:center;max-width:440px}#visit b{display:block;font:800 22px/1.15 Alegreya,serif}#visit small{display:block;font-size:15px;line-height:1.3;margin-top:2px}#visit .btn{pointer-events:auto;min-width:190px;width:auto}.visiting #toasts{top:calc(118px + env(safe-area-inset-top))}
-.mycode{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left}.mycode p{margin:0;line-height:1.2}.mycode .btn{width:auto}.code{display:block;font-size:26px;font-weight:800;letter-spacing:2px;user-select:all;-webkit-user-select:all}.addpal{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 6px}.addpal input{text-transform:uppercase}.addpal .btn,.pals .btn{width:auto;min-height:44px;padding:6px 16px;margin:0}
+.mycode{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;text-align:left}.mycode p{margin:0;line-height:1.2}.mycode .btn{width:auto}.card>.btn+.btn{margin-top:8px}.mycode.one{grid-template-columns:1fr;text-align:center}.card .btn small{display:block;font-size:14px;font-weight:500;line-height:1.25}.code{display:block;font-size:26px;font-weight:800;letter-spacing:2px;user-select:all;-webkit-user-select:all}.addpal{display:grid;grid-template-columns:1fr auto;gap:8px;margin:10px 0 6px}.addpal input{text-transform:uppercase}.addpal .btn,.pals .btn{width:auto;min-height:44px;padding:6px 16px;margin:0}
 .board.aid li{grid-template-columns:46px 1fr auto}.board.aid img{width:46px;height:46px}.board.aid b small{text-align:left;white-space:normal}.board.aid li span{display:grid;gap:5px}.board.aid li.part{display:block;margin:0;font-weight:700;border:0;padding:10px 4px 2px}.board.aid li.part small{font-size:14px;line-height:1.3}.board.aid .btn{padding:7px 10px;font-size:15px;min-height:44px}
 #visit>.acts .btn{min-width:0;width:150px;margin:0}#visit>.acts{background:none;max-width:100%;padding:0;display:flex;gap:10px}
 .board.pals li{grid-template-columns:1fr auto 44px}.board.pals b small{text-align:left;white-space:normal}.pals .x{position:static;align-self:center;width:44px;height:44px}
@@ -3123,10 +3123,13 @@ class Sim {
     return JSON.parse(JSON.stringify(o));
   }
   // Someone else's town, for a visit. It came over the internet, so only what a town holds is let in, and no text that could be code.
-  static visit(o) {
+  static safely(o) {
     const clean = (v, deep = 0) => typeof v === 'string' ? v.replace(/'/g, '\u2019').replace(/[<>&"`\\]/g, '').slice(0, 40) : typeof v === 'number' ? Math.max(-1e12, Math.min(1e12, v)) : !v || typeof v !== 'object' ? v : deep > 8 ? null : Array.isArray(v) ? v.map(e => clean(e, deep + 1)) : Object.fromEntries(Object.keys(v).filter(k => /^[\w:-]{1,40}$/.test(k) && !(k in Object.prototype)).map(k => [k, clean(v[k], deep + 1)]));
     const t = { v: o?.v, nodes: clean(o?.nodes), people: clean(o?.people) }; for (const k of KEEP) if (o && Object.hasOwn(o, k)) t[k] = clean(o[k]);
-    t.raid = t.raidAt = null; t.peace = true; t.abroad = []; if (Array.isArray(t.people)) t.people = t.people.filter(p => !p?.due); const s = new Sim(t); for (const p of s.people) { p.hidden = false; p.name = String(p.name).slice(0, 16); } return s;
+    if (Number.isFinite(o?.savedAt)) t.savedAt = o.savedAt; return t;
+  }
+  static visit(o) {
+    const t = Sim.safely(o); t.raid = t.raidAt = null; t.peace = true; t.abroad = []; if (Array.isArray(t.people)) t.people = t.people.filter(p => !p?.due); const s = new Sim(t); for (const p of s.people) { p.hidden = false; p.name = String(p.name).slice(0, 16); } return s;
   }
   load(o) {
     if (o?.v === 1) throw new Error('old');
@@ -3385,7 +3388,8 @@ const Paint = (() => {
           float layer = floor(vPaint.z + 0.5); vec4 skin = texture(stack, vec3(vPaint.xy, layer)); if (skin.a < 0.42) discard;
           diffuseColor.rgb *= skin.rgb * skin.rgb * 1.5;
           bool leafy = layer == ${layers.sprig}.0 || layer == ${layers.leaf}.0, grassy = layer == ${layers.grass}.0 || layer == ${layers.tuft}.0;
-          if (autumn > 0.0 && (leafy || grassy)) { float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * mix(vec3(2.3, 0.95, 0.22), vec3(1.7, 1.15, 0.35), grassy ? 1.0 : skin.g), autumn * (grassy ? 0.4 : 0.8)); }`)
+          if (autumn > 0.0 && (leafy || grassy)) { float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, lum * mix(vec3(2.3, 0.95, 0.22), vec3(1.7, 1.15, 0.35), grassy ? 1.0 : skin.g), autumn * (grassy ? 0.4 : 0.8)); }${window.LOOK?.glsl.color || ''}`)
+        .replace('#include <opaque_fragment>', `${window.LOOK?.glsl.light || ''}\n#include <opaque_fragment>`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ROUGH[int(layer)] + (0.75 - skin.g) * 0.22;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           float deep = RELIEF[int(layer)];
@@ -3420,6 +3424,7 @@ const Models = (() => {
     brick: '#b8694b', cloth: '#f6ead2', iron: '#939dab', coal: '#3a3a45', clay: '#c07a50', soil: '#7d5437', yard: '#b99a6c',
     fire: '#ff9a2e', water: '#4a93b8', purple: '#675a7c', rock: '#9b9fae', marble: '#ddd5c6',
   };
+  if (window.LOOK) Object.assign(C, LOOK.world.colours);
   // which painted surface each colour is made of, unless a model says otherwise
   const SURFACE = { plaster: 'plaster', timber: 'planks', wood: 'planks', plank: 'planks', dark: 'planks', stone: 'stone', stone2: 'stone', marble: 'stone', slate: 'shingle', thatch: 'thatch', brick: 'brick', green: 'leaf', leaf: 'leaf', leaf2: 'leaf', pine: 'leaf', pine2: 'leaf', clay: 'rock', soil: 'dirt', yard: 'dirt', rock: 'rock', cloth: 'cloth', red: 'cloth', blue: 'cloth', purple: 'cloth', iron: 'metal', gold: 'metal' };
   const surface = {}; for (const k in SURFACE) surface[C[k]] = SURFACE[k];
@@ -4418,7 +4423,7 @@ class Finish {
       depthTest: false, depthWrite: false,
       uniforms: { pic: { value: this.target.texture }, depth: { value: this.target.depthTexture }, size: { value: new THREE.Vector2() }, tall: { value: 10 }, haze: { value: new THREE.Color() }, night: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `
+      fragmentShader: window.LOOK?.glsl.finish || `
         varying vec2 vUv; uniform sampler2D pic; uniform highp sampler2D depth; uniform vec2 size; uniform float tall, night; uniform vec3 haze;
         const float FAR = 259.9;
         float z(vec2 p) { return texture2D(depth, p).x * FAR; }
@@ -4468,7 +4473,7 @@ class View {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, alpha: true, preserveDrawingBuffer: false });
     r.debug.checkShaderErrors = false;       // asking for the log fails outright once a phone has cut the drawing off
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = window.LOOK?.world.bright || 0.92;
     this.finish = lite ? null : new Finish(r); this.air = this.makeAir();
     this.icons = lite ? new Proxy({}, { get: (o, k) => { if (!(k in o) && (Models.ICON[k] || DATA.BUILDINGS[k])) { o[k] = this.icon(k); this.renderer.setPixelRatio(this.pixel); if (this.sim && this.scene) this.resize(); } return o[k]; } }) : {};   // lite: each only when it is first shown
     this.makeIcons();
@@ -4514,7 +4519,7 @@ class View {
     this.renderer.render(this.iconScene, cam);
     const out = this.sheetOf(160); out.getContext('2d').drawImage(this.canvas, 0, 0);
     this.iconScene.remove(obj); obj.traverse(o => o.geometry?.dispose());
-    return out.toDataURL();
+    return (window.LOOK ? LOOK.ink(out) : out).toDataURL();
   }
   // A head-and-shoulders likeness: the same sculpt as in the world, at full detail.
   faceKey(p) { return 'p' + p.sex + (p.founder ? 'f' : p.look); }
@@ -4542,13 +4547,14 @@ class View {
     finally { S.remove(all); Paint.season.snow.value = sn; for (const g of own) { if (g.tool) g.arms[1].remove(g.tool); if (g.guard) g.arms[0].remove(g.guard); g.traverse(o => o.geometry?.dispose()); } r.setPixelRatio(this.pixel); this.resize(); }
   }
   armOf(p) { return { bandit: 'sword', archer: 'bow', brute: 'club', climber: 'hook' }[p.kind]; }
-  portrait(p) {
-    const key = this.faceKey(p); if (this.icons[key]) return this.icons[key]; this.lamps();
-    const Z = 256, sn = Paint.season.snow.value; Paint.season.snow.value = 0; const r = this.renderer, cam = this.iconCam, g = Figure.build(p, true), h = 0.168, y = 0.836; g.rotation.y = 0.3; g.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.03; }); this.studio.add(g);
+  portrait(p, bust) {
+    const key = this.faceKey(p) + (bust ? '*' : ''); if (this.icons[key]) return this.icons[key]; this.lamps();
+    const Z = bust ? 512 : 256, sn = Paint.season.snow.value; Paint.season.snow.value = 0; const r = this.renderer, cam = this.iconCam, g = Figure.build(p, true), h = bust ? 0.25 : 0.168, y = bust ? 0.79 : 0.836; g.rotation.y = 0.3; g.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.03; }); this.studio.add(g);
     cam.left = cam.bottom = -h; cam.right = cam.top = h; cam.updateProjectionMatrix(); cam.position.set(0, y + 0.35, 6); cam.lookAt(0, y, 0);
     r.setPixelRatio(1); r.setSize(Z, Z, false); r.setClearColor(0, 0); r.render(this.studio, cam); this.studio.remove(g); Paint.season.snow.value = sn; g.traverse(o => o.geometry?.dispose());
     const c = this.sheetOf(Z), x = c.getContext('2d');
     const b = x.createRadialGradient(Z * 0.36, Z * 0.3, 10, Z / 2, Z / 2, Z * 0.8); b.addColorStop(0, '#c2b48f'); b.addColorStop(0.55, '#857b5c'); b.addColorStop(1, '#43402f'); x.fillStyle = b; x.fillRect(0, 0, Z, Z); x.drawImage(this.canvas, 0, 0);
+    if (window.LOOK) LOOK.portrait(x, Z, this.canvas, p, bust);
     if (this.sim) { r.setPixelRatio(this.pixel); this.resize(); }
     return this.icons[key] = c.toDataURL('image/jpeg', 0.9);
   }
@@ -4638,7 +4644,7 @@ class View {
   addLand(r, now) {
     const { R, N } = Sim, s = this.sim, ox = (r % N) * R, oz = Math.floor(r / N) * R, k = Models.kit(), rand = Sim.rng(s.seed + r), L = Paint.layers;
     const group = new THREE.Group();
-    const tone = ['#7b8f4b', '#7f704f', '#b8a375', '#958d78', '#a87e5b', '#637c40'].map(c => new THREE.Color(c)), earth = new THREE.Color('#9f8259'), lush = new THREE.Color('#5f7a3b'), pale = new THREE.Color('#949c5a'), bed = new THREE.Color('#6d7358');
+    const Wd = window.LOOK?.world, tone = (Wd?.tone || ['#7b8f4b', '#7f704f', '#b8a375', '#958d78', '#a87e5b', '#637c40']).map(c => new THREE.Color(c)), earth = new THREE.Color(Wd?.earth || '#9f8259'), lush = new THREE.Color(Wd?.lush || '#5f7a3b'), pale = new THREE.Color(Wd?.pale || '#949c5a'), bed = new THREE.Color('#6d7358');
     const G = (x, z) => s.ground[Sim.at(Math.max(0, Math.min(Sim.W - 1, x)), Math.max(0, Math.min(Sim.W - 1, z)))];
     const wob = (x, z) => 0.5 * Math.sin(x * 1.3 + z * 0.7) + 0.3 * Math.sin(z * 2.1 - x * 0.9 + 2) + 0.2 * Math.sin(x * 3.7 + z * 3.1);
     const wet = (x, z) => { const a = Math.floor(x), b = Math.floor(z), u = x - a, v = z - b, w = (i, j) => G(i, j) === 1 ? 1 : 0; return (w(a, b) * (1 - u) + w(a + 1, b) * u) * (1 - v) + (w(a, b + 1) * (1 - u) + w(a + 1, b + 1) * u) * v; };
@@ -4716,7 +4722,7 @@ class View {
 
   refreshMist() {
     const { R, N } = Sim;
-    this.refreshCliffs();
+    this.refreshCliffs(); window.LOOK?.wilds(this);
     for (const r in this.mist) { this.scene.remove(this.mist[r]); delete this.mist[r]; }
     for (let r = 0; r < N * N; r++) if (this.sim.open(r)) {
       const g = new THREE.Group(), x = (r % N) * R + 7.5, z = Math.floor(r / N) * R + 7.5, rand = Sim.rng(r + 5), bank = new THREE.Group();
@@ -4906,7 +4912,7 @@ class View {
     this.sky.intensity = 1.0 + 0.45 * dusk; this.sky.color.set('#dfeafa').lerp(new THREE.Color('#8d9bc4'), dusk);
     Models.glass.color.set('#5a7fa0').lerp(new THREE.Color('#ffd062'), Math.min(1, dusk * 1.6));
     const bg = new THREE.Color('#b4d0d6').lerp(new THREE.Color('#ffcfa3'), warm * 0.6).lerp(new THREE.Color('#cfd9e2'), Paint.season.snow.value * 0.7).lerp(new THREE.Color('#243259'), dusk * 0.92);
-    this.renderer.setClearColor(bg, 1); this.mistMat.color.set('#ffffff').lerp(new THREE.Color('#5a6fa8'), dusk * 0.9).lerp(new THREE.Color('#ffdcc0'), warm * 0.5);
+    if (window.LOOK) LOOK.sky(this, dusk, warm); else this.renderer.setClearColor(bg, 1); this.mistMat.color.set('#ffffff').lerp(new THREE.Color('#5a6fa8'), dusk * 0.9).lerp(new THREE.Color('#ffdcc0'), warm * 0.5);
     const ang = -0.9 + h * 1.6;
     this.sun.position.set(this.at.x + Math.sin(ang) * 26, 30, this.at.z + 14 - Math.cos(ang) * 4); this.sun.target.position.copy(this.at);
     const e = Math.min(34, this.zoom * 2.1), sc = this.sun.shadow.camera;
@@ -5399,7 +5405,7 @@ const Online = (() => {
      read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   let me = read(), on = null, sent = '', at = -1e9, by = 'far', busy = false, townAt = -1e9, then = null, list = [];
   const keep = o => { me = { ...me, ...o }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} };
-  const ready = () => !!url() && !window.claude;                 // inside Claude the page may not talk to other servers
+  const ready = () => !!url() && !window.claude && !window.LOOK;   // inside Claude the page may not talk to other servers, and a preview has nothing to tell
   async function call(method, path, body, key = me.key) {
     let r; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000);
     try { r = await fetch(url() + path, { method, signal: stop.signal, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { authorization: 'Bearer ' + key } : {}) }, body: body && JSON.stringify(body) }); }
@@ -5414,16 +5420,16 @@ const Online = (() => {
     if (!ready() || !me.key || busy || navigator.onLine === false) return; const t = town(), big = `${t.stage}.${t.decree}.${t.goals}`, wall = Date.now() / 1000;
     if (!now && wall - at < (big !== sent ? 20 : EVERY)) return; busy = true; at = wall;
     try { const o = await call('PUT', '/v1/me', { town: t }); sent = big; if (o.nick && o.nick !== me.nick) keep({ nick: o.nick }); if (me.share && o.friends > (me.pals || 0)) { on.toast('A new friend has added you. Look under Settings, Friends and visits', 'good'); } if (o.friends != null) keep({ pals: o.friends }); }
-    catch (e) { if (e.status === 401) gone(); } finally { busy = false; }
+    catch (e) { if (e.status === 401) { gone(); on.ask(`<h2>Signed out here</h2><p>This device is no longer signed in to online play. That happens when your recovery code is used on another device: the town there is the one that is kept safe now.</p><p>The town on this device still works, but no new copies of it are kept.</p><div class="btns"><button class="btn" data-ok>All right</button><button class="btn soft" data-m="bring">Bring my town back here</button></div>`); } } finally { busy = false; }
     sendTown();
   }
   const gone = () => { keep({ key: null, nick: null, share: null, pals: 0 }); aid(); };
   // A new name for the town goes out at once. Returns what is wrong with it, if anything. Without a connection it goes with the next report.
   async function place(name) { if (!ready() || !me.key) return ''; try { await call('PUT', '/v1/me', { place: name }); return ''; } catch (e) { return e.status === 400 ? e.message : ''; } }
-  // The copy friends visit: when the game opens, then every ten minutes.
+  // The copy friends visit, and the one a recovery code brings back: when the game opens, then every ten minutes.
   async function sendTown(soon) {
-    const wall = Date.now() / 1000; if (!me.key || !me.share || wall - townAt < (soon ? 65 : 600)) return; townAt = wall;
-    try { await call('PUT', '/v1/town', { town: on.sim().save() }); } catch (e) { if (e.status === 401) gone(); if (e.status === 403) keep({ share: null }); }
+    const wall = Date.now() / 1000; if (!me.key || !(me.share || me.code) || wall - townAt < (soon ? 65 : 600)) return; townAt = wall;
+    try { await call('PUT', '/v1/town', { town: on.sim().save() }); } catch (e) { if (e.status === 401) gone(); if (e.status === 403) keep({ share: null, code: null }); }
   }
   // ---------- villagers helping in a friend's town ----------
   // The server keeps who is where. Each game asks now and then, and sets its own town right by it.
@@ -5449,7 +5455,7 @@ const Online = (() => {
   const share = '<p class="small">Other players see your nickname, the name of your town, stage, goals, people, lands and best skill. The maker of the game also sees your helpers, buildings, game day, how long and how often you play, and when you last played. No email, no location. You can leave at any time, and all of it is deleted.</p>';
   const field = (v = '') => `<input id="nick" class="nick" maxlength="16" value="${on.esc(v)}" placeholder="Nickname" aria-label="Nickname" autocomplete="off" autocapitalize="words" spellcheck="false">`;
   function joining() {
-    on.modal(`<h2>Play online</h2><p>Choose a nickname to join the leaderboards and visit friends. Please don't use your real full name.</p>${field()}${share}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netjoin">Agree and join</button><button class="btn soft" data-ok>Not now</button></div>`);
+    on.modal(`<h2>Play online</h2><p>Choose a nickname to join the leaderboards and visit friends. Please don't use your real full name.</p>${field()}${share}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netjoin">Agree and join</button><button class="btn soft" data-m="bring">I have a recovery code</button><button class="btn soft" data-ok>Not now</button></div>`);
   }
   async function join() {
     if (busy) return; busy = true; say('Joining…'); try { const o = await call('POST', '/v1/join', { nick: document.getElementById('nick').value, agree: true, town: town() }, null); keep({ key: o.key, nick: o.nick }); at = Date.now() / 1000; busy = false; const go = then || boards; then = null; go(); } catch (e) { busy = false; say(e.message, true); }
@@ -5468,7 +5474,7 @@ const Online = (() => {
   function mine() { on.modal(`<h2>My nickname</h2>${field(me.nick)}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="netname">Save nickname</button><button class="btn soft" data-m="net">Back to the boards</button><button class="btn soft" data-m="netleave">Leave and delete my online data</button></div>${share}`); }
   async function rename() { say('Saving…'); try { const o = await call('PUT', '/v1/me', { nick: document.getElementById('nick').value }); keep({ nick: o.nick }); say('Saved'); } catch (e) { say(e.message, true); } }
   function leaving() { on.modal(`<h2>Leave online play?</h2><p>Your nickname and everything shared online is deleted. Your town stays on this device.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="net">Stay</button><button class="btn soft" data-m="netgone">Leave and delete</button></div>`); }
-  async function leave() { say('Leaving…'); try { await call('DELETE', '/v1/me'); } catch (e) { if (e.status !== 401) return say(e.message, true); } gone(); keep({ sec: 0 }); on.shut(); on.toast('Your online data is deleted', 'good'); }
+  async function leave() { say('Leaving…'); try { await call('DELETE', '/v1/me'); } catch (e) { if (e.status !== 401) return say(e.message, true); } gone(); keep({ sec: 0, code: null }); on.shut(); on.toast('Your online data is deleted', 'good'); }
 
   // ---------- friends ----------
   const pretty = c => `${c.slice(0, 4)}-${c.slice(4)}`, ago = s => s < 120 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} ${s < 172800 ? 'day' : 'days'} ago`;
@@ -5488,7 +5494,7 @@ const Online = (() => {
   const addPal = () => change({ do: 'add', code: document.getElementById('palcode').value }, 'Looking for them…', o => `${o.list[0]?.nick} is now your friend`);
   function sendCode({ code }) { const text = `Add me in Hearth and Crown! My friend code is ${code}. ${location.origin + location.pathname}`; if (navigator.share) return navigator.share({ text }).catch(() => {}); (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => say('Copied. Paste it in a message to your friend'), () => say('Tell your friend the code above')); }
   function outPal({ i }) { const f = list[i]; if (f) on.modal(`<h2>Remove ${on.esc(f.nick)}?</h2><p>You will no longer be able to visit each other, and villagers who are helping go home. You also get a new friend code, so the old one stops working.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="pals">Keep</button><button class="btn soft" data-m="palgone" data-i="${i}">Remove</button></div>`); }
-  const palsOff = () => on.modal('<h2>Stop sharing your town?</h2><p>The copy of your town, your friend code and your friends list are deleted, and villagers who are helping go home. Your town on this device stays as it is.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="pals">Keep sharing</button><button class="btn soft" data-m="palsstop">Stop</button></div>');
+  const palsOff = () => on.modal('<h2>Stop sharing your town?</h2><p>The copy your friends visit, your friend code and your friends list are deleted, and villagers who are helping go home. Your town on this device stays as it is.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-m="pals">Keep sharing</button><button class="btn soft" data-m="palsstop">Stop</button></div>');
   async function go({ i }) {
     const f = list[i]; if (!f || busy) return; busy = true; say(`On the road to ${f.nick}…`); const here = document.getElementById('netsay');
     try { const o = await call('GET', '/v1/town?of=' + encodeURIComponent(f.ref)); if (here.isConnected) on.visit(JSON.parse(o.town), { ref: f.ref, nick: o.nick, place: o.place }); } catch (e) { say(e.message, true); } finally { busy = false; }
@@ -5499,11 +5505,39 @@ const Online = (() => {
   const left = ref => { const { n } = took(); return Math.max(0, Math.min(EACH - (n[ref] || 0), ALL - Object.values(n).reduce((a, b) => a + b, 0))); };
   const take = ref => { const t = took(); keep({ took: { day: t.day, n: { ...t.n, [ref]: (t.n[ref] || 0) + 1 } } }); };
 
+  // ---------- recovery: a code that brings the town, nickname and friends back on any device ----------
+  const dashed = c => c.match(/.{1,4}/g).join('-');
+  function safe() {
+    if (!me.key) { then = safe; return joining(); }
+    if (!me.code) return on.modal(`<h2>Recovery code</h2><p>Your town lives in this browser only. With a recovery code you can bring it back on any phone or computer, with your nickname and friends.</p><p class="small">For this, two copies of your town are kept on the game's server: the latest, and one that is a day or two older. They are sent while you play with internet. You can stop at any time, and both are deleted.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="safeon">Agree and get my code</button><button class="btn soft" data-m="bring">I have a code already</button><button class="btn soft" data-ok>Not now</button></div>`);
+    const c = dashed(on.esc(me.code)); on.modal(`<h2>Recovery code</h2><div class="mycode one"><p>Yours, ${on.esc(me.nick)}<b class="code">${c}</b></p></div><p>Write it down or send it to yourself. On a new phone or browser, open the settings, tap Recovery code and type it in.</p><p class="small">Keep it to yourself: whoever has it can take your town and nickname. It is not your friend code.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="safesend">Send it to myself</button><button class="btn soft" data-m="bring">Bring a town back here</button><button class="btn soft" data-m="safestop">New code, or stop</button><button class="btn soft" data-ok>Done</button></div>`);
+  }
+  async function safeOn() { if (busy) return; busy = true; say('Making your code…'); const here = document.getElementById('netsay'); try { const o = await call('POST', '/v1/rescue', { do: 'on', agree: true }); keep({ code: o.code }); townAt = -1e9; sendTown(); if (here.isConnected) safe(); } catch (e) { if (e.status === 401) { gone(); then = safe; if (here.isConnected) joining(); } else say(e.message, true); } finally { busy = false; } }
+  const safeStop = () => on.modal('<h2>New code, or stop?</h2><p>With a new code the old one stops working. If you stop, the code and both copies of your town on the server are deleted. Your town on this device stays as it is.</p><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="safe">Keep my code</button><button class="btn soft" data-m="safeon">Make a new code</button><button class="btn soft" data-m="safeoff">Stop and delete the copies</button></div>');
+  async function safeOff() { say('Stopping…'); try { await call('POST', '/v1/rescue', { do: 'off' }); keep({ code: null }); on.shut(); on.toast('The copies are deleted', 'good'); } catch (e) { say(e.message, true); } }
+  function safeSend() { const text = `My Hearth and Crown recovery code (keep it private): ${dashed(me.code)} ${location.origin + location.pathname}`; if (navigator.share) return navigator.share({ text }).catch(() => {}); (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => say('Copied. Paste it somewhere safe'), () => say('Write down the code above')); }
+  let typed = '';
+  function bring() { on.modal(`<h2>Bring back a town</h2><p>Type your recovery code.</p><input id="rescue" class="nick" maxlength="20" value="${on.esc(dashed(typed || (me.key ? '' : me.code) || ' ').trim())}" placeholder="XXXX-XXXX-XXXX" aria-label="Recovery code" autocomplete="off" autocapitalize="characters" spellcheck="false"><p id="netsay" role="status"></p><div class="btns" style="flex-direction:column"><button class="btn" data-m="find">Find my town</button><button class="btn soft" data-m="bringout">Back</button></div>`); }
+  async function find() {
+    if (busy) return; busy = true; const here = document.getElementById('rescue'); typed = here.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); say('Looking…');
+    try {
+      const o = await call('POST', '/v1/recover', { code: typed }, null); if (!here.isConnected) return; const mine = on.about();
+      on.modal(`<h2>Welcome back, ${on.esc(o.nick)}</h2>${o.copies.length ? `<p>${mine ? `This replaces the town on this device (${on.esc(mine)}). ` : ''}Any other device you played on is signed out.</p>` : '<p>There is no copy of your town yet. It is sent while you play on the device that has it.</p>'}<p id="netsay" role="status"></p><div class="btns" style="flex-direction:column">${o.copies.map((c, i) => `<button class="btn ${i ? 'soft' : ''}" data-m="bringnow" data-take="${c.which}">${i ? 'Older copy' : `Bring back ${o.place ? on.esc(o.place) : 'my town'}`}<small>${STAGES[c.stage]?.name || ''}, ${c.people} people, saved ${ago((o.now - c.at) / 1000)}</small></button>`).join('')}<button class="btn soft" data-m="bringout">${o.copies.length ? 'Cancel' : 'Back'}</button></div>`);
+    } catch (e) { if (here.isConnected) say(e.message, true); } finally { busy = false; }
+  }
+  async function bringNow({ take }) {
+    if (busy) return; busy = true; say('Bringing your town back…');
+    try { const o = await call('POST', '/v1/recover', { code: typed, take }, null); keep({ key: o.key, nick: o.nick, code: typed, share: o.share ? 1 : null, pals: o.pals, sec: Math.max(me.sec || 0, o.minutes * 60), asked: 1, heard: 1, told: 1 }); typed = ''; sent = ''; at = townAt = Date.now() / 1000; on.restored(JSON.parse(o.town)); }
+    catch (e) { say(e.status || /connection/.test(e.message) ? e.message : 'The town could not be opened. Update the game and try again', true); } finally { busy = false; }
+  }
+
   // Someone who has a town already hears of it once.
-  function invite() { if (!ready() || navigator.onLine === false) return; if (me.key && !me.share && !me.heard) { keep({ heard: 1 }); return on.ask('<h2>New: visit your friends</h2><p>Swap friend codes, walk around each other\'s towns and take a small gift home every day.</p><div class="btns"><button class="btn" data-m="pals">Have a look</button><button class="btn soft" data-ok>Not now</button></div><p class="small">You find it in the settings, under Friends and visits.</p>'); }
+  function invite() { if (!ready() || navigator.onLine === false) return;
+    if (me.key && !me.code && !me.told) { keep({ told: 1 }); return on.ask('<h2>Keep your town safe</h2><p>Your town lives in this browser only. If the browser clears its data, the town is gone. A recovery code brings it back, on this phone or another.</p><div class="btns"><button class="btn" data-m="safe">Get my code</button><button class="btn soft" data-ok>Not now</button></div><p class="small">You find it in the settings, under Recovery code.</p>'); }
+    if (me.key && !me.share && !me.heard) { keep({ heard: 1 }); return on.ask('<h2>New: visit your friends</h2><p>Swap friend codes, walk around each other\'s towns and take a small gift home every day.</p><div class="btns"><button class="btn" data-m="pals">Have a look</button><button class="btn soft" data-ok>Not now</button></div><p class="small">You find it in the settings, under Friends and visits.</p>'); }
     if (me.key || me.asked || navigator.onLine === false) return; keep({ asked: 1 }); on.ask(`<h2>New: leaderboards</h2><p>You can now choose a nickname and see how your town compares, and visit your friends' towns. It is up to you, and the game still works without internet.</p><div class="btns"><button class="btn" data-m="net">Have a look</button><button class="btn soft" data-ok>No, thanks</button></div><p class="small">You can always join later from the settings.</p>`); }
 
-  function attach(o) { on = o; Object.assign(o.menuDo, { net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave, pals, palson: () => change({ do: 'on', agree: true }, 'Turning on…'), paladd: addPal, palsend: sendCode, palout: outPal, palgone: ({ i }) => change({ do: 'remove', ref: list[i]?.ref }, 'Removing…'), palsoff: palsOff, palsstop: () => change({ do: 'off' }, 'Stopping…'), palgo: go }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
+  function attach(o) { on = o; Object.assign(o.menuDo, { safe, safeon: safeOn, safestop: safeStop, safeoff: safeOff, safesend: safeSend, bring, find, bringnow: bringNow, bringout: () => { typed = ''; on.back(); }, net: () => boards(), netjoin: join, netme: mine, netname: rename, netleave: leaving, netgone: leave, pals, palson: () => change({ do: 'on', agree: true }, 'Turning on…'), paladd: addPal, palsend: sendCode, palout: outPal, palgone: ({ i }) => change({ do: 'remove', ref: list[i]?.ref }, 'Removing…'), palsoff: palsOff, palsstop: () => change({ do: 'off' }, 'Stopping…'), palgo: go }); for (const b in BOARDS) o.menuDo['net_' + b] = () => boards(b); }
   return { attach, call, door: p => url().replace(/^http/, 'ws') + p, pal: ref => list.find(f => f.ref === ref), get friends() { return ready() && !!me.key && !!me.share; }, aid, lookIn, townOf, tick, report, place, invite, ready, left, took: take, get nick() { return me.nick; }, get joined() { return !!me.key; } };
 })();
 
@@ -5717,7 +5751,7 @@ const { GOODS, BUNDLES, MERCHANTS, RAISES, RES, JOBS, NODES, FISH, TOOLS, RECIPE
 const armOf = k => RES[k].name.toLowerCase().replace(/s$/, ''), armsOf = p => `${p.gear ? armOf(p.gear) : 'unarmed'}${p.suit ? `, ${SUITS[p.suit]}` : ''}${p.shield ? ', shield' : ''}`, SUITS = { pad: 'padded coat', mail: 'chain mail', plate: 'steel plate' }, MOON = '<i class="owl" title="Works through the night"></i>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const KEY = 'hearth-and-crown', DEVICE = Math.random().toString(36).slice(2);
+const Look = window.LOOK, KEY = 'hearth-and-crown' + (Look ? '-preview' : ''), DEVICE = Math.random().toString(36).slice(2);
 
 const game = { cat: { build: 'all', craft: 'all' }, sim: null, view: null, selected: null, panel: null, place: null, book: null, paused: false };
 let sim, view, acc = 0, last = 0, uiWait = 0, saveWait = 0, held = false, sheetHtml = '', playedFor = 0, wallAt = 0;
@@ -6642,7 +6676,8 @@ function draw(fresh) {
   const sheet = $('sheet');
   let html = game.panel ? panels[game.panel.k]() : '';
   if (html === null) { game.panel = null; game.selected = null; endPlacing(); html = ''; }
-  sheet.hidden = !html; sheet.classList.toggle('tall', game.panel?.k === 'people');
+  const small = !!html && !!Look?.draw({ html, free, canLearn, canCraft, low, goals, met, foes, owned, cap }); if (Look && !html) Look.draw({ html, free, canLearn, canCraft, low, goals, met, foes, owned, cap });
+  sheet.hidden = !html || small; sheet.classList.toggle('tall', game.panel?.k === 'people');
   if (html !== sheetHtml && bars(sheet, sheetHtml, html)) sheetHtml = html;
   if (html !== sheetHtml) {
     const keep = fresh ? [0] : [sheet.scrollTop, ...[...sheet.querySelectorAll('.row')].map(r => r.scrollLeft)];
@@ -6674,7 +6709,7 @@ function naming() {
 function menu() {
   modal(`<h2>Paused</h2><p>Your town saves by itself. When you close the game, everyone keeps working in real time.</p>
     <div class="btns" style="flex-direction:column"><button class="btn" data-ok>Back to town</button>
-    ${Online.ready() ? `<button class="btn soft" data-m="pals">Friends and visits</button><button class="btn soft" data-m="net">${Online.joined ? `Leaderboards, as ${esc(Online.nick)}` : 'Leaderboards and nickname'}</button>` : ''}<button class="btn soft" data-m="naming">Name your town</button><button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
+    ${Online.ready() ? `<button class="btn soft" data-m="pals">Friends and visits</button><button class="btn soft" data-m="net">${Online.joined ? `Leaderboards, as ${esc(Online.nick)}` : 'Leaderboards and nickname'}</button>` : ''}${Online.ready() ? '<button class="btn soft" data-m="safe">Recovery code</button>' : ''}<button class="btn soft" data-m="naming">Name your town</button><button class="btn soft" data-m="sound">Sounds: ${Sound.on ? 'on' : 'off'}</button><button class="btn soft" data-m="music">Music: ${Sound.music ? 'on' : 'off'}</button>
     ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="bare">Hide all buttons and names</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
@@ -6698,7 +6733,7 @@ const menuDo = {
   keep() { game.other = null; cloudReady = true; shut(); store(true); if (queue.length) modal(...queue.shift()); },
 };
 
-Online.attach({ sim: () => game.visit?.mine || sim, modal, shut, ask, toast, esc, menuDo, visit, aided });
+Online.attach({ sim: () => game.visit?.mine || sim, modal, shut, ask, toast, esc, menuDo, visit, aided, restored, about, back: () => untouched() ? intro() : menu() });
 // Battles with friends happen in an arena of their own. The town stands still meanwhile, and catches up afterwards as if you had been away.
 Battle.attach({ sim: () => game.visit?.mine || sim, view: () => view, modal, redo, shut, toast, esc, menuDo, img, face, span, faceoff, store: () => store(true), after: sec => { last = performance.now(); wallAt = Date.now(); catchUp(sec); draw(true); }, changed: () => draw(),
   lock: on => { game.duel = on; if (on) { close(); closeBook(); game.pins = false; queue.length = 0; } }, show: on => { $('arena').hidden = !on; document.body.classList.toggle('battling', on); $('floats').textContent = ''; } });
@@ -6793,11 +6828,21 @@ function tapThere(px, py) {
   const x = n.i % Sim.W, z = Math.floor(n.i / Sim.W); view.puff(x, 0.6, z, '#ffd84d', 8); float(x, 1, z, `+${got}${img(N.res)}`); Sound.play('store'); draw();
 }
 
+// A town brought back with a recovery code. It takes the place of the one here, which is put aside, and catches up on the time in between.
+// Nothing done here yet: a new town starts in its first morning, at 108.
+function untouched() { return sim.time < 120 && sim.stage === 1 && !sim.goals().some(g => g.done); }
+function about() { return untouched() ? '' : `${townName() || STAGES[sim.stage].name}, day ${sim.day}, ${sim.people.length} people`; }
+function restored(raw) {
+  const o = Sim.safely(raw); new Sim(o); o.savedAt = Math.min(o.savedAt || Date.now(), Date.now());   // one that can't be opened stops here, and nothing is replaced
+  const mine = localStorage.getItem(KEY); if (mine && !untouched()) try { localStorage.setItem(KEY + '-kept', mine); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { unsaved(); }                            // at once: catching up takes a while, and is not saved half way
+  shut(false); queue.length = 0; close(); closeBook(); $('toasts').textContent = ''; resume(o); store(true); draw(true); toast(`Welcome back${townName() ? ` to ${esc(townName())}` : ''}. Your town is here again`, 'good');
+}
 function intro() {
   const [a, b] = sim.people;
   modal(`<h2>Hearth and Crown</h2>${past ? '<p><b>The game has been rebuilt around skills, so this is a new beginning.</b> Your old town is kept aside on this device.</p>' : ''}<p>One house, one campfire and two people. Everything else is yours to build.</p>
     <div class="pair"><div>${face(a)}<input id="n1" maxlength="16" value="${esc(a.name)}" aria-label="His name"></div><div>${face(b)}<input id="n2" maxlength="16" value="${esc(b.name)}" aria-label="Her name"></div></div>
-    <p>Tap a tree, then Gather. That is how it all begins. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
+    <p>Tap a tree, then Gather. That is how it all begins. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>${Online.ready() ? '<button class="btn soft" data-m="bring">I have a recovery code</button>' : ''}`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
 }
 
 const gift = n => Object.entries(Sim.GIFT).map(([k, m]) => `+${m * n} ${RES[k].name.toLowerCase()}`).join(', ');
@@ -6932,10 +6977,12 @@ function bookTap(e) {
 // ---------- saving: this device at once, and your Claude account when it is there ----------
 let cloud = null, cloudReady = false, cloudAt = 0, savedAt = 0, writing = false;
 function prefs() { try { localStorage.setItem(KEY + '-prefs', JSON.stringify({ sound: Sound.on, tunes: Sound.music, lite: !!game.lite })); } catch {} }
+let warned = false;
+function unsaved() { if (warned || cloudReady) return; warned = true; ask('<h2>Your town is not being saved</h2><p>This browser will not let the game save. The storage may be full or turned off. If you close the game now, what you did since the last save is lost.</p><p>Free some space on the device, or copy your town as text and keep it somewhere safe.</p><div class="btns"><button class="btn" data-m="backup">Copy my town</button><button class="btn soft" data-ok>Not now</button></div>'); }
 function store(now) {
   if (!sim || game.catching || game.stopped || game.visit) return;                   // never save half a catch-up
   const o = sim.save(); savedAt = o.savedAt;
-  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify(o)); warned = false; } catch { unsaved(); }
   if (cloudReady && !writing && (now || Date.now() - cloudAt > 45000)) {
     writing = true; cloudAt = Date.now();
     cloud.doc('saves/town').set({ json: JSON.stringify(o), savedAt, device: DEVICE }).catch(() => {}).finally(() => { writing = false; });
@@ -7066,7 +7113,7 @@ function launch(hot) {
   tries++; note('drawing'); $('world').addEventListener('webglcontextlost', drawingLost);
   try { view = game.view = new View($('world'), game.lite); } catch (e) { console.error(e); if (!game.stopped) trouble('This browser can\'t draw 3D right now. Closing other tabs, or restarting the phone, often helps'); return; }
   note('town');
-  const old = hot?.town || newest();
+  const old = hot?.town || newest() || Look?.town();
   game.loadedAt = old?.savedAt || 0; game.fromSave = !!old;
   begin(old ? new Sim(old) : new Sim());
   $('wait').hidden = true;
@@ -7097,6 +7144,7 @@ function launch(hot) {
   last = performance.now(); wallAt = Date.now(); requestAnimationFrame(loop);
   window.claude?.use?.('db').then(db => { cloud = db; return cloudCheck(); }).catch(() => {});
 }
+Look?.start({ game, $, set, img, face, esc, open, actions, menu, doing, headway, lined, when, jobs, brim, cup, bedtime, mentoring, arming, giftOf, skills, selling, armsOf, jobOf, bar, waits, who, top, atWork, pepOf, ICONS, sim: () => sim, view: () => view, townName, draw });
 window.HEARTH = game;                                  // handy in the browser console and for tests
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ town: (game.visit?.mine || sim)?.save() }));
