@@ -308,6 +308,9 @@ body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 .says{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:start}.says img{width:54px;height:54px;border-radius:12px;border:2px solid var(--brown)}.says p{background:#fbf4e4;border:2px solid var(--line);border-radius:4px 14px 14px;padding:7px 11px 8px}.says b{display:block;color:var(--deep);font-size:15px}.says.same{margin-top:-5px}
 .scenes{display:flex;flex-wrap:wrap;gap:8px}#book .scenes button,#book .quiet button{min-height:44px;padding:6px 14px;border-radius:12px;background:var(--soft);border:2px solid var(--line);color:var(--deep);text-align:left}#book .scenes .new{border-color:var(--gold);background:#fff3cf}
 .chron p b{display:block;font-size:14px;color:var(--mute)}.quiet{padding:0 12px}.quiet button{width:100%}#dock .news{box-shadow:0 0 0 3px var(--gold)}
+
+/* moving things about: a low bar, so the map stays in sight */
+#sheet.thin{padding:7px 8px 7px 12px}.slim{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}.slim p{flex:1 1 130px;margin:0;line-height:1.15}.slim p b{display:block;font-size:17px}.slim p small{display:block;font-size:14px;color:var(--mute)}.slim small .why{margin:0;font-size:14px}.slim>div{display:flex;gap:7px;flex:0 1 auto}.slim .btn{padding:4px 13px;font-size:16px;white-space:nowrap}.thin .seg{margin:7px 0 0}.thin .seg button{min-height:40px;font-size:15px}
 </style>
 </head>
 <body>
@@ -5970,6 +5973,10 @@ const strong = r => { const can = sim.skillsOf(r); return [Sim.tradeOf(r.post), 
 const item = (icon, name, text, extra, attrs, locked) => `<button class="item ${locked ? 'lock' : ''}" ${attrs}>${icon}<div><h3>${name}</h3><p>${text}</p>${extra}</div></button>`;
 const top = (icon, title, text) => `<div class="top">${icon}<div><h2>${title}</h2><p>${text}</p></div><button class="x" data-do="close" aria-label="Close">×</button></div>`;
 
+// While things are being moved the map matters most: one low line with its buttons.
+const slim = (title, text, buttons) => `<div class="slim"><p><b>${title}</b><small>${text}</small></p><div>${buttons}</div></div>`;
+const shifting = (name, text, ok, same) => slim(`Move ${name}`, text, `<button class="btn soft" data-do="close">Cancel</button><button class="btn soft" data-do="swing">Turn</button><button class="btn" data-do="confirm" ${ok ? '' : 'disabled'}>${same ? 'Keep here' : 'Move here'}</button>`);
+
 function toast(text, kind = '') {
   const box = $('toasts');
   if ([...box.children].some(e => e.textContent === text)) return;
@@ -6360,11 +6367,10 @@ const panels = {
   },
   arrange() {
     const M = game.many, n = M?.sel.size, off = M && (M.dx || M.dz), things = `${n} ${n === 1 ? 'thing' : 'things'}`;
-    if (off) { const bad = groupBad().length; return top(img('sign'), `Move ${things}`, bad ? `<span class="why">${bad} ${bad > 1 ? 'squares are' : 'square is'} taken. Drag them on to where it is all green.</span>` : 'All of it fits here. Drag them further, or set them down.') + `<div class="btns"><button class="btn soft" data-do="unmany">Put back</button><button class="btn" data-do="setdown" ${bad ? 'disabled' : ''}>Place here</button></div>`; }
-    if (M) return top(img('sign'), n ? `${things} chosen` : 'Choose several', n ? 'Drag any of them and the rest come along, or tap an open spot to bring them there.' : 'Draw a box round things with one finger, or tap them one by one. Two fingers move the view.')
-      + `<div class="seg">${[['', 'Everything'], ['b', 'Buildings'], ['n', 'Plants, rocks']].map(([k, t]) => `<button class="${M.only === k ? 'on' : ''}" aria-pressed="${M.only === k}" data-do="only" data-k="${k}">${t}</button>`).join('')}</div>`
-      + `<div class="btns">${n ? '<button class="btn soft" data-do="nomany">Choose none</button>' : '<button class="btn soft" data-do="many">One at a time</button>'}<button class="btn" data-do="close">Done</button></div>`;
-    return top(img('sign'), 'Move everything', 'Drag anything to another square. Tap it to turn it. Drag open ground to look around.') + '<div class="btns"><button class="btn soft" data-do="many">Choose several</button><button class="btn" data-do="close">Done</button></div>';
+    if (off) { const bad = groupBad().length; return slim(`Move ${things}`, bad ? `<span class="why">${bad} ${bad > 1 ? 'squares are' : 'square is'} taken</span>` : 'All of it fits here', `<button class="btn soft" data-do="unmany">Put back</button><button class="btn" data-do="setdown" ${bad ? 'disabled' : ''}>Place here</button>`); }
+    if (M) return slim(n ? `${things} chosen` : 'Choose several', n ? 'Drag them, or tap a new spot' : 'Draw a box, or tap them', `${n ? '<button class="btn soft" data-do="nomany">None</button>' : '<button class="btn soft" data-do="many">One</button>'}<button class="btn" data-do="close">Done</button>`)
+      + `<div class="seg">${[['', 'Everything'], ['b', 'Buildings'], ['n', 'Plants, rocks']].map(([k, t]) => `<button class="${M.only === k ? 'on' : ''}" aria-pressed="${M.only === k}" data-do="only" data-k="${k}">${t}</button>`).join('')}</div>`;
+    return slim('Move everything', 'Drag it, or tap to turn', '<button class="btn soft" data-do="many">Several</button><button class="btn" data-do="close">Done</button>');
   },
 
   army: () => armyPanel(),
@@ -6458,6 +6464,7 @@ const panels = {
     if (game.place.plant != null) {
       const G = game.place, n = sim.nodes.get(G.plant); if (!n) return null;
       const same = Sim.at(G.x, G.z) === n.i, ok = same || sim.plantFits(G.x, G.z);
+      if (G.back) return shifting(NODES[n.t].name.toLowerCase(), ok ? 'Drag it, or tap a new spot' : '<span class="why">Something is in the way</span>', ok, same);
       return top(img(n.t === 'tree' ? 'sapling' : NODES[n.t].res), `Move ${NODES[n.t].name.toLowerCase()}`, ok ? 'Drag it, or tap where it should go. Any land you have discovered will do.' : 'Something is in the way. Pick a clear spot.')
         + `<p class="lead">Free, and it keeps ${n.amt > 0 ? 'what is on it' : 'growing'}</p><div class="btns"><button class="btn soft" data-do="close">Cancel</button><button class="btn soft" data-do="swing">Turn</button><button class="btn" data-do="confirm" ${ok ? '' : 'disabled'}>${same ? 'Keep it here' : 'Move here'}</button></div>`;
     }
@@ -6469,6 +6476,7 @@ const panels = {
     }
     const mv = game.place.move && sim.building(game.place.move); if (game.place.move && !mv) return null;
     const t = game.place.t, B = BUILDINGS[t], price = mv ? {} : B.cost, same = mv && mv.x === game.place.x && mv.z === game.place.z, swung = same && sim.lie(mv) !== (game.place.rot || 0), ok = !same && sim.canPlace(t, game.place.x, game.place.z, !B.path && !game.place.back, mv?.id), dig = ok && !B.path ? sim.inTheWay(t, game.place.x, game.place.z) : [], rich = sim.has(price), by = !(B.roams || B.path || same || (!mv && !B.sec)) && builders(t).length > 0, lacks = by && !chosen(t);
+    if (mv && game.place.back) { const far = ok ? [...new Set(sim.cutOff(mv, game.place.x, game.place.z).map(o => BUILDINGS[o.t].name.toLowerCase()))] : []; return shifting(B.name.toLowerCase(), same ? 'Drag it, or tap a new spot' : !ok ? `<span class="why">${(B.path ? sim.pathBlock(t, game.place.x, game.place.z, mv.id) : B.float && sim.boatBlock(game.place.x, game.place.z, mv.id)) || 'Something is in the way'}</span>` : far.length ? `<span class="why">Too far for ${far.join(', ')}</span>` : 'It fits here', same || ok, same); }
     return top(img(t), mv ? `Move ${B.roams ? '' : 'the '}${B.name.toLowerCase()}` : B.name, same ? 'Drag it or tap where it should go. You can also turn it here for free.' : ok ? 'Drag it, or tap the ground to move it.' : `${(B.path ? sim.pathBlock(t, game.place.x, game.place.z, mv?.id) : B.float && sim.boatBlock(game.place.x, game.place.z, mv?.id)) || 'Something is in the way. Tap a clear spot'}.`)
       + (B.roams ? '<p class="lead">Always free, and it moves at once. Any land you have discovered will do.</p>' : mv ? `<p class="lead">Always free. ${B.path || B.float || game.place.back ? 'It moves at once.' : 'Someone puts it up again at the new spot.'}</p>` : cost(price) + big(B.cost)) + (B.path ? '' : joined(t, game.place.x, game.place.z, mv?.id)) + (mv && ok && sim.cutOff(mv, game.place.x, game.place.z).length ? `<p class="why">Too far for ${[...new Set(sim.cutOff(mv, game.place.x, game.place.z).map(o => BUILDINGS[o.t].name.toLowerCase()))].join(', ')}, which would lose a connection.</p>` : '') + (dig.length ? `<p class="why">${B.roams ? 'This clears' : 'The builder will first dig up'} ${things(dig)}, for good.</p>` : '') + (by ? pickOne('builder', 'Who builds it? By Building level', 'build', B.lv || 1, sim.builder) : '') + `<div class="btns stay"><button class="btn soft" data-do="close">Cancel</button><button class="btn soft" data-do="swing">Turn</button><button class="btn" data-do="confirm" ${swung || ok && rich && !lacks ? '' : 'disabled'}>${swung ? 'Keep it so' : !rich ? 'Not enough materials' : ok && lacks ? 'Choose who builds it' : mv ? 'Move here' : 'Build here'}</button></div>`;
   },
@@ -6879,7 +6887,7 @@ function draw(fresh) {
   let html = game.panel ? panels[game.panel.k]() : '';
   if (html === null) { game.panel = null; game.selected = null; endPlacing(); html = ''; }
   const small = !!html && !!Look?.draw({ html, free, canLearn, canCraft, low, goals, met, foes, owned, cap }); if (Look && !html) Look.draw({ html, free, canLearn, canCraft, low, goals, met, foes, owned, cap });
-  sheet.hidden = !html || small; sheet.classList.toggle('tall', game.panel?.k === 'people');
+  sheet.hidden = !html || small; sheet.classList.toggle('tall', game.panel?.k === 'people'); sheet.classList.toggle('thin', arranging() || !!game.place?.back);
   if (html !== sheetHtml && bars(sheet, sheetHtml, html)) sheetHtml = html;
   if (html !== sheetHtml) {
     const keep = fresh ? [0] : [sheet.scrollTop, ...[...sheet.querySelectorAll('.row')].map(r => r.scrollLeft)];
