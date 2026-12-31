@@ -302,6 +302,12 @@ body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 #arena .spells button{position:relative;width:76px;height:80px;border-radius:14px;background:linear-gradient(#f9ecd2,#e8d2ab);border:2.5px solid var(--brown);color:var(--deep);display:grid;justify-items:center;align-content:center;overflow:hidden;box-shadow:0 3px 7px #0006}#arena .spells img{width:46px;height:46px}#arena .spells small{font-size:13px;line-height:1.05;font-weight:700}
 #arena .spells b{position:absolute;right:4px;top:3px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:15px;line-height:22px;z-index:1}#arena .spells i{position:absolute;left:0;right:0;bottom:0;height:0;background:#33241a8c}#arena .spells button:disabled{filter:grayscale(1);opacity:.55}
 #arena .quit{position:absolute;right:calc(var(--r) + 8px);top:calc(var(--t) + 104px);font-size:14px;min-height:44px;padding:4px 12px;opacity:.9}#arena .quit.sure{background:var(--bad);color:#fff}
+
+/* the story */
+.tale{display:grid;gap:11px;text-align:left;margin:2px 0 12px}.card .tale p{margin:0;line-height:1.32}.tale .told{color:var(--mute);font-style:italic}
+.says{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:start}.says img{width:54px;height:54px;border-radius:12px;border:2px solid var(--brown)}.says p{background:#fbf4e4;border:2px solid var(--line);border-radius:4px 14px 14px;padding:7px 11px 8px}.says b{display:block;color:var(--deep);font-size:15px}.says.same{margin-top:-5px}
+.scenes{display:flex;flex-wrap:wrap;gap:8px}#book .scenes button,#book .quiet button{min-height:44px;padding:6px 14px;border-radius:12px;background:var(--soft);border:2px solid var(--line);color:var(--deep);text-align:left}#book .scenes .new{border-color:var(--gold);background:#fff3cf}
+.chron p b{display:block;font-size:14px;color:var(--mute)}.quiet{padding:0 12px}.quiet button{width:100%}#dock .news{box-shadow:0 0 0 3px var(--gold)}
 </style>
 </head>
 <body>
@@ -636,6 +642,7 @@ const DATA = (() => {
     icelamp:   { name: 'Ice lantern', stage: 2, gift: 'frames', cost: { stone: 60, fibre: 20 }, lit: true, text: 'A pale light from the northern snows.' },
     fishrack:  { name: 'Fish rack', stage: 2, gift: 'smoke', cost: { wood: 60, food: 30 }, text: 'Fish drying in the wind, as in the western isles.' },
     swords:    { name: 'Sword stand', stage: 2, gift: 'blades', cost: { wood: 60, stone: 60 }, text: 'Folded blades from the far desert.' },
+    oldstone: { name: 'Weathered milestone', stage: 2, tale: true, unique: true, lv: 1, cost: {}, text: 'From the old road, a gift of Wick. A flame inside a crown, and a name too worn to read.' },
     milestone: { name: 'Milestone', stage: 2, gift: 'stride', cost: { stone: 120 }, words: true, text: 'As beside the roads of the old empire. Write a place on it.' },
   };
   for (const k in DECOR) for (const r in DECOR[k].cost) DECOR[k].cost[r] = Math.ceil(DECOR[k].cost[r] / 2);   // the prices above, halved: the user found decorations too dear
@@ -798,6 +805,9 @@ const DATA = (() => {
     clay: 'Red Banks', mountain: 'Greypeak', gold: 'Golden Fells', coast: 'Heron Marsh',
   };
 
+  // Kinds of tree to plant, for looks alone: all give the same wood. A town remembers them by their place in this list, so only add at the end.
+  const TREES = [['fir', 'Fir'], ['birch', 'Silver birch'], ['cherry', 'Cherry blossom'], ['maple', 'Red maple'], ['willow', 'Weeping willow'], ['cypress', 'Cypress'], ['xmas', 'Christmas tree']];
+
   // What each skill opens up, level by level: { chop: [[15, 'Fell oaks', 'hardwood'], ...] }
   const UNLOCKS = {}; for (const j in JOBS) UNLOCKS[j] = [];
   const opens = (job, lv, name, icon) => { if (lv > 1) UNLOCKS[job].push([lv, name, icon]); };
@@ -812,7 +822,7 @@ const DATA = (() => {
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
+  return { TREES, RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -927,10 +937,119 @@ if (typeof module !== 'undefined') module.exports = Duel; else window.Duel = Due
 </script>
 <script>
 'use strict';
+// "The Kingdom That Was Forgotten": the story told over the stages of a town. Words, steps and old places to search.
+// What a town has done is kept in sim.tale. Nothing here changes what anything costs, gives or takes.
+// Not live yet: Story.on is only true in the test version (see story/build.js).
+const Story = (() => {
+  // Old places. size: tiles across. sec: how long a search takes. land: where it stands, home or the forest beside it.
+  const PLACES = {
+    ring: { name: 'Ring of old stones', size: 1, sec: 60, land: 'home', text: 'Cold ash, and firewood somebody stacked but never burned.', find: 'A child\u2019s wooden toy, marked with a flame inside a crown.', scene: 'toy', first: 'Get the camp going first: the wood and the workstation' },
+    mill: { name: 'The dry mill', size: 2, sec: 180, land: 'forest', text: 'Its wheel is whole, and there is no stream anywhere near it.', find: 'A mill that never needed water, with the same mark over its door.', scene: 'mill' },
+  };
+  // count(sim): [how far, how much]. A step that was once done stays done.
+  const CHAPTERS = [null,
+    { name: 'The Cold Fire', stage: 1, open: 'fire', steps: [
+      { id: 'wood', text: 'Gather 20 wood for the fire', tip: 'Tap a tree, then Gather.', count: s => [s.got.wood, 20] },
+      { id: 'bench', text: 'Build a workstation', tip: 'Open Build and choose where it goes.', count: s => [s.count('bench'), 1], go: 'build' },
+      { id: 'ring', text: 'Look under the old hearth stones', tip: 'Tap the ring of stones near your fire and choose who looks.', place: 'ring' },
+    ] },
+    { name: 'Smoke on the Horizon', stage: 2, open: 'wick', end: 'mark', gift: 'oldstone', steps: [
+      { id: 'joined', text: 'Welcome a newcomer', tip: 'Build a cottage for beds, then open your people.', count: s => [Math.max(0, s.souls() - 2), 1], go: 'people' },
+      { id: 'trade', text: 'Trade with Wick once', tip: 'Build a storehouse. Wick buys whatever you can spare there.', count: s => [s.tale.dealt ? 1 : 0, 1], go: 'trade' },
+      { id: 'wood2', text: 'Scout the Deepwood beside your home', tip: 'Its signpost stands in the mist at the edge of your land.', count: s => [s.seen[grove(s)] ? 1 : 0, 1], go: 'land' },
+      { id: 'mill', text: 'Search the ruin in the Deepwood', tip: 'Tap it and choose who goes.', place: 'mill' },
+    ] },
+  ];
+  // who: a and b are the founders, by is whoever searched, wick the peddler. Without one it is told, not said.
+  const SCENES = {
+    fire: { title: 'The Cold Fire', lines: [['', 'A few steps from your camp lies a ring of old stones. The ash in it is a hundred years cold, and beside it is firewood somebody stacked and never burned.'], ['a', 'Whoever left this meant to come back.'], ['b', 'Then we\u2019ll keep it warm for them.']] },
+    toy: { title: 'Under the stones', by: true, lines: [['by', 'There\u2019s something under here. A little wooden horse. Somebody hid it well.'], ['', 'Burned into its side is a mark: a flame inside a crown.'], ['a', 'No scorched walls, no graves. They put out the fire, hid a toy and walked away. Why?'], ['b', 'I came here so children could learn a trade in peace. I\u2019d like to know whose child this was.']] },
+    wick: { title: 'Smoke on the Horizon', lines: [['', 'Your smoke can be seen for miles now. The first to follow it is a peddler with a squeaking cart.'], ['wick', 'Wick\u2019s the name. No one\u2019s lit a fire in this valley since my gran\u2019s gran.'], ['wick', 'You\u2019ve not seen the stones in the wood, then? Straight as a table. Who cuts stone like that and leaves?'], ['a', 'Someone who had no choice. Or thought they had none.']] },
+    mill: { title: 'The dry mill', by: true, lines: [['by', 'It\u2019s a mill. The wheel\u2019s sound, the stones are sharp, there\u2019s even flour in the cracks. But there\u2019s no water. There never was.'], ['', 'Under the floor runs a pipe of clear, dead crystal, coming from somewhere far to the north. Over the door is the flame inside a crown.'], ['b', 'A mill that turned by itself. Think what we could do with that!'], ['a', 'Think what they did with it. Then tell me where they are.']] },
+    mark: { title: 'Wick goes quiet', lines: [['wick', 'That mark. Gran had it on a spoon. She\u2019d never say where the spoon was from.'], ['wick', 'She\u2019d only say: they had everything done for them, and then one winter they didn\u2019t.'], ['', 'Wick rolls a weathered milestone off the cart. It carries the same mark, and a name too worn to read.'], ['wick', 'Found it on the old road. It\u2019s yours, no charge. Put it where folk can see somebody lives here again.']] },
+  };
+  // The Kingdom Chronicle: only what really happened, with the day and who did it.
+  const LOG = {
+    begin: () => 'The records begin here.',
+    toy: w => `${w} found a child\u2019s wooden horse under the old hearth stones. It bears a flame inside a crown.`,
+    mill: w => `${w} searched the dry mill in the Deepwood. It had never needed water.`,
+    stone: () => 'Wick the peddler gave the town a weathered milestone from the old road.',
+  };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = v => Number.isFinite(v) ? v : 0;
+
+  // Every town has a forest on one side of home.
+  function grove(s) { const S = s.constructor; return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => S.HOME + a + b * S.N).find(r => s.biomes[r] === 'forest'); }
+  const fresh = () => ({ ch: 0, done: [], places: [], log: [], wait: [], read: [], dealt: false, quiet: false });
+  // A town from elsewhere may hold anything: only what makes sense is kept.
+  function mend(t, S) {
+    const o = fresh(); if (!t || typeof t !== 'object') return o; const list = (v, ok) => Array.isArray(v) ? v.filter(ok).slice(0, 200) : [];
+    o.ch = Math.max(0, Math.min(CHAPTERS.length - 1, Math.floor(num(t.ch)))); o.dealt = !!t.dealt; o.quiet = !!t.quiet; o.over = !!t.over;
+    const steps = CHAPTERS.flatMap(c => c ? c.steps.map(q => q.id) : []); o.done = [...new Set(list(t.done, k => steps.includes(k)))];
+    for (const k of ['wait', 'read']) o[k] = [...new Set(list(t[k], v => typeof v === 'string' && has(SCENES, v)))];
+    o.log = list(t.log, e => e && has(LOG, e.k)).map(e => ({ k: e.k, day: Math.max(1, Math.floor(num(e.day))), who: typeof e.who === 'string' ? e.who.slice(0, 16) : '' }));
+    for (const p of list(t.places, p => p && has(PLACES, p.k))) { const n = PLACES[p.k].size - 1; if (o.places.some(q => q.k === p.k) || ![p.x, p.z].every(Number.isInteger) || !S.inside(p.x, p.z) || !S.inside(p.x + n, p.z + n)) continue; o.places.push({ k: p.k, x: p.x, z: p.z, f: Math.max(0, Math.min(1, num(p.f))), ...(p.done ? { done: true, by: String(p.by || '').slice(0, 16), look: num(p.look), sex: p.sex === 'm' ? 'm' : 'f', founder: !!p.founder } : {}), ...(p.gone ? { gone: true } : {}) }); }
+    return o;
+  }
+  const place = (s, k) => s.tale?.places.find(p => p.k === k && !p.gone), stands = s => API.on && s.tale ? s.tale.places.filter(p => !p.gone) : [];
+  const tiles = p => { const n = PLACES[p.k].size, out = []; for (let a = 0; a < n; a++) for (let c = 0; c < n; c++) out.push([p.x + a, p.z + c]); return out; };
+  const at = (s, x, z) => stands(s).find(p => tiles(p).some(([a, c]) => a === x && c === z));
+  function mark(s, p, on) { const S = s.constructor; for (const [x, z] of tiles(p)) { const i = S.at(x, z); if (on || s.occ[i] === -1) s.occ[i] = on ? -1 : 0; } }
+
+  // Finds clear, dry ground for an old place, and never disturbs anything of the player's. Later, if there is none now.
+  function settle(s, k) {
+    const S = s.constructor, P = PLACES[k], r = P.land === 'home' ? S.HOME : grove(s); if (r == null || !s.seen[r] || s.tale.places.some(p => p.k === k)) return;
+    const ox = (r % S.N) * S.R, oz = Math.floor(r / S.N) * S.R, hub = P.land === 'home' ? s.buildings.find(b => b.t === 'camp') || s.buildings[0] : null, mid = hub ? [hub.x, hub.z] : [ox + S.R / 2 - 1, oz + S.R / 2 - 1], dug = new Set(s.digs);
+    const dry = (x, z) => S.inside(x, z) && s.ground[S.at(x, z)] !== 1; let best = null, low = Infinity;
+    for (const trees of [false, true]) {        // among wild trees only when there is no clearing
+      for (let x = ox + 1; x + P.size < ox + S.R; x++) for (let z = oz + 1; z + P.size < oz + S.R; z++) {
+        const T = tiles({ k, x, z }); if (!T.every(([a, c]) => { const i = S.at(a, c), n = s.nodes.get(i); return dry(a, c) && !s.occ[i] && !s.pave[i] && !dug.has(i) && (!n || (trees && k !== 'ring' && n.t === 'tree' && !n.sown && !n.plan)) && !s.people.some(p => Math.round(p.x) === a && Math.round(p.z) === c); })) continue;
+        if (![[x - 1, z], [x + P.size, z], [x, z - 1], [x, z + P.size]].some(([a, c]) => s.walkable(a, c))) continue;
+        let wet = 0; for (let a = -2; a <= P.size + 1; a++) for (let c = -2; c <= P.size + 1; c++) if (!dry(x + a, z + c)) wet++;
+        let near = 0; if (hub) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (S.inside(x + a, z + c) && s.occ[S.at(x + a, z + c)]) near++;   // not right against a door
+        const d = Math.hypot(x - mid[0], z - mid[1]), score = (hub ? Math.abs(d - 3) : d) + (hub ? near * 6 : wet * 3); if (score < low) { low = score; best = { k, x, z, f: 0 }; }
+      }
+      if (best) break;
+    }
+    if (!best) return; for (const [x, z] of tiles(best)) { const i = S.at(x, z); if (s.nodes.delete(i)) s.dirty.add(i); }
+    s.tale.places.push(best); mark(s, best, true); s.known = null;
+  }
+  const chapter = s => CHAPTERS[s.tale?.ch] || null;
+  // The steps of a chapter as they stand: { id, text, tip, have, want, done, place, go }
+  function steps(s, n = s.tale.ch) {
+    return CHAPTERS[n].steps.map(q => { const done = n < s.tale.ch || s.tale.done.includes(q.id), p = q.place && s.tale.places.find(o => o.k === q.place), [have, want] = done ? [1, 1] : q.place ? [p?.done ? 1 : 0, 1] : q.count(s); return { ...q, have: Math.min(have, want), want, done: done || have >= want }; });
+  }
+  function note(s, k, who = '') { s.tale.log.push({ k, day: s.day, who }); }
+  function tell(s, k) { const T = s.tale; if (!T.wait.includes(k) && !T.read.includes(k)) T.wait.push(k); s.emit('tale', { k }); }
+  // Every tick while someone is playing, and never while they are away: then the story waits.
+  function tick(s) {
+    if (!API.on) return; const T = s.tale = s.tale || fresh();
+    if (!T.log.length && s.stage > 1) note(s, 'begin');
+    if ((!T.ch || T.over) && CHAPTERS[T.ch + 1] && s.stage >= CHAPTERS[T.ch + 1].stage) { T.ch++; T.over = false; tell(s, CHAPTERS[T.ch].open); }
+    const C = chapter(s); if (!C || T.over) return;
+    if (!(s.time - (T.at || 0) < 1) || s.time < T.at) { T.at = s.time; for (const q of C.steps) if (q.place) settle(s, q.place); }
+    for (const p of T.places) if (p.done && !p.told) { p.told = true; tell(s, PLACES[p.k].scene); const w = PLACES[p.k].scene; if (!T.log.some(e => e.k === w)) note(s, w, p.by); }
+    const list = steps(s); for (const q of list) if (q.done && !T.done.includes(q.id)) T.done.push(q.id);
+    if (list.every(q => q.done)) { T.over = true; if (C.end) tell(s, C.end); if (C.gift === 'oldstone' && !T.log.some(e => e.k === 'stone')) note(s, 'stone'); s.emit('chapter', { n: T.ch, name: C.name }); }
+  }
+  const earned = (s, k) => API.on && !!s.tale && CHAPTERS.some((c, n) => c?.gift === k && (n < s.tale.ch || (n === s.tale.ch && s.tale.over)));
+  // Why nobody can search it now, or ''.
+  function block(s, k) {
+    const p = place(s, k), P = PLACES[k]; if (!p) return 'It is gone'; if (p.done) return 'There is nothing more to find';
+    if (s.raid) return 'Not while raiders are about'; if (P.first && steps(s, CHAPTERS.findIndex(c => c?.steps.some(q => q.place === k))).some(q => !q.place && !q.done)) return P.first; return '';
+  }
+  const API = { on: !!globalThis.STORY_TEST, PLACES, CHAPTERS, SCENES, LOG, grove, fresh, mend, place, stands, tiles, at, mark, steps, tick, chapter, earned, block };
+  return API;
+})();
+if (typeof module !== 'undefined') module.exports = Story; else globalThis.Story = Story;
+
+</script>
+<script>
+'use strict';
 // The whole game world and its rules. No drawing and no page code in here,
 // so tests can run it in Node at any speed.
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
+const Story = globalThis.Story || (typeof module !== 'undefined' ? require('./story.js') : null);
 const { RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, RES, NODES, FISH, TOOLS, RECIPES, JOBS, TITLES, BUILDINGS, LINKS, TECHS, GIFTS, TRAITS, STAGES, PRICES, NAMES, SPELLS, WEAPONS, ARMOUR, SHIELDS, FOES, SEASONS, BIOMES } = D;
 
 const R = 16, N = 5, W = R * N;          // region size, regions per side, world size
@@ -963,6 +1082,7 @@ const CREW = 5;                           // the first five. Those recruited on 
 const MAXLV = 50, STEP = 56, CURVE = 2.31;    // level L takes STEP * (L-1)^CURVE seconds of practice: 10 is 2.5 hours, 20 is 14, 30 is 37, 40 is 74
 const MAKING = 20;                        // seconds of practice for each unit of material in a finished building or tool
 const FALLEN = 300, TOLL = 0.1;          // seconds until someone struck down in a raid is back, and the share of the stores lost if everyone is
+const KIND = 1e6;   // n.look of a planted tree: its kind (DATA.TREES, from 1) times this, and where it first grew
 const SOLDIER = 10, SCOUT = 600, RAID = 5400;  // fighting level of a soldier, seconds to scout a land, played seconds between raids
 const SOLID = { tree: 1, oak: 1, ironwood: 1, honey: 1, rock: 1, clay: 1, ore: 1, coal: 1, gold: 1, sulphur: 1, nitre: 1, crystal: 1 };
 const SPADE = 60, LAKE = 9;              // seconds to dig one square of a lake, and how many squares together count as open water
@@ -1000,7 +1120,7 @@ const ringOf = r => Math.max(Math.abs(r % N - 2), Math.abs(Math.floor(r / N) - 2
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
 // Everything a save holds, besides the people and what grows.
-const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed'];
+const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed', 'tale'];
 
 class Sim {
   constructor(save) {
@@ -1054,6 +1174,7 @@ class Sim {
     for (const p of this.hands()) if (!p.founder && p.gift === undefined) p.gift = this.freeGifts().find((k, i, a) => GIFTS[k].job === TRAITS[p.trait]?.job && GIFTS[k].job) || pick(this.freeGifts(), Math.random);   // those who came before there were such skills
     this.raid = this.raid || null; this.raidN = this.raidN || 0; this.raidAt = this.raidAt ?? null; this.peace = !!this.peace; this.replant = !!this.replant;
     this.gone = this.gone || 0; this.magic = this.magic || {}; this.rest = this.rest || {};   // running spells, and when each can be cast again
+    if (this.tale) this.tale = Story.mend(this.tale, Sim);
     this.lastSeason = this.lastSeason || this.season; this.finds = 1;
     if (!this.fresh || typeof this.fresh !== 'object') this.fresh = {};   // kinds of food in store. Until there is such a list, the name is the method above
   }
@@ -1420,6 +1541,7 @@ class Sim {
     if (!inside(x, z) || !this.seen[regionOf(x, z)]) return false;
     const i = at(x, z);
     if (this.ground[i] === 1) return !!this.occ[i] && this.building(this.occ[i])?.t === 'bridge';
+    if (this.occ[i] < 0) return false;    // an old place, see story.js
     if (this.occ[i]) { const b = this.building(this.occ[i]); if (b && b.t !== 'farm' && !BUILDINGS[b.t].path) return false; }
     const n = this.nodes.get(i);
     return !(n && n.amt > 0 && SOLID[n.t]);
@@ -1610,7 +1732,7 @@ class Sim {
   sendOff(id, trip) {
     const p = this.person(id); if (this.lendBlock(p)) return null; const t = p.task;
     p.was = !p.roam && t && LASTING[t.k] && !t.home ? { k: t.k, ...(t.t ? { t: t.t } : {}), ...(t.r ? { r: t.r } : {}), ...(t.b ? { b: t.b } : {}) } : null;
-    if (p.carry) this.gain0(p.carry.res, p.carry.n); p.carry = null; p.queue = []; if (t?.k === 'craft' || t?.k === 'explore') { p.prev = null; this.finish(p); } this.free(p); p.up = null; p.awake = p.abed = p.buzz = false; p.trip = trip;
+    if (p.carry) this.gain0(p.carry.res, p.carry.n); p.carry = null; p.queue = []; if (t?.k === 'craft' || t?.k === 'explore' || t?.k === 'search') { p.prev = null; this.finish(p); } this.free(p); p.up = null; p.awake = p.abed = p.buzz = false; p.trip = trip;
     this.people = this.people.filter(q => q !== p); for (const b of this.buildings) if (b.men) b.men = b.men.filter(i => i !== id); if (this.builder === id) this.builder = null; this.lacks = null; this.abroad.push(p); return p;
   }
   comeHome(p, now) {                       // with some practice at what they did there
@@ -1926,10 +2048,11 @@ class Sim {
     if (this.ground[i] === 1 || this.occ[i] || this.pave[i] || this.nodes.has(i)) return 'Something is there already';
     return this.has(NODES[t].plant) ? '' : 'Not enough food to spare for seed';
   }
-  sow(t, x, z) {                          // marks the spot; someone has to come and plant it
+  static treeOf(n) { return n?.t === 'tree' && n.look >= KIND ? D.TREES[Math.floor(n.look / KIND) - 1] : null; }   // [key, name] of a kind that was chosen
+  sow(t, x, z, kind = 0) {                          // marks the spot; someone has to come and plant it
     const why = this.sowBlock(t, x, z); if (why) return why;
     this.pay(NODES[t].plant); const i = at(x, z);
-    this.nodes.set(i, { i, t, amt: 0, plan: true, sown: true }); this.dirty.add(i); return '';
+    this.nodes.set(i, { i, t, amt: 0, plan: true, sown: true, ...(kind && t === 'tree' ? { look: kind * KIND + i } : {}) }); this.dirty.add(i); return '';
   }
   mark(i) {                               // digging up: on or off. Taking back a planting returns the seed
     const n = this.nodes.get(i); if (!n || NODES[n.t].job === 'fish') return false;
@@ -1981,6 +2104,7 @@ class Sim {
   buildBlock(t) {
     const b = BUILDINGS[t];
     if (b.stage > this.stage) return `Unlocks at the ${STAGES[b.stage].name} stage`;
+    if (b.tale && !Story.earned(this, t)) return 'The story brings it';
     if (b.wall && this.raid) return 'Not while raiders are about';
     if (b.tech && !this.techs[b.tech]) return `Research ${TECHS[b.tech].name}`;
     if (b.gift && !this.knows(b.gift)) return `Needs someone who has worked out ${GIFTS[b.gift].name.toLowerCase()}`;
@@ -2004,7 +2128,7 @@ class Sim {
       const X = x + a, Z = z + b;
       if (!inside(X, Z) || !this.seen[regionOf(X, Z)]) return false;
       const i = at(X, Z), n = this.nodes.get(i);
-      if (this.ground[i] === 1 || this.onTile(t, i, id => id === self) || (n && (!dig || NODES[n.t].job === 'fish'))) return false;
+      if (this.ground[i] === 1 || this.onTile(t, i, id => id === self) || (n && (!dig || NODES[n.t].job === 'fish')) || this.occ[i] < 0) return false;
     }
     return true;
   }
@@ -2015,7 +2139,7 @@ class Sim {
     const i = at(x, z), n = this.nodes.get(i), wet = this.ground[i] === 1, o = this.onTile(t, i, id => id === self);
     if (wet && !BUILDINGS[t].water) return BUILDINGS[t].wall ? 'It needs dry land' : 'Cobbles need dry land. Build a bridge to cross water';
     if (!wet && BUILDINGS[t].water) return 'A bridge goes over water';
-    if (o) return `The ${BUILDINGS[o.t].name.toLowerCase()} is in the way`;
+    if (o) return `The ${BUILDINGS[o.t].name.toLowerCase()} is in the way`; if (this.occ[i] < 0) return 'An old place is in the way';
     return n && !(wet && this.fishRoom(i)) ? `${NODES[n.t].name} in the way. ${wet ? 'There is nowhere for the fish to go' : 'Dig it up first'}` : '';
   }
   fishRoom(i, not) {                       // the nearest free water by a shore, for a fishing spot that has to move
@@ -2223,6 +2347,12 @@ class Sim {
     if (!(r in this.scouting)) { this.pay(this.scoutCost(r)); this.scouting[r] = 0; }
     return this.order(p, { k: 'explore', r });
   }
+  // Someone looks through an old place (story.js). It costs nothing, and going back later carries on where it stopped.
+  search(k, p) {
+    const why = Story.block(this, k); if (why) return why;
+    if (this.people.some(q => q !== p && q.task?.k === 'search' && q.task.at === k)) return 'Someone is already looking there';
+    return this.order(p, { k: 'search', at: k });
+  }
   // How many of each kind of fresh food are left. What is eaten or paid comes out of the other food first, then the plainest kinds.
   larder() {
     const F = this.fresh = this.fresh || {}, kinds = Object.keys(GOODS).filter(k => F[k]).sort((a, b) => GOODS[a].price - GOODS[b].price), worth = k => FISH[k]?.food || 1;
@@ -2262,6 +2392,7 @@ class Sim {
     const why = this.dealBlock(k, n, by); if (why) return why;
     const gold = this.worth(k, n), pay = this.payment(gold, by, k); this.merchant(); this.trader.spent += this.worth(k, n, 1);
     if (k in this.res) this.res[k] -= n; else { this.fresh[k] -= n; this.res.food -= n * (FISH[k]?.food || 1); }
+    if (this.tale) this.tale.dealt = true;
     for (const r in pay) if (r === 'gold') this.gain(r, pay[r]); else if (r === 'berry') { this.res.food += pay[r]; this.fresh.berry = (this.fresh.berry || 0) + pay[r]; } else this.res[r] += pay[r];   // bundles are not "gathered"
     return '';
   }
@@ -2926,6 +3057,7 @@ class Sim {
     if (t.k === 'work') { const r = RECIPES[t.r], b = this.building(t.b); if (!b || p.note) return null; const w = p.paid ? p.work || 0 : 0; return make(w / r.sec, (r.sec - w) / (this.rate(p, r.job || 'craft') * this.pace(b) * this.brisk(r) * Sim.brisker(this.extra(b))), { kind: 'batch', res: Object.keys(r.out)[0], n: Math.floor(Object.values(r.out)[0] * Sim.richer(this.extra(b)) + (b.over || 0) + 1e-9) }); }
     if (t.k === 'farm') { const b = this.building(t.b); return b && !p.note ? make(b.grow, null, { kind: 'grow' }) : null; }
     if (t.k === 'explore') return t.r in this.scouting ? make(this.scouting[t.r] / SCOUT, (SCOUT - this.scouting[t.r]) / (this.techs.maps ? 2 : 1), { kind: 'scout' }) : null;
+    if (t.k === 'search') { const o = Story.place(this, t.at), T = Story.PLACES[t.at]; return o && !o.done ? make(o.f, (1 - o.f) * T.sec, { kind: 'search' }) : null; }
     if (t.k === 'tend') { const n = this.chore(t.n); return n ? make((t.w || 0) / (n.plan ? 3 : n.lake ? SPADE : EFFORT), null, { kind: 'tend' }) : null; }
     if (t.k === 'mentor') return make(p.learnt || 0, (1 - (p.learnt || 0)) * LORE / this.studying(p, t), { kind: 'mentor' });
     if (t.k === 'study' && p.gift && !this.ready(p)) return make(p.lore || 0, (1 - (p.lore || 0)) * LORE / this.studying(p, t), { kind: 'lore' });
@@ -3081,6 +3213,19 @@ class Sim {
     if (this.scouting[t.r] >= SCOUT) { delete this.scouting[t.r]; this.reveal(t.r); this.emit('scouted', { r: t.r }); this.finish(p); }
   }
 
+  do_search(p, t, dt) {
+    const o = Story.on && Story.place(this, t.at); if (!o || o.done) return this.finish(p);
+    const n = Story.PLACES[t.at].size, touch = (x, z) => (x >= o.x && x < o.x + n && (z === o.z - 1 || z === o.z + n)) || (z >= o.z && z < o.z + n && (x === o.x - 1 || x === o.x + n));
+    if (!touch(Math.round(p.x), Math.round(p.z))) {
+      const path = this.route(p.x, p.z, touch) || this.route(p.x, p.z, touch, null, true);
+      if (!path) { this.say(`${p.name} can't get there.`); return this.finish(p); }
+      p.path = path; return;
+    }
+    p.act = 'search'; p.face = [o.x + (n - 1) / 2, o.z + (n - 1) / 2]; o.f += dt / Story.PLACES[t.at].sec;
+    if (o.f >= 1) { Object.assign(o, { f: 1, done: true, by: p.name, look: p.look, sex: p.sex, founder: !!p.founder }); this.finish(p); }
+  }
+  clearOld(k) { const o = Story.place(this, k); if (!o?.done) return false; Story.mark(this, o, false); o.gone = true; this.known = null; return true; }
+
   // Once the castle stands the game never ends: decrees keep coming, each a little bigger.
   decreeGoals() {
     const n = this.decree, base = this.decreeBase, amt = 800 + 300 * n;
@@ -3095,6 +3240,7 @@ class Sim {
 
   goals() { return (this.stage === 6 ? this.decreeGoals() : STAGES[this.stage].goals).map(([text, f, tip]) => { const [have, want] = f(this); return { text, tip, have: Math.min(have, want), want, done: have >= want }; }); }
   checkGoals() {
+    Story.tick(this);
     const g = this.goals(), step = `${this.stage}.${this.stage === 6 ? this.decree : 0}`;
     if (this.gifts?.step !== step) this.gifts = { step, got: [] };       // which goals have had their gift, so none is given twice
     const fresh = g.map((o, i) => i).filter(i => g[i].done && !this.gifts.got.includes(i));
@@ -3160,6 +3306,7 @@ class Sim {
       this.nodes.set(i, n);
     }
     for (const b of this.buildings) for (let a = 0; a < BUILDINGS[b.t].size; a++) for (let c = 0; c < BUILDINGS[b.t].size; c++) this.layer(b.t)[at(b.x + a, b.z + c)] = b.id;
+    for (const o of Story.stands(this)) if (Story.tiles(o).every(([x, z]) => !this.occ[at(x, z)] && this.ground[at(x, z)] !== 1)) Story.mark(this, o, true); else o.gone = true;
     this.was = null; this.flood(); this.about = this.lacks = null;
     for (const p of this.people) { if (p.taught?.job && !p.mentors) p.mentors = { [p.taught.job]: p.taught.by }; delete p.taught; delete p.pupil; }   // pairs from when mentors found their own pupils
     if (this.recruits.some(r => !r.also || !r.post || !this.isTrade(r.post) || r.gift === undefined || (r.gift && !this.freeGifts().includes(r.gift)))) this.rollRecruits();
@@ -3578,6 +3725,9 @@ const Models = (() => {
   const OAK = ['#3c5a2a', '#8fa64c'], ELM = ['#456331', '#a0b055'], PINE = ['#27492c', '#6f9a4c'];
   const trunk = (k, r, h) => k.cyl(r * 0.75, r, h, C.timber, 0, 0, 0, 7).cone(r * 1.9, h * 0.35, C.timber, 0, 0, 0, 6).cyl(r * 0.3, r * 0.5, h * 0.5, C.timber, r, h * 0.6, 0, 5, 0, 0, -0.6);
   const veins = (k, c, r = 0.085) => { [[0.12, 0.42, 0.18], [-0.18, 0.3, 0.26], [0.3, 0.25, 0.2], [-0.02, 0.18, 0.38], [-0.28, 0.32, -0.04], [0.1, 0.36, -0.22]].forEach(p => k.ball(r, c, ...p)); return k; };
+  // Where the lights and baubles of a Christmas tree hang: a line winding up the fir.
+  const FAIRY = put => { for (let i = 0; i < 38; i++) { const f = i / 38, r = 0.6 * (1 - f * 0.86), a = i * 0.86; put(Math.cos(a) * r, 0.36 + f * 1.4 - r * 0.12, Math.sin(a) * r, i); } };
+  const LIGHTS = () => { const P = [], K = [], c = new THREE.Color(), b = new THREE.OctahedronGeometry(0.026), q = b.attributes.position; FAIRY((x, y, z, i) => { if (i % 2) return; c.set(['#ffe08a', '#ff9d6b', '#fff1c4', '#9fd0ff'][(i >> 1) % 4]); for (let j = 0; j < q.count; j++) { P.push(q.getX(j) + x * 1.04, q.getY(j) + y, q.getZ(j) + z * 1.04); K.push(c.r, c.g, c.b); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); return g; };
   const NODES = {
     tree0: () => {                                             // a fir: whorls of drooping branches round a tall stem
       const k = trunk(kit(), 0.085, 0.5).cone(0.05, 1.5, C.timber, 0, 0.4, 0, 6).round().as('leaf');
@@ -3586,6 +3736,13 @@ const Models = (() => {
       for (let i = 0; i < 8; i++) { const f = i / 7, n = 8 - Math.floor(f * 4), l = 0.64 * (1 - f * 0.8), y = 0.42 + f * 1.28; for (let j = 0; j < n; j++) { const a = j / n * 6.283 + i * 0.9, l2 = l * (0.88 + (i * 3 + j * 5) % 4 * 0.07), o = V(Math.cos(a), 0, Math.sin(a)); k.leafCard('needle', PINE[0], PINE[1], 0.1, 2, V(o.x * 0.02, y, o.z * 0.02), V(-o.z * l2 * 0.4, 0, o.x * l2 * 0.4), V(o.x * l2, -l2 * (0.42 - f * 0.5), o.z * l2), V(o.x * 0.75, 0.75, o.z * 0.75).normalize()); } }
       for (const a of [0, 1.57]) k.leafCard('needle', PINE[0], PINE[1], 0.1, 2, V(0, 1.98, 0), V(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12), V(0, -0.36, 0), V(0, 1, 0)); return k;
     },
+    // kinds to plant, for looks (DATA.TREES). The fir is tree0
+    birch: () => { const k = kit().as('plain').cyl(0.05, 0.075, 1.0, '#e9e4d8', 0, 0, 0, 7).cyl(0.025, 0.035, 0.45, '#e9e4d8', 0.07, 0.62, 0, 5, 0, 0, -0.5); for (let i = 0; i < 6; i++) k.box(0.07, 0.022, 0.03, '#4a443c', Math.cos(i * 2.2) * 0.05, 0.12 + i * 0.13, Math.sin(i * 2.2) * 0.05, 0, -i * 2.2 + 1.57); return k.as().crown(0, 1.2, 0, 0.42, '#6a8a38', '#c9d46a', 6, 1.35).crown(0.14, 0.92, 0.1, 0.24, '#6a8a38', '#c0cc60', 3); },
+    cherry: () => trunk(kit(), 0.1, 0.66).crown(0, 1.02, 0, 0.5, '#b9607c', '#ffd3df', 7, 0.8).crown(0.34, 0.9, 0.12, 0.28, '#b9607c', '#ffc9d8', 4).crown(-0.32, 0.94, -0.1, 0.28, '#c06c88', '#ffe0e8', 4),
+    maple: () => trunk(kit(), 0.11, 0.7).crown(0, 1.1, 0, 0.54, '#7a2418', '#e2683a', 8, 0.95).crown(0.3, 0.9, -0.1, 0.26, '#86301a', '#e88a3e', 3),
+    willow: () => { const k = trunk(kit(), 0.13, 0.8).crown(0, 1.14, 0, 0.48, '#4c6a30', '#a9bd5c', 6, 0.7); for (let i = 0; i < 22; i++) { const a = i * 0.2856, r = 0.46 + (i * 5 % 4) * 0.05, l = 0.7 + (i * 7 % 5) * 0.06, o = V(Math.cos(a), 0, Math.sin(a)); k.leafCard('sprig', '#4c6a30', '#aec25e', 0.1, 1.3, V(o.x * r, 1.16, o.z * r), V(-o.z * 0.11, 0, o.x * 0.11), V(o.x * 0.1, -l, o.z * 0.1), V(o.x * 0.9, 0.45, o.z * 0.9).normalize()); } return k; },
+    cypress: () => { const k = kit().cyl(0.05, 0.075, 0.3, C.timber, 0, 0, 0, 7); [[0.4, 0.23], [0.78, 0.25], [1.16, 0.21], [1.5, 0.15], [1.78, 0.09]].forEach(([y, r]) => k.crown(0, y, 0, r, '#223f2a', '#5f8448', 3, 1.35)); return k; },
+    xmas: () => { const k = NODES.tree0().as('plain').round(); FAIRY((x, y, z, i) => { if (i % 2) k.ball(0.052, ['#b3261e', '#d9a63c', '#2f5fa0', '#b3261e'][(i >> 1) % 4], x, y - 0.05, z, 1); }); k.round(false); for (let i = 0; i < 5; i++) k.put(new THREE.ConeGeometry(0.045, 0.17, 4), '#f2c14a', Math.sin(i * 1.2566) * -0.07, 2.08 + Math.cos(i * 1.2566) * 0.07, 0, 0, 0, i * 1.2566); return k.ball(0.05, '#f2c14a', 0, 2.08, 0, 1).as(); },
     tree1: () => trunk(kit(), 0.11, 0.72).crown(0, 1.08, 0, 0.56, ...OAK, 8),
     tree2: () => trunk(kit(), 0.09, 0.75).crown(0, 1.12, 0, 0.45, ...ELM, 7, 1.2),
     // an old oak: a stout, leaning trunk under a broad dark crown
@@ -3702,6 +3859,8 @@ const Models = (() => {
     part(0.46, 0.22, 0.22, '#f4ede1', 0, 0.2, 0); part(0.14, 0.15, 0.225, '#3a302c', 0.08, 0.27, 0); part(0.1, 0.12, 0.226, '#3a302c', -0.16, 0.22, 0); part(0.16, 0.15, 0.14, '#f4ede1', 0.29, 0.32, 0); part(0.08, 0.09, 0.12, '#dca093', 0.38, 0.31, 0); part(0.06, 0.05, 0.24, '#3a302c', 0.26, 0.42, 0); part(0.02, 0.18, 0.02, '#3a302c', -0.24, 0.2, 0);
   }
   const bloom = (k, c, x, y, z, r) => k.ball(r, c, x, y, z, 0, 0.8).ball(r * 0.42, c === '#ecb93e' ? '#8a5a1e' : '#ffe08a', x * 1.06, y + r * 0.45, z * 1.06);
+  // The mark of the Old Kingdom: a flame inside a crown.
+  const EMBLEM = (k, x, y, z, s = 1) => { k.as('plain').box(0.2 * s, 0.03 * s, 0.012, C.gold, x, y - 0.09 * s, z); for (const a of [-1, 0, 1]) k.put(new THREE.ConeGeometry(0.028 * s, 0.09 * s, 4), C.gold, x + a * 0.085 * s, y - 0.025 * s, z); return k.put(new THREE.ConeGeometry(0.034 * s, 0.11 * s, 5), '#d2602a', x, y + 0.075 * s, z).as(); };
   const BUILD = {
     house: () => cottage(C.blue, true),
     cottage: (v = 0) => cottage([C.slate, C.blue, '#94553d', C.thatch][v % 4]),
@@ -3959,6 +4118,21 @@ const Models = (() => {
     icelamp: () => { const k = kit().cyl(0.27, 0.31, 0.1, C.stone2, 0, 0, 0, 10).as('plain'); for (let i = 0; i < 9; i++) { const a = i * 0.698; k.box(0.13, 0.26 + (i % 3) * 0.05, 0.07, i % 2 ? '#d7eef7' : '#bfe0ee', Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19, 0, -a + Math.PI / 2); } for (let i = 0; i < 6; i++) { const a = i * 1.047; k.box(0.1, 0.15, 0.06, '#e6f5fa', Math.cos(a) * 0.12, 0.42, Math.sin(a) * 0.12, 0, -a + Math.PI / 2, 0); } return k.as().glow(0.17, 0.28, 0.17, 0, 0.2, 0).cone(0.09, 0.14, '#eefaff', 0, 0.55, 0, 6); },
     fishrack: () => { const k = kit(); for (const x of [-0.4, 0.4]) k.box(0.05, 0.92, 0.05, C.timber, x, 0, -0.1, 0.2).box(0.05, 0.92, 0.05, C.timber, x, 0, 0.1, -0.2); for (const y of [0.82, 0.5]) k.cyl(0.02, 0.02, 0.9, C.wood, 0, y - 0.4, 0, 6, 0, 0, Math.PI / 2); for (const [y, n] of [[0.82, 5], [0.5, 4]]) for (let i = 0; i < n; i++) { const x = -0.3 + i * 0.6 / (n - 1), c = ['#a9a79a', '#c08a5a', '#8d99a0'][(i + n) % 3]; k.ball(0.05, c, x, y - 0.14, 0, 1, 1.9, 0.6).cone(0.045, 0.08, c, x, y - 0.29, 0, 4); } return k; },
     swords: () => { const k = kit().box(0.74, 0.07, 0.34, C.dark, 0, 0, 0).box(0.05, 0.62, 0.08, C.dark, -0.29, 0.05, 0).box(0.05, 0.62, 0.08, C.dark, 0.29, 0.05, 0); for (const y of [0.24, 0.42, 0.6]) k.as('metal').box(0.66, 0.035, 0.014, '#c9d2dc', 0.06, y, 0.06, 0, 0, 0.05).box(0.03, 0.09, 0.05, C.gold, -0.27, y - 0.04, 0.06).as().box(0.17, 0.035, 0.03, C.red, -0.37, y - 0.02, 0.06, 0, 0, 0.05); return k; },
+    oldstone: () => EMBLEM(kit().box(0.5, 0.08, 0.34, C.stone2, 0, 0, 0, 0, 0.05).box(0.34, 0.58, 0.2, C.rock, 0, 0.06, 0, 0, 0, 0.05).cyl(0.17, 0.17, 0.2, C.rock, -0.03, 0.54, 0, 12, Math.PI / 2), -0.02, 0.5, 0.11, 0.8).box(0.18, 0.02, 0.01, C.dark, 0, 0.26, 0.106).box(0.1, 0.02, 0.01, C.dark, -0.03, 0.2, 0.106).tuft(0.24, 0.12, 0.2, '#4d7a33', '#9cc05c').tuft(-0.25, 0.08, 0.16, '#4d7a33', '#9cc05c').ball(0.07, '#6f8a4a', -0.1, 0.64, 0.04, 1, 0.5),
+    // The old places of the story
+    ring: () => {
+      const k = kit().as('dirt').cyl(0.34, 0.36, 0.03, '#4a443d', 0, 0, 0, 12).as().round(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; k.boulder(0.1 + (i % 3) * 0.02, i % 2 ? C.stone2 : C.rock, Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4, 0.75, i + 2); }
+      k.round(false); [[-0.06, 0.03, 0.05], [0.07, 0.03, -0.02], [0, 0.11, 0.02]].forEach(([x, y, z], i) => k.cyl(0.05, 0.055, 0.5, i % 2 ? '#a5835c' : '#8b6a48', x, y - 0.1, z, 7, Math.PI / 2, 0.4 + i * 0.5));
+      return k.ball(0.05, '#6f8a4a', 0.36, 0.15, 0.14, 1, 0.5).ball(0.06, '#6f8a4a', -0.3, 0.14, -0.24, 1, 0.5).tuft(0.44, 0.1, -0.2, '#4d7a33', '#9cc05c');
+    },
+    oldmill: () => {
+      const M = '#6f8a4a', k = kit().box(1.8, 0.1, 1.8, C.stone2, 0, 0, 0).box(1.15, 1.1, 1.3, C.stone, -0.22, 0.1, 0); k.roof(1.5, 0.72, 1.62, '#5d6a5e', -0.22, 1.18, 0, 0, C.stone2);
+      for (const [x, z] of [[-0.8, 0.66], [0.36, 0.66], [-0.8, -0.66], [0.36, -0.66]]) for (let i = 0; i < 4; i++) k.box(i % 2 ? 0.2 : 0.26, 0.24, i % 2 ? 0.26 : 0.2, C.marble, x, 0.1 + i * 0.27, z);
+      k.box(0.36, 0.66, 0.06, C.dark, -0.22, 0.1, 0.65).box(0.5, 0.1, 0.12, C.marble, -0.22, 0.77, 0.66); EMBLEM(k, -0.22, 1.06, 0.67, 1.15);
+      // the wheel, whole and still, over dry ground
+      k.cyl(0.07, 0.07, 0.6, C.timber, 0.6, 0.41, 0, 8, 0, 0, Math.PI / 2); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, y = 0.72 + Math.cos(a) * 0.58, z = Math.sin(a) * 0.58; k.put(new THREE.BoxGeometry(0.26, 0.05, 0.32), C.timber, 0.76, y, z, a); if (i % 2) k.put(new THREE.BoxGeometry(0.05, 0.56, 0.05), C.wood, 0.76, 0.72 + Math.cos(a) * 0.3, Math.sin(a) * 0.3, a); }
+      return k.round().ball(0.16, M, -0.86, 0.12, 0.5, 1, 0.6).ball(0.2, M, -0.7, 1.32, 0.4, 1, 0.35).ball(0.16, M, 0.2, 1.36, -0.5, 1, 0.35).ball(0.14, M, -0.1, 1.84, 0.1, 1, 0.4).round(false).tuft(0.5, 0.16, 0.8, '#4d7a33', '#9cc05c').tuft(-0.6, 0.18, 0.84, '#4d7a33', '#9cc05c').tuft(-0.9, 0.16, -0.4, '#4d7a33', '#9cc05c');
+    },
     milestone: () => kit().box(0.44, 0.08, 0.3, C.stone2, 0, 0, 0).box(0.32, 0.5, 0.18, C.stone, 0, 0.08, 0).cyl(0.16, 0.16, 0.18, C.stone, 0, 0.49, 0, 14, Math.PI / 2).box(0.2, 0.03, 0.01, C.dark, 0, 0.5, 0.093).box(0.02, 0.12, 0.01, C.dark, -0.05, 0.32, 0.093).box(0.02, 0.12, 0.01, C.dark, 0, 0.32, 0.093).box(0.02, 0.12, 0.01, C.dark, 0.05, 0.32, 0.093).tuft(0.24, 0.1, 0.18, '#4d7a33', '#9cc05c').tuft(-0.24, 0.06, 0.14, '#4d7a33', '#9cc05c'),
     fountain: () => {
       const k = kit().as('cobble').cyl(0.98, 1, 0.05, '#c9b797', 0, 0, 0, 16).as().cyl(0.74, 0.78, 0.24, C.marble, 0, 0.04, 0, 12).as('plain').cyl(0.64, 0.64, 0.02, C.water, 0, 0.27, 0, 12).as().cyl(0.1, 0.16, 0.5, C.marble, 0, 0.2, 0, 8).cyl(0.34, 0.14, 0.1, C.marble, 0, 0.62, 0, 10).as('plain').cyl(0.29, 0.29, 0.02, '#8cc4da', 0, 0.71, 0, 10).cone(0.07, 0.36, '#dff1f6', 0, 0.7, 0, 6);
@@ -4119,6 +4293,9 @@ const Models = (() => {
   const pickax = (k, c) => k.box(0.8, 0.1, 0.1, c, 0, 0.95, 0).cone(0.07, 0.2, c, 0.46, 0.88, 0, 4, 0, 0, -1.8).cone(0.07, 0.2, c, -0.46, 0.88, 0, 4, 0, 0, 1.8);
   const mallet = (k, c) => k.box(0.5, 0.28, 0.28, c, 0, 0.84, 0);
   const ICON = {
+    fir: () => NODES.tree0(), ...Object.fromEntries(['birch', 'cherry', 'maple', 'willow', 'cypress', 'xmas'].map(k => [k, () => NODES[k]()])),
+    ring: () => BUILD.ring(), mill: () => BUILD.oldmill(),
+    toy: () => { const k = kit().round(false).box(0.5, 0.2, 0.18, '#b07d48', 0, 0.36, 0); for (const [x, z] of [[-0.19, 0.06], [0.19, 0.06], [-0.19, -0.06], [0.19, -0.06]]) k.box(0.08, 0.3, 0.07, '#9a6a3a', x, 0.08, z); k.box(0.16, 0.34, 0.14, '#b07d48', 0.26, 0.48, 0, 0, 0, -0.35).box(0.26, 0.13, 0.13, '#b07d48', 0.4, 0.74, 0).box(0.05, 0.1, 0.04, '#7a5230', 0.3, 0.86, 0.04).box(0.07, 0.24, 0.04, '#6b4527', -0.28, 0.32, 0).box(0.78, 0.07, 0.3, '#8d6136', 0, 0, 0); return EMBLEM(k, -0.02, 0.46, 0.095, 0.8); },
     wood: () => { const k = kit(); log(k, -0.16, 0, 0); log(k, 0.16, 0, 0); log(k, 0, 0.24, 0); return k; },
     hardwood: () => { const k = kit(), g = (x, y, z, r) => k.cyl(r, r, 0.95, '#4b2d1a', x, y - 0.325, z, 11, Math.PI / 2, 0.5).as('plain').cyl(r * 0.83, r * 0.83, 0.97, '#b9743f', x, y - 0.335, z, 11, Math.PI / 2, 0.5).cyl(r * 0.45, r * 0.45, 0.98, '#8a4f28', x, y - 0.34, z, 11, Math.PI / 2, 0.5).as(); g(-0.2, 0.03, 0, 0.19); g(0.2, 0.03, 0, 0.19); return k; },
     ironwood: () => { const k = kit(), g = (x, y, z, r) => k.cyl(r, r, 0.95, '#2b2229', x, y - 0.325, z, 11, Math.PI / 2, 0.5).as('plain').cyl(r * 0.83, r * 0.83, 0.97, '#7a3b45', x, y - 0.335, z, 11, Math.PI / 2, 0.5).cyl(r * 0.45, r * 0.45, 0.98, '#4e2530', x, y - 0.34, z, 11, Math.PI / 2, 0.5).as(); g(-0.2, 0.03, 0, 0.19); g(0.2, 0.03, 0, 0.19); g(0, 0.35, 0, 0.19); return k; },
@@ -4217,7 +4394,7 @@ const Models = (() => {
     crane: () => kit().box(0.1, 1.1, 0.1, C.timber, -0.25, 0, 0).box(0.9, 0.09, 0.09, C.wood, 0.1, 1.02, 0, 0, 0, 0.15).box(0.02, 0.5, 0.02, C.cloth, 0.46, 0.56, 0).box(0.26, 0.22, 0.26, C.stone, 0.46, 0.34, 0).box(0.7, 0.1, 0.5, C.timber, -0.2, 0, 0),
   };
 
-  return { C, mat, glass, Kit, kit, NODES, BUILD, HELD, WYVERN, DUMMY, STAND, TOP, ICON, depth };
+  return { LIGHTS, C, mat, glass, Kit, kit, NODES, BUILD, HELD, WYVERN, DUMMY, STAND, TOP, ICON, depth };
 })();
 
 </script>
@@ -4587,6 +4764,9 @@ class View {
       m.castShadow = k !== 'road' && k !== 'quay' && !/^(fish|pike)/.test(k); m.receiveShadow = true; m.customDepthMaterial = Models.depth; m.frustumCulled = false; m.count = 0;
       m.userData.tiles = []; this.inst[k] = m; S.add(m);
     }
+    // the lights on a Christmas tree, and their glow at night: they stand wherever those trees do
+    { const X = this.inst.xmas, n = X.instanceMatrix.count, glow = new THREE.InstancedMesh(Models.LIGHTS(), new THREE.MeshBasicMaterial({ vertexColors: true }), n); this.halo(); const pool = new THREE.InstancedMesh(this.haloGeo.clone().scale(0.62, 1, 0.62).translate(0, 0.06, 0), this.haloMat, n); pool.renderOrder = 2;
+      this.fairy = [glow, pool]; for (const m of this.fairy) { m.instanceMatrix = X.instanceMatrix; m.count = 0; m.frustumCulled = false; S.add(m); } }
     const pm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: 0.72, roughness: 1 }), 220);
     pm.frustumCulled = false; pm.count = 0; pm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(660), 3);
     this.bits = []; this.bitMesh = pm; S.add(pm); this.makeSoft();
@@ -4746,7 +4926,7 @@ class View {
   }
 
   bedded(i) { const n = this.sim.nodes.get(i); return !!n?.sown && !/^(tree|oak|ironwood)$/.test(n.t); }
-  treeKind(i) { return 'tree' + (this.sim.biomes[Sim.regionOf(i % Sim.W, Math.floor(i / Sim.W))] === 'mountain' ? 0 : [0, 1, 1, 0, 2][i * 7 % 5]); }
+  treeKind(i) { if (i >= 1e6) { const k = DATA.TREES[Math.floor(i / 1e6) - 1]?.[0]; return this.inst[k] ? k : 'tree0'; } return 'tree' + (this.sim.biomes[Sim.regionOf(i % Sim.W, Math.floor(i / Sim.W))] === 'mountain' ? 0 : [0, 1, 1, 0, 2][i * 7 % 5]); }
   refreshNodes() {
     const s = this.sim, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
     for (const k in this.inst) { this.inst[k].count = 0; this.inst[k].userData.tiles.length = 0; }
@@ -4782,7 +4962,7 @@ class View {
         if (wet) add(over ? 'rail' : 'quay', i, 1, way(d)); else if (over && !deck.has(j) && (d & 1) === (b.rot & 1)) add('ramp', i, 1, way(d));
       });
     }
-    for (const k in this.inst) { this.inst[k].instanceMatrix.needsUpdate = true; if (this.inst[k].instanceColor) this.inst[k].instanceColor.needsUpdate = true; this.inst[k].boundingSphere = null; }
+    for (const m of this.fairy) m.count = this.inst.xmas.count; for (const k in this.inst) { this.inst[k].instanceMatrix.needsUpdate = true; if (this.inst[k].instanceColor) this.inst[k].instanceColor.needsUpdate = true; this.inst[k].boundingSphere = null; }
     s.dirty.clear();
   }
 
@@ -4833,6 +5013,12 @@ class View {
   }
   // A quarter turn swings round smoothly.
   turnBuilding(b) { this.hedged = true; const g = this.houses.get(b.id); if (g) g.turnTo = (b.rot || 0) * Math.PI / 2; }
+  // The old places of the story (story.js). They stand among the buildings, but are none.
+  syncOld() {
+    const all = Story.stands(this.sim), key = all.map(p => p.k + p.x + ',' + p.z).join(); if (key === this.oldKey && this.oldOf === this.sim) return; this.oldKey = key; this.oldOf = this.sim;
+    for (const g of Object.values(this.olds || {})) { this.scene.remove(g); g.traverse(o => o.geometry?.dispose()); } this.olds = {};
+    for (const p of all) { const n = Story.PLACES[p.k].size, g = this.olds[p.k] = new THREE.Group(); g.add(Models.BUILD[p.k === 'mill' ? 'oldmill' : p.k]().mesh(true)); g.position.set(p.x + (n - 1) / 2, 0, p.z + (n - 1) / 2); g.userData.old = p.k; this.scene.add(g); }
+  }
   removeBuilding(id) { this.hedged = true; const g = this.houses.get(id); if (g) { this.scene.remove(g); if (g.lack) this.over.remove(g.lack); if (g.word) this.over.remove(g.word); if (g.job) this.over.remove(g.job); this.houses.delete(id); } this.sim.dirty.add(-1); }
 
   // A blow lands on a straw man: he rocks away from it, and straw flies.
@@ -4906,7 +5092,7 @@ class View {
 
     // light through the day
     const h = s.hour, N0 = Sim.NIGHT, dusk = Math.max(0, Math.min(1, (h - (N0 - 0.09)) / 0.09)) * (1 - Math.max(0, Math.min(1, (h - 0.95) / 0.05))), dawn = h < 0.06 ? 1 - h / 0.06 : 0;
-    this.dark = dusk; if (this.haloMat) { this.haloMat.opacity = 0.34 * dusk; this.haloMat.visible = dusk > 0.02; } this.drawSeason(dt, t);
+    this.dark = dusk; this.fairy[0].material.color.setScalar(0.8 + 0.5 * dusk + 0.12 * dusk * Math.sin(t * 2.2)); if (this.haloMat) { this.haloMat.opacity = 0.34 * dusk; this.haloMat.visible = dusk > 0.02; } this.drawSeason(dt, t);
     const warm = Math.max(dawn * 0.7, dusk > 0 && dusk < 1 ? Math.sin(dusk * Math.PI) : 0);
     this.sun.intensity = 3.9 - 2.9 * dusk; Models.mat.envMapIntensity = this.waterMat.envMapIntensity = this.dirtMat.envMapIntensity = 0.75 - 0.55 * dusk; if (this.cliffMat) this.cliffMat.envMapIntensity = Models.mat.envMapIntensity; this.sun.color.set('#ffe6bb').lerp(new THREE.Color('#ff9a5a'), warm * 0.7).lerp(new THREE.Color('#a9bbe0'), dusk * 0.9);
     this.sky.intensity = 1.0 + 0.45 * dusk; this.sky.color.set('#dfeafa').lerp(new THREE.Color('#8d9bc4'), dusk);
@@ -4921,6 +5107,7 @@ class View {
     // buildings
     const camp = s.buildings.find(b => b.t === 'camp');
     if (camp) { this.fire.position.set(camp.x, 0.8, camp.z); this.fire.intensity = 1.5 + dusk * 9 + Math.sin(t * 11) * 0.7 * (0.3 + dusk); }
+    this.syncOld();
     const busy = new Set(s.people.filter(p => p.act === 'work' || p.act === 'craft' || p.act === 'study').map(p => p.task?.b));
     for (const b of s.buildings) {
       const g = this.houses.get(b.id); if (!g) { if (!DATA.BUILDINGS[b.t].path) this.syncBuilding(b, true); continue; }
@@ -4968,8 +5155,8 @@ class View {
       g.legs[0].rotation.x = moving ? w * 0.75 : 0; g.legs[1].rotation.x = moving ? -w * 0.75 : 0;
       const job = p.act === 'work' ? (DATA.RECIPES[p.task?.r]?.job || 'craft') : p.act;
       const arm = foe ? this.armOf(p) : p.gear || (job === 'train' ? 'spear' : 'club'), aim = (job === 'fight' || job === 'train') && (arm === 'bow' || arm === 'musket'), swing = ['chop', 'mine', 'build', 'craft', 'farm'].includes(job) || ((job === 'fight' || job === 'train') && !aim);
-      g.arms[0].rotation.x = moving ? -w * 0.6 : aim ? -1.45 : swing ? -0.7 : job === 'study' ? -1.1 : job === 'forage' ? -1 + w * 0.3 : 0;
-      g.arms[1].rotation.x = moving ? w * 0.6 : aim ? -1.5 + Math.max(0, w) * 0.12 : swing ? -1.5 + Math.pow(Math.abs(Math.sin(g.phase / 2)), 0.5) * 1.35 : job === 'fish' ? -1.1 + w * 0.05 : job === 'study' ? -1.1 : job === 'forage' ? -1 - w * 0.3 : 0;
+      g.arms[0].rotation.x = moving ? -w * 0.6 : aim ? -1.45 : swing ? -0.7 : job === 'study' ? -1.1 : job === 'forage' || job === 'search' ? -1 + w * 0.3 : 0;
+      g.arms[1].rotation.x = moving ? w * 0.6 : aim ? -1.5 + Math.max(0, w) * 0.12 : swing ? -1.5 + Math.pow(Math.abs(Math.sin(g.phase / 2)), 0.5) * 1.35 : job === 'fish' ? -1.1 + w * 0.05 : job === 'study' ? -1.1 : job === 'forage' || job === 'search' ? -1 - w * 0.3 : 0;
       if (job === 'climb') { g.arms[0].rotation.x = -2.5 + w * 0.45; g.arms[1].rotation.x = -2.5 - w * 0.45; g.legs[0].rotation.x = -0.5 - w * 0.4; g.legs[1].rotation.x = -0.5 + w * 0.4; }
       const load = p.carry || p.loot, hauling = load && (moving || !p.act); if (hauling) g.arms[0].rotation.x = g.arms[1].rotation.x = -0.95;
       g.position.y = (moving ? Math.abs(w) * 0.04 : 0) + (this.deck?.size && this.deck.has(Sim.at(Math.round(g.position.x), Math.round(g.position.z))) ? 0.06 : 0) + (g.lifted = (g.lifted || 0) + ((deck ? -0.03 : top ? top.y : s.raid && !p.hidden ? this.underfoot(p) : straw && g.inside === 1 ? 0.09 : 0) - (g.lifted || 0)) * Math.min(1, dt * 5));
@@ -5141,6 +5328,7 @@ class View {
     const bodies = land && land !== 'all' ? [] : [...this.houses.values()].flatMap(g => [g.body, g.frame, ...(g.dummies || [])]).filter(Boolean);   // the things themselves, not the light or the trodden earth round them
     const h1 = this.ray.intersectObjects(bodies, true)[0];
     if (h1) { let o = h1.object; while (o && !o.userData.id) o = o.parent; if (o) hits.push([h1.distance, { kind: 'building', b: s.building(o.userData.id) }]); }
+    if (!land && this.olds) { const h = this.ray.intersectObjects(Object.values(this.olds), true)[0]; if (h) hits.push([h.distance, { kind: 'old', old: h.object.parent.userData.old }]); }
     if (bodies.length) for (const k in this.inst) { const w = DATA.BUILDINGS[k.replace('Arm', '')]?.wall; if (!w || !this.inst[k].count) continue; const h = this.ray.intersectObject(this.inst[k])[0]; if (!h) continue; const i = this.inst[k].userData.tiles[h.instanceId], b = s.building(s.occ[i]); if (b) hits.push([h.distance, { kind: 'ground', x: b.x, z: b.z, road: b }]); }   // fences and walls stand up too: what you see is what you tap
     for (const k in this.inst) { if ((FLAT[k] && k !== 'bed') || !this.inst[k].count) continue; const h = this.ray.intersectObject(this.inst[k])[0]; if (h) { const n = s.nodes.get(this.inst[k].userData.tiles[h.instanceId]); if (n) hits.push([h.distance, { kind: 'node', n }]); } }
     hits.sort((a, b) => a[0] - b[0]);
@@ -5149,13 +5337,14 @@ class View {
       if (next) return next[1]; if (other) return B.path ? { kind: 'ground', x: other.x, z: other.z, road: other } : { kind: 'building', b: other }; }
     // a hive is small and stands among trees: a finger on or right by it means the hive, whatever grows in front
     if (!land && !hits[0]?.[1].b && !hits[0]?.[1].road) { let hive = null, d = 26; for (const n of s.nodes.values()) if (n.t === 'honey' && n.amt > 0) { const X = n.i % Sim.W, Z = Math.floor(n.i / Sim.W); if (!s.seen[Sim.regionOf(X, Z)]) continue; const [x, y] = this.screen(X, 0.3, Z), e = Math.hypot(x - px, y - py); if (e < d) { d = e; hive = n; } } if (hive) return { kind: 'node', n: hive }; }
-    if (hits[0]?.[1].b || hits[0]?.[1].n || hits[0]?.[1].road) return hits[0][1];
+    if (hits[0]?.[1].b || hits[0]?.[1].n || hits[0]?.[1].road || hits[0]?.[1].old) return hits[0][1];
     if (!g) return { kind: 'none' };
     const x = Math.round(g.x), z = Math.round(g.z);
     for (const r in this.mist) { const [a, b] = this.mist[r].userData.sign; const [sx, sy] = this.screen(a, 1.2, b); if (Math.hypot(sx - px, sy - py) < 44) return { kind: 'mist', r: +r }; }
     if (!Sim.inside(x, z)) return { kind: 'none' };
     const r = Sim.regionOf(x, z);
     if (!s.seen[r]) return s.open(r) ? { kind: 'mist', r } : { kind: 'none' };
+    const old = Story.at(s, x, z); if (old) return { kind: 'old', old: old.k };
     const b = s.occ[Sim.at(x, z)] || s.pave[Sim.at(x, z)]; if (b) { const B = s.building(b); if (!DATA.BUILDINGS[B.t].path) return { kind: 'building', b: B }; return { kind: 'ground', x, z, road: B }; }
     // a near miss on a bush or rock still counts
     let near = null, nd = 0.8;
@@ -5405,7 +5594,7 @@ const Online = (() => {
      read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   let me = read(), on = null, sent = '', at = -1e9, by = 'far', busy = false, townAt = -1e9, then = null, list = [];
   const keep = o => { me = { ...me, ...o }; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch {} };
-  const ready = () => !!url() && !window.claude && !window.LOOK;   // inside Claude the page may not talk to other servers, and a preview has nothing to tell
+  const ready = () => !!url() && !window.claude && !window.LOOK && !window.STORY_TEST;   // inside Claude the page may not talk to other servers, and a preview has nothing to tell
   async function call(method, path, body, key = me.key) {
     let r; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 10000);
     try { r = await fetch(url() + path, { method, signal: stop.signal, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { authorization: 'Bearer ' + key } : {}) }, body: body && JSON.stringify(body) }); }
@@ -5747,11 +5936,11 @@ const Battle = (() => {
 'use strict';
 // Ties it together: the interface, touch, saving and the clock.
 {
-const { GOODS, BUNDLES, MERCHANTS, RAISES, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, TECHS, TRAITS, GIFTS, STAGES, PRICES, BIOMES, SPELLS, BATTLE, ARMOUR, SHIELDS, LINKS, UNLOCKS } = DATA;
+const { TREES, GOODS, BUNDLES, MERCHANTS, RAISES, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, TECHS, TRAITS, GIFTS, STAGES, PRICES, BIOMES, SPELLS, BATTLE, ARMOUR, SHIELDS, LINKS, UNLOCKS } = DATA;
 const armOf = k => RES[k].name.toLowerCase().replace(/s$/, ''), armsOf = p => `${p.gear ? armOf(p.gear) : 'unarmed'}${p.suit ? `, ${SUITS[p.suit]}` : ''}${p.shield ? ', shield' : ''}`, SUITS = { pad: 'padded coat', mail: 'chain mail', plate: 'steel plate' }, MOON = '<i class="owl" title="Works through the night"></i>';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const Look = window.LOOK, KEY = 'hearth-and-crown' + (Look ? '-preview' : ''), DEVICE = Math.random().toString(36).slice(2);
+const Look = window.LOOK, KEY = 'hearth-and-crown' + (Look ? '-preview' : window.STORY_TEST ? '-story' : ''), DEVICE = Math.random().toString(36).slice(2);
 
 const game = { cat: { build: 'all', craft: 'all' }, sim: null, view: null, selected: null, panel: null, place: null, book: null, paused: false };
 let sim, view, acc = 0, last = 0, uiWait = 0, saveWait = 0, held = false, sheetHtml = '', playedFor = 0, wallAt = 0;
@@ -5797,7 +5986,7 @@ function float(x, y, z, html) {
 
 // ---------- what people are doing, in words ----------
 // ---------- what comes next ----------
-const jobName = t => ({ gather: () => NODES[t.t].order, work: () => RECIPES[t.r].name, build: () => !t.b ? 'Build whatever is waiting' : `Build the ${(BUILDINGS[sim.building(t.b)?.t]?.name || 'building').toLowerCase()}`, craft: () => `Make: ${TOOLS[t.tool].name.toLowerCase()}`, farm: () => 'Farm', sail: () => 'Fish from the boat', study: () => 'Study', mentor: () => 'Learn to be a mentor', train: () => 'Train', tend: () => 'Plant and dig', explore: () => 'Scout' }[t.k] || (() => 'Walk'))();
+const jobName = t => ({ gather: () => NODES[t.t].order, work: () => RECIPES[t.r].name, build: () => !t.b ? 'Build whatever is waiting' : `Build the ${(BUILDINGS[sim.building(t.b)?.t]?.name || 'building').toLowerCase()}`, craft: () => `Make: ${TOOLS[t.tool].name.toLowerCase()}`, farm: () => 'Farm', sail: () => 'Fish from the boat', study: () => 'Study', mentor: () => 'Learn to be a mentor', train: () => 'Train', tend: () => 'Plant and dig', explore: () => 'Scout', search: () => `Search: ${Story.PLACES[t.at].name.toLowerCase()}` }[t.k] || (() => 'Walk'))();
 const goodOf = t => t.k === 'study' ? 'knowledge' : RES[sim.yields(t)]?.name.toLowerCase();
 const after = (t, amt) => amt ? `after ${amt} ${goodOf(t)}` : { gather: 'after this load', work: 'after this batch', farm: 'after this harvest', sail: 'after this catch', study: 'after the next bit of knowledge', train: 'after the next level' }[t.k] || 'when this is done';
 function lined(p) {
@@ -5868,7 +6057,7 @@ const close = () => open(null);
 // Someone who does nothing until you say what. Those left to themselves find their own work.
 const waits = p => p.crew && !p.roam && !p.task && !p.hurt;
 // In one word, for the small print under a name.
-const atWork = p => { const t = p.task; if (!t) return waits(p) ? 'free' : 'resting'; return t.k === 'gather' ? { chop: 'chopping', mine: 'mining', fish: 'fishing', forage: 'foraging' }[NODES[t.t].job] || 'gathering' : { build: 'building', craft: 'making', work: { brew: 'brewing' }[RECIPES[t.r]?.job] || 'making', farm: 'farming', sail: 'sailing', study: 'studying', mentor: 'studying', tend: 'digging', train: 'training', explore: 'scouting' }[t.k] || 'walking'; };
+const atWork = p => { const t = p.task; if (!t) return waits(p) ? 'free' : 'resting'; return t.k === 'gather' ? { chop: 'chopping', mine: 'mining', fish: 'fishing', forage: 'foraging' }[NODES[t.t].job] || 'gathering' : { build: 'building', craft: 'making', work: { brew: 'brewing' }[RECIPES[t.r]?.job] || 'making', farm: 'farming', sail: 'sailing', study: 'studying', mentor: 'studying', tend: 'digging', train: 'training', explore: 'scouting', search: 'searching' }[t.k] || 'walking'; };
 const ICONS = { chop: 'axe2', mine: 'pick2', forage: 'basket', fish: 'rod', farm: 'hoe', build: 'hammer', craft: 'saw', brew: 'essence', study: 'know', fight: 'army' };
 // A small picture of what someone is doing.
 function busy(p) {
@@ -5907,7 +6096,7 @@ const soon = s => s < 60 ? 'under 1 min' : `about ${span(Math.ceil(s / 60) * 60)
 function headway(p, named) {
   const h = sim.headway(p); if (!h) return '';
   const left = h.left == null ? '' : `, ${soon(h.left)} to go`, good = h.res && (h.kind === 'load' && p.task?.k === 'sail' ? { name: 'fish' } : h.kind === 'load' && NODES[p.task?.t]?.job === 'fish' ? catching(p) : RES[h.res]).name.toLowerCase();
-  const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', know: () => `Next knowledge${left}`, lore: () => `${GIFTS[p.gift].name}, ${Math.floor(h.f * 100)}% worked out${left}`, mentor: () => `Mentor course, ${Math.floor(h.f * 100)}% done${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
+  const words = { load: () => h.home ? `Taking ${h.n} ${good} to the store` : `${h.n} of ${h.full} ${good}${left}`, build: () => h.dig ? 'Clearing the ground first' : `${Math.round(h.f * 100)}% built${left}`, craft: () => `${Math.round(h.f * 100)}% made${left}`, batch: () => `Next ${h.n} ${good}${left}`, grow: () => `${Math.round(h.f * 100)}% grown`, scout: () => `${Math.round(h.f * 100)}% scouted${left}`, tend: () => 'Working on this spot', search: () => `${Math.round(h.f * 100)}% searched${left}`, know: () => `Next knowledge${left}`, lore: () => `${GIFTS[p.gift].name}, ${Math.floor(h.f * 100)}% worked out${left}`, mentor: () => `Mentor course, ${Math.floor(h.f * 100)}% done${left}`, level: () => `To Fighting level ${sim.level(p, 'fight') + 1}` }[h.kind]();
   return `<div class="job">${named ? `<b>${esc(p.name)}</b> ` : ''}<span>${words}</span><i class="lv go"><u style="width:${Math.round(h.f * 100)}%"></u></i></div>`;
 }
 const hands = list => list.map(p => headway(p, true)).join('');
@@ -5933,7 +6122,7 @@ const cats = (where, list) => `<div class="cats">${list.map(([k, n, i]) => `<but
 const buildList = keys => { const late = k => sim.buildBlock(k) ? 1 : 0; return `<div class="list">${[...keys].sort((a, b) => late(a) - late(b)).map(k => { const why = sim.buildBlock(k); return item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, why ? `<span class="why">${why}</span>` : cost(BUILDINGS[k].cost) + big(BUILDINGS[k].cost), why ? 'disabled' : `data-do="placing" data-t="${k}"`, !!why || !sim.has(BUILDINGS[k].cost)); }).join('') || '<p>You have everything here.</p>'}</div>`; };
 const landRow = () => `<div class="row all"><button class="chip" data-do="arrange">${img('sign')}Move everything<small>with the squares shown</small></button><button class="chip" data-do="land" data-t="dig">${img('spade')}Dig up<small>clear land</small></button><button class="chip" data-do="land" data-t="lake">${img('carppond')}Dig or fill a lake<small>square by square</small></button>${PLANTS.map(k => `<button class="chip" data-do="land" data-t="${k}" ${NODES[k].stage > sim.stage ? 'disabled' : ''}>${img(k === 'tree' ? 'sapling' : NODES[k].res)}${PLANT_NAME[k]}<small>${NODES[k].stage > sim.stage ? `${STAGES[NODES[k].stage].name} stage` : `plant, ${NODES[k].plant.food} food, ${span(NODES[k].grow)}`}</small></button>`).join('')}</div>`;
 function decorList() {
-  const keys = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].decor), ready = keys.filter(k => !sim.buildBlock(k)), later = keys.filter(k => sim.buildBlock(k)), about = k => BUILDINGS[k].text + (BUILDINGS[k].lit ? ' Glows at night.' : '') + (BUILDINGS[k].tint ? ` ${TINTS.length} colours.` : '');
+  const keys = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].decor && (!BUILDINGS[k].tale || Story.earned(sim, k))), ready = keys.filter(k => !sim.buildBlock(k)), later = keys.filter(k => sim.buildBlock(k)), about = k => BUILDINGS[k].text + (BUILDINGS[k].lit ? ' Glows at night.' : '') + (BUILDINGS[k].tint ? ` ${TINTS.length} colours.` : '');
   return `<p class="lead">${sim.decors()} of ${Sim.DECORS} in your town. Each makes people half a point happier, up to 10</p><div class="list">${ready.map(k => item(img(k), BUILDINGS[k].name, about(k), cost(BUILDINGS[k].cost) + big(BUILDINGS[k].cost), `data-do="placing" data-t="${k}"`, !sim.has(BUILDINGS[k].cost))).join('')}</div>`
     + (later.length ? `<p class="lead">Later</p><div class="list">${later.map(k => item(img(k), BUILDINGS[k].name, about(k), `<span class="why">${sim.buildBlock(k)}</span>`, 'disabled', true)).join('')}</div>` : '');
 }
@@ -6108,10 +6297,10 @@ const panels = {
 
   node() {
     const n = sim.nodes.get(game.panel.i); if (!n) return null;
-    const N = NODES[n.t], why = sim.nodeBlock(n.t);
+    const N = NODES[n.t], why = sim.nodeBlock(n.t), kind = Sim.treeOf(n)?.[1] || N.name;
     const wait = Math.max(0, (n.back || 0) - sim.time), word = N.job === 'fish' ? '' : `${Sim.moves(n) ? '<div class="btns"><button class="btn" data-do="moveplant">Move it</button><button class="btn soft" data-do="turnplant">Turn it</button></div>' : ''}<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : n.cut ? 'Leave it after all' : `Dig it up for good`}</button></div>${n.plan || n.cut ? '' : `<p style="margin:6px 0 0">It is gone for good then, and the ground is free to build on.${N.plant ? ` You can plant new ones wherever you like: open Build, then tap ${PLANT_NAME[n.t]}.` : ''}</p>`}`;
-    if (n.plan) return top(img('sapling'), N.name, 'Waiting for someone to plant it.') + who('tendwork', null, 'Plant it', true) + word;
-    const head = top(img(N.res), N.name, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${N.job === 'fish' ? 'fish' : RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'coffee', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries', coffee: 'Picked clean. New beans' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
+    if (n.plan) return top(img('sapling'), kind, 'Waiting for someone to plant it.') + who('tendwork', null, 'Plant it', true) + word;
+    const head = top(img(N.res), kind, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${N.job === 'fish' ? 'fish' : RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'coffee', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries', coffee: 'Picked clean. New beans' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
     return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, N.job === 'fish' ? 'Fish here' : N.res === 'food' ? N.order : `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow && !N.endless ? replanting(n.t) : '') : '') + (N.job === 'fish' ? shoals() : '') + word;
   },
 
@@ -6249,13 +6438,21 @@ const panels = {
       + (scout ? `<div class="meter"><i style="width:${Math.round(sim.scouting[r] / Sim.SCOUT * 100)}%"></i></div><p class="lead">${esc(scout.name)} is scouting it</p>` : (going ? '' : `<p class="lead">Supplies for the trip</p>${cost(sim.scoutCost(r))}`) + (why ? `<p class="why">${why}</p>` : pickOne('scout', 'Who goes?')));
   },
 
+  // An old place of the story: what it looks like, and who goes to look
+  old() {
+    const k = game.panel.at, P = Story.PLACES[k], o = Story.place(sim, k); if (!o) return null;
+    const who = sim.people.find(p => p.task?.k === 'search' && p.task.at === k), why = Story.block(sim, k);
+    return top(img(k), P.name, P.text) + (o.done ? `<p><b>${esc(o.by)} found:</b> ${P.find}</p><div class="btns"><button class="btn" data-do="retell" data-k="${P.scene}">Read it again</button><button class="btn soft" data-do="clearold">Clear it away</button></div>`
+      : who ? `<div class="meter"><i style="width:${Math.round(o.f * 100)}%"></i></div><p class="lead">${esc(who.name)} is ${o.f ? 'looking through it' : 'on the way there'}</p>` : why ? `<p class="why">${why}</p>` : `<p class="lead">A search takes about ${span(P.sec)} and costs nothing</p>` + pickOne('search', 'Who goes?'));
+  },
+
   place() {
     if (game.place.land) {
       const k = game.place.land, left = sim.chores().length, busy = sim.people.filter(p => p.task?.k === 'tend').length;
       if (k === 'lake') return top(img('carppond'), 'Dig or fill a lake', 'Tap land to turn it into water, or tap any water to turn it into land, one square at a time. Tap a square again to take it back.')
         + `<p>Each square takes someone up to a minute. ${Sim.LAKE} joined squares count as water for farms and homes, and bring a fishing spot. Every ${Sim.LAKE} more bring another. A pond that was always there counts for as long as four squares are left.</p><p class="lead">${sim.lakes.length} dug. ${sim.digs.length ? `${sim.digs.length} still to do, ${busy ? `${busy} working on it` : 'nobody free to do it'}` : 'Nothing marked'}</p><div class="btns"><button class="btn" data-do="close">Done</button></div>`;
       return top(img(k === 'dig' ? 'spade' : k === 'tree' ? 'sapling' : NODES[k].res), k === 'dig' ? 'Dig up' : `Plant ${PLANT_NAME[k].toLowerCase()}`, k === 'dig' ? 'Tap trees, bushes, rocks or ore to clear them for good. Tap again to change your mind.' : 'Tap clear ground, spot after spot. Tap a spot again to take it back.')
-        + (k === 'dig' ? '' : cost(NODES[k].plant)) + `<p class="lead">${left ? `${left} still to do, ${busy ? `${busy} working on it` : 'nobody free to do it'}` : 'Nothing marked'}</p><div class="btns"><button class="btn" data-do="close">Done</button></div>`;
+        + (k === 'tree' ? `<div class="row kinds">${[['sapling', 'Mixed'], ...TREES].map(([i, n], q) => [i, n, q]).sort((a, b) => (b[0] === 'xmas') * (b[2] > 0) - (a[0] === 'xmas')).map(([i, n, q]) => `<button class="chip ${(game.tree || 0) === q ? 'on' : ''}" aria-pressed="${(game.tree || 0) === q}" data-do="treekind" data-n="${q}">${img(i)}${n}</button>`).join('')}</div>` : '') + (k === 'dig' ? '' : cost(NODES[k].plant)) + `<p class="lead">${left ? `${left} still to do, ${busy ? `${busy} working on it` : 'nobody free to do it'}` : 'Nothing marked'}</p><div class="btns"><button class="btn" data-do="close">Done</button></div>`;
     }
     if (game.place.drag) return '<p class="lead">Let go where it should stand. Green squares are free</p>';
     if (game.place.plant != null) {
@@ -6337,6 +6534,7 @@ const actions = {
     const n = all.sort((a, b) => far(a) - far(b)).find(n => !sim.people.some(q => q.task?.n === n.i)) || all[0];
     if (n && give(p, { k: 'gather', t, n: n.i, land: r })) toast(`${p.name} is off to ${BIOMES[sim.biomes[r]]}`, 'good');
   },
+  treekind: d => { game.tree = +d.n; Sound.play('tap'); draw(); },
   land: d => { endPlacing(); game.selected = null; game.panel = { k: 'place' }; game.place = { land: d.t }; tenders(view.at.x, view.at.z); draw(true); },
   replant: () => { sim.replant = !sim.replant; draw(); },
   tend: d => give(me(d), { k: 'tend' }),
@@ -6370,6 +6568,9 @@ const actions = {
   cup: () => { const p = me({}); p.cup = !p.cup; Sound.play(p.cup ? 'yes' : 'tap'); draw(); },
   payin: d => { game.pay = d.k; draw(); }, deal: d => { const why = sim.deal(d.k, +d.n, BUNDLES[game.pay]?.stage <= sim.stage ? game.pay : 'gold'); if (why) toast(why, 'bad'); Sound.play(why ? 'no' : 'store'); draw(); },
   sell: d => { if (sim.sell(d.k)) Sound.play('store'); draw(); }, buy: d => { if (sim.buy(d.k)) Sound.play('store'); draw(); },
+  search: d => { const why = sim.search(game.panel.at, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
+  retell: d => { Sound.play('tap'); scene(d.k); },
+  clearold: () => { const k = game.panel.at; modal(`<h2>Clear it away?</h2><p>The ground is free to build on again. What was found stays in your Chronicle.</p><div class="btns"><button class="btn soft" data-ok>Leave it</button><button class="btn" data-m="clearnow" data-k="${k}">Clear it</button></div>`); },
   scout: d => { const r = game.panel.r, why = sim.scout(r, me(d)); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); close(); },
   placing: d => startPlacing(d.t, d.from),
   turnplant: () => { if (sim.turnPlant(game.panel.i)) Sound.play('tap'); draw(); },
@@ -6567,7 +6768,7 @@ function tap(px, py) {
     let ok = false, why = '';
     if (k === 'lake') { why = g ? sim.digHere(x, z) : 'Too far away'; ok = !why; }
     else if (k === 'dig') { const hit = view.pick(px, py, false, true); if (hit.kind === 'node') ok = sim.mark(hit.n.i); why = 'Tap a tree, bush or rock'; }
-    else if (here?.plan) ok = sim.mark(here.i); else { why = sim.sow(k, x, z); ok = !why; }
+    else if (here?.plan) ok = sim.mark(here.i); else { why = sim.sow(k, x, z, game.tree || 0); ok = !why; }
     if (ok) tenders(x, z); else toast(why || 'That can\'t be dug up', 'bad');
     Sound.play(ok ? 'store' : 'no'); return draw();
   }
@@ -6599,6 +6800,7 @@ function tap(px, py) {
     }
     Sound.play('tap'); return open({ k: 'building', id: b.id });
   }
+  if (hit.kind === 'old') { const o = Story.place(sim, hit.old); if (p && !o.done) { const why = sim.search(hit.old, p); if (why) { toast(why, 'bad'); return Sound.play('no'); } Sound.play('yes'); view.flash(o.x, o.z); return close(); } Sound.play('tap'); return open({ k: 'old', at: hit.old }); }
   if (hit.kind === 'mist') { Sound.play('tap'); return open({ k: 'land', r: hit.r }); }
   if (hit.road && !p) { Sound.play('tap'); return open({ k: 'building', id: hit.road.id }); }
   if (hit.kind === 'ground' && p) return give(p, { k: 'move', x: hit.x, z: hit.z }, [hit.x, hit.z]);
@@ -6668,7 +6870,7 @@ function draw(fresh) {
   const canCraft = Object.keys(TOOLS).some(k => !TOOLS[k].spell && !sim.tools[k] && !sim.toolBlock(k) && !(k in sim.orders) && sim.has(TOOLS[k].cost));
   const nav = list => list.map(([k, n, i, dot, count]) => `<button data-do="${k}" aria-label="${n}" class="${game.panel?.k === k ? 'on' : ''} ${dot ? 'dot' : ''}">${img(i)}${k === 'build' || k === 'craft' ? n : ''}${count ? `<em>${count}</em>` : ''}</button>`).join('');
   set($('tabs'), nav([...(packed ? [['inventory', 'Inventory', 'bag' + sim.stage, low || owned.some(k => sim.res[k] >= cap)]] : []), ['people', free ? `People, ${free} waiting for orders` : 'People', 'cottage', !free && !sim.recruitBlock(), free], ['learn', 'Learn', 'know', canLearn], ...(sim.stage >= 3 ? [['army', 'Defence', 'army', !sim.peace && sim.armed() < sim.hands().length / 2]] : []), ...(sim.count('alchemy') ? [['magic', 'Magic', 'essence']] : []), ...(!sim.tradeBlock() || sim.count('market') ? [['trade', 'Trade', 'gold', !!sim.bargain() && sim.mostOf(sim.bargain()) > 0]] : []), ...(Online.friends ? [['mail', `Mailbox${Battle.letters ? `, ${Battle.letters} new` : ''}`, 'letter', false, Battle.letters]] : [])]));
-  set($('dock'), `<button data-do="guide" aria-label="Guidebook: ${met} of ${goals.length} goals done">${img('guide')}Guide<em>${met}/${goals.length}</em></button>` + nav([['craft', 'Craft', 'hammer', canCraft], ['build', 'Build', 'house']]));
+  set($('dock'), `<button data-do="guide" ${sim.tale?.wait.length ? 'class="news" ' : ''}aria-label="Guidebook: ${met} of ${goals.length} goals done">${img('guide')}Guide<em>${met}/${goals.length}</em></button>` + nav([['craft', 'Craft', 'hammer', canCraft], ['build', 'Build', 'house']]));
   $('dock').hidden = !!game.panel; $('side').hidden = $('tabs').hidden = ['inventory', 'build', 'decor', 'craft', 'people', 'learn', 'trade', 'building', 'army', 'magic', 'map'].includes(game.panel?.k);
   const G = game.place, B = game.panel?.k === 'building' && sim.building(game.panel.id);
   view.showLinks(G?.t && !G.len ? strips(G.t, G.x, G.z, G.move) : B ? strips(B.t, B.x, B.z, B.id) : null);
@@ -6713,6 +6915,9 @@ function menu() {
     ${sim.stage >= 3 ? `<button class="btn soft" data-m="peace">Raids: ${sim.peace ? 'off' : 'on'}</button>` : ''}<button class="btn soft" data-m="lite">Simple graphics: ${game.lite ? 'on' : 'off'}</button><button class="btn soft" data-m="bare">Hide all buttons and names</button><button class="btn soft" data-m="guide">Guidebook</button><button class="btn soft" data-m="backup">Back up or restore</button><button class="btn soft" data-m="new">Start a new world</button></div>`);
 }
 const menuDo = {
+  hamlet() { shut(false); begin(new Sim(window.STORY_TEST)); store(true); },
+  clearnow(d) { shut(); if (sim.clearOld(d.k)) { close(); Sound.play('fell'); store(true); } },
+  journal() { shut(); openBook('story'); },
   naming,
   async named() { const v = tidy($('townname').value), here = $('townname'), why = await Online.place(v); if (!here.isConnected) return; if (why) { const e = $('netsay'); e.textContent = why; e.classList.add('why'); return; } sim.townName = v; shut(); store(true); draw(true); toast(v ? `Your town is now called ${v}` : 'Your town goes by its stage again', 'good'); },
   sound() { Sound.on = !Sound.on; prefs(); menu(); }, music() { Sound.music = !Sound.music; prefs(); menu(); },
@@ -6842,7 +7047,7 @@ function intro() {
   const [a, b] = sim.people;
   modal(`<h2>Hearth and Crown</h2>${past ? '<p><b>The game has been rebuilt around skills, so this is a new beginning.</b> Your old town is kept aside on this device.</p>' : ''}<p>One house, one campfire and two people. Everything else is yours to build.</p>
     <div class="pair"><div>${face(a)}<input id="n1" maxlength="16" value="${esc(a.name)}" aria-label="His name"></div><div>${face(b)}<input id="n2" maxlength="16" value="${esc(b.name)}" aria-label="Her name"></div></div>
-    <p>Tap a tree, then Gather. That is how it all begins. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>${Online.ready() ? '<button class="btn soft" data-m="bring">I have a recovery code</button>' : ''}`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
+    <p>Tap a tree, then Gather. That is how it all begins. If you wonder what comes next, tap Guide at the bottom, next to Craft.</p><button class="btn" data-ok>Begin</button>${Online.ready() ? '<button class="btn soft" data-m="bring">I have a recovery code</button>' : ''}${window.STORY_TEST?.v ? '<button class="btn soft" data-m="hamlet">Start with a small Hamlet</button>' : ''}`, () => { a.name = $('n1').value.trim() || a.name; b.name = $('n2').value.trim() || b.name; store(true); draw(true); });
 }
 
 const gift = n => Object.entries(Sim.GIFT).map(([k, m]) => `+${m * n} ${RES[k].name.toLowerCase()}`).join(', ');
@@ -6897,6 +7102,7 @@ function news() {
     else if (e.type === 'raidover') { const lost = Object.entries(e.stolen).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).join(', '); toast(e.won ? `Victory! You took ${e.gold} gold from the raiders` : lost ? `The raiders got away with ${lost}` : 'The raiders are gone', e.won ? 'good' : 'bad'); if (!Sound.outcome(!!e.won)) Sound.play(e.won ? 'stage' : 'bad'); }
     else if (e.type === 'soldier' && sim.person(e.p)) { const p = sim.person(e.p); toast(`${p.name} is now a trained soldier${p.gear ? '' : '. Make a spear for them'}`, 'good'); Sound.play('built'); }
     else if (e.type === 'cast') { const h = sim.buildings.find(b => b.t === 'alchemy'); view.puff(h.x + 0.4, 2.8, h.z + 0.4, '#b9a6ee', 20); toast(`${TOOLS[e.k].name}: ${TOOLS[e.k].text.toLowerCase()}`, 'good'); Sound.play('spell'); }
+    else if (e.type === 'chapter') { toast(`Chapter ${e.n} done: ${e.name}`, 'good'); Sound.play('stage'); }
     else if (e.type === 'gift') { toast(`${e.n > 1 ? `${e.n} goals` : 'Goal'} done: ${gift(e.n)}.${e.next ? ` Next: ${e.next}` : ''}`, 'good'); Sound.play('store'); }
     else if (e.type === 'decree') { toast(`Decree fulfilled. The crown sends ${e.gold} gold`, 'good'); Sound.play('stage'); }
     else if (e.type === 'stage') {
@@ -6905,7 +7111,7 @@ function news() {
   }
 }
 function staged(stage) {
-      const e = { stage }; Sound.play('stage'); const S = STAGES[e.stage], fresh = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && !BUILDINGS[k].decor), nice = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && BUILDINGS[k].decor && !BUILDINGS[k].gift);
+      const e = { stage }; Sound.play('stage'); const S = STAGES[e.stage], fresh = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && !BUILDINGS[k].decor), nice = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].stage === e.stage && BUILDINGS[k].decor && !BUILDINGS[k].gift && !BUILDINGS[k].tale);
       ask(`<h2>${e.stage === 6 ? 'Long live the kingdom' : `You are now a ${S.name.toLowerCase()}`}</h2><p><b>Level ${stage}</b></p><p>${S.unlock}</p>${fresh.length ? `<div class="news">${fresh.map(k => `<span>${img(k)}${BUILDINGS[k].name}</span>`).join('')}</div>` : ''}${nice.length ? `<p>New decorations: ${nice.map(k => BUILDINGS[k].name.toLowerCase()).join(', ')}.</p>` : ''}<p>${e.stage === 6 ? 'There is no ending. The crown will send new decrees for as long as you play.' : ''}</p><div class="btns"><button class="btn soft" data-m="guide">What comes next?</button><button class="btn" data-ok>Carry on</button></div>`);
       store(true);
 }
@@ -6920,11 +7126,45 @@ function closeBook() { if (!game.book) return; game.book = null; $('book').hidde
 function drawBook() {
   const B = game.book, el = $('book'); el.hidden = false;
   if (!$('page')) el.innerHTML = '<div id="bookin"><div id="booktop"></div><div id="page"></div><div id="note" hidden></div></div>';
-  set($('booktop'), `<h2>Guidebook</h2><button class="x" data-book="close" aria-label="Close">×</button><nav>${[['next', 'What to do'], ['tree', 'Full tree'], ['help', 'How to play']].map(([k, n]) => `<button data-book="tab" data-k="${k}" ${B.tab === k ? 'class="on" aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`);
+  set($('booktop'), `<h2>Guidebook</h2><button class="x" data-book="close" aria-label="Close">×</button><nav>${[['next', 'What to do'], ...(Story.on ? [['story', 'Story']] : []), ['tree', 'Full tree'], ['help', 'How to play']].map(([k, n]) => `<button data-book="tab" data-k="${k}" ${B.tab === k ? 'class="on" aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`);
   set($('page'), pages[B.tab]());
   const note = B.tab === 'tree' && B.sel ? detail(B.sel) : ''; $('note').hidden = !note; set($('note'), note);
 }
+// ---------- the story: scenes, and the journal in the guidebook. Its words are in story.js ----------
+const WICK = { sex: 'm', look: 47 };
+function speaker(who, by) {
+  if (who === 'wick') return [face(WICK), 'Wick', 'the peddler'];
+  if (who === 'by') { const o = sim.tale.places.find(p => Story.PLACES[p.k].scene === by); return [face(o || sim.people[0]), esc(o?.by || 'Someone'), '']; }
+  const p = sim.people.filter(q => q.founder)[who === 'a' ? 0 : 1]; return p ? [face(p), esc(p.name), ''] : [face({ sex: who === 'a' ? 'm' : 'f', look: 0, founder: true }), who === 'a' ? 'Rowan' : 'Elin', ''];
+}
+function scene(k) {
+  const S = Story.SCENES[k], T = sim.tale; T.wait = T.wait.filter(q => q !== k); if (!T.read.includes(k)) T.read.push(k); let was = '';
+  modal(`<h2>${S.title}</h2><div class="tale">${S.lines.map(([who, text]) => { if (!who) { was = ''; return `<p class="told">${text}</p>`; } const [pic, name, job] = speaker(who, k), again = was === who; was = who; return `<div class="says${again ? ' same' : ''}">${again ? '<i></i>' : pic}<p>${again ? '' : `<b>${name}${job ? `, ${job}` : ''}</b>`}${text}</p></div>`; }).join('')}</div><div class="btns">${game.book ? '' : '<button class="btn soft" data-m="journal">Story</button>'}<button class="btn" data-ok>Go on</button></div>`);
+  store(true);
+}
+// A scene waits until nothing else is going on.
+function telling() {
+  const T = sim.tale; if (!Story.on || !T?.wait.length || T.quiet || game.visit || game.duel || game.catching || game.clash || game.panel || game.place || game.many || game.book || game.pins || sim.raid || sim.warned || playedFor < 1.5 || !$('modal').hidden || document.body.classList.contains('bare')) return;
+  Sound.play('learn'); scene(T.wait[0]);
+}
+function goStep(k) {
+  const o = Story.place(sim, k); closeBook(); if (o) { view.look(o.x, o.z); return open({ k: 'old', at: k }); }
+  if (k === 'land') { const r = Story.grove(sim), [x, z] = middle(r); view.look(x, z); return open({ k: 'land', r }); } open({ k });
+}
 const pages = {
+  story() {
+    const T = sim.tale; if (!T) return ''; const all = Story.CHAPTERS, link = k => `<button class="${T.wait.includes(k) ? 'new' : ''}" data-book="read" data-k="${k}">${Story.SCENES[k].title}</button>`;
+    const told = n => { const C = all[n]; return [C.open, ...C.steps.filter(q => q.place).map(q => Story.PLACES[q.place].scene), C.end].filter(k => k && (T.read.includes(k) || T.wait.includes(k))); };
+    return `<p class="say">A kingdom stood here once, and nobody knows why it is gone. Follow its story when you like: nothing in your town waits for it.</p>` + all.map((C, n) => {
+      if (!n || n > T.ch + 1) return ''; const here = n === T.ch && !T.over, past = n < T.ch || (n === T.ch && T.over);
+      if (n > T.ch) return `<article class="ahead"><header>${icon('s:' + C.stage)}<div><h3>Chapter ${n}</h3><span class="tag">${LOCK}Begins at the ${STAGES[C.stage].name} stage</span></div></header></article>`;
+      const L = Story.steps(sim, n), first = L.findIndex(q => !q.done);
+      return `<article class="${here ? 'here' : 'past'}"><header>${img(n === 1 ? 'ring' : 'mill')}<div><h3>Chapter ${n}: ${C.name}</h3><span class="tag">${past ? TICK + 'Done' : `${L.filter(q => q.done).length} of ${L.length} steps done`}</span></div></header>`
+        + (past ? '' : `<ol>${L.map((q, i) => { const to = q.place ? Story.place(sim, q.place) && q.place : q.go; return `<li class="${q.done ? 'done' : i === first ? 'first' : ''}"><i>${q.done ? TICK : i + 1}</i><div><b>${q.text}</b>${q.done ? '' : `<small>${q.tip}</small>${q.want > 1 ? `<div class="meter"><u style="width:${q.have / q.want * 100}%"></u></div><small>${Math.floor(q.have)} of ${q.want}</small>` : ''}${to ? `<button data-book="step" data-k="${to}">${q.place ? 'Show me the place' : 'Take me there'}</button>` : ''}`}</div></li>`; }).join('')}</ol>`)
+        + (told(n).length ? `<h4>Read again</h4><div class="scenes">${told(n).map(link).join('')}</div>` : '') + (past && C.gift && !sim.buildings.some(b => b.t === C.gift) ? `<h4>Yours to place</h4><div class="scenes"><button data-book="keepsake" data-k="${C.gift}">${BUILDINGS[C.gift].name}</button></div>` : '') + '</article>';
+    }).join('') + `<article class="chron"><header>${img('toy')}<div><h3>Kingdom Chronicle</h3><span class="tag">What really happened here</span></div></header>${T.log.length ? T.log.map(e => `<p><b>Day ${e.day}</b>${Story.LOG[e.k](esc(e.who || 'Someone'))}</p>`).join('') : '<p>Nothing is written yet. What your people find will be kept here.</p>'}</article>`
+      + `<div class="quiet"><button data-book="quiet" role="switch" aria-checked="${!T.quiet}">Show scenes as they happen: <b>${T.quiet ? 'off' : 'on'}</b></button></div>`;
+  },
   help: () => `<div class="help">${HELP}</div>`,
 
   // every level in order: what it is, what it takes, what it brings
@@ -6970,7 +7210,7 @@ function detail(id) {
 function bookTap(e) {
   const b = e.target.closest('[data-book]'); if (!b) return; const { id, k } = b.dataset; Sound.play('tap');
   const pick = v => { game.book = { tab: 'tree', sel: v }; drawBook(); $('note').scrollTop = 0; const at = $('page').querySelector('.node.sel,.head.sel') || $('page').querySelector('.node em'); if (at) { const p = $('page'), a = at.getBoundingClientRect(), r = p.getBoundingClientRect(); if (a.top < r.top || a.bottom > r.bottom) p.scrollTop += a.top - r.top - r.height / 3; } };
-  ({ close: closeBook, tab: () => { game.book.tab = k; game.book.sel = null; openBook(k); }, go: () => pick(id), pick: () => pick(game.book.sel === id ? null : id), unpick: () => { game.book.sel = null; drawBook(); },
+  ({ close: closeBook, read: () => scene(k), step: () => goStep(k), keepsake: () => { closeBook(); startPlacing(k); }, quiet: () => { sim.tale.quiet = !sim.tale.quiet; store(true); drawBook(); }, tab: () => { game.book.tab = k; game.book.sel = null; openBook(k); }, go: () => pick(id), pick: () => pick(game.book.sel === id ? null : id), unpick: () => { game.book.sel = null; drawBook(); },
     do: () => { const [kind, t] = Guide.split(id); closeBook(); if (kind === 'b') { if (sim.has(BUILDINGS[t].cost)) startPlacing(t); else open({ k: 'build' }); } else open({ k: kind === 'k' ? 'learn' : TOOLS[t].spell ? 'magic' : 'craft' }); } })[b.dataset.book]();
 }
 
@@ -7097,7 +7337,7 @@ function loop(now) {
     news();
     if ((saveWait += dt) > 8) { Online.tick(saveWait); Battle.look(); saveWait = 0; store(); }
   } else if (sim.events.length) news();
-  if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); }
+  if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); telling(); }
   fillFaces(); if (!game.book) view.frame(dt, game); pins();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
   // The book covers the world, so save the battery
   Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid, fierce: !!sim.raid && sim.hands().filter(p => p.hurt).length * 3 >= sim.hands().length });
