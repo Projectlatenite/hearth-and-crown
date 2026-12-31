@@ -129,14 +129,16 @@ input,textarea{font:inherit;font-weight:700;font-size:16px;width:100%;border:2px
 textarea{height:110px;font-size:16px;font-weight:500;text-align:left}
 .news{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:8px 0 4px}.news span{font-weight:700;font-size:14px;width:82px}.news img{width:66px;height:66px;margin:auto}
 /* guidebook */
-#book{position:fixed;inset:0;z-index:8;background:#5b3a20}
-#bookin{height:100%;max-width:720px;margin:auto;background:var(--linen);display:flex;flex-direction:column;padding-top:var(--t)}
-#booktop{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:10px 12px 0;background:var(--red);color:#fff;flex:none}
-#booktop h2{font-size:28px}#booktop .x{color:var(--ink)}
-#booktop nav{grid-column:1/-1;display:flex;gap:4px}#booktop nav button{flex:1;min-height:44px;border-radius:12px 12px 0 0;background:#0003;color:#fff}#booktop nav .on{background:var(--linen)!important;color:var(--deep)}
-#page{flex:1;overflow:auto;overscroll-behavior:contain;position:relative;padding-bottom:24px}
-.say{margin:12px 14px}.help{padding:12px 16px}.help p{margin:0 0 12px;font-size:17px}
-#page article{margin:0 12px 14px;background:#fbf4e4;border:2px solid var(--line);border-radius:16px;padding:12px}
+#book{position:fixed;inset:0;z-index:8;background:#1d120a73;display:grid;place-items:center;padding:calc(var(--t) + 12px) calc(var(--r) + 12px) calc(var(--b) + 12px) calc(var(--l) + 12px)}#book[hidden]{display:none}
+#bookin{width:100%;max-width:520px;max-height:min(78vh,760px);background:var(--linen);border:2.5px solid var(--brown);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 40px #000a}#bookin.bk-tree{max-width:560px}
+#booktop{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--red);color:#fff;flex:none}
+#booktop h2{font-size:25px;flex:1;min-width:0}#booktop .x{color:var(--ink);display:grid;place-items:center;align-self:center}
+#bookfoot{flex:none;display:flex;gap:7px;padding:9px 10px;border-top:2px solid var(--line)}#bookfoot[hidden]{display:none}#bookfoot .btn{flex:1;min-height:46px;padding:4px 6px;font-size:16px}
+#book .fold{display:block;width:100%;text-align:left}#book .fold header h3{font-size:20px}#book .fold header img{width:48px;height:48px}#book .fold header>div{flex:1;min-width:0}.chev{width:20px;height:20px;flex:none;transition:transform .15s}[aria-expanded=true]>.chev,[aria-expanded=true]>header .chev{transform:rotate(180deg)}
+#book .fold.sub{display:flex;align-items:center;gap:8px;min-height:46px;margin-top:12px;padding:4px 10px;border-radius:12px;background:var(--soft);border:2px solid var(--line);color:var(--deep)}.fold.sub b{flex:1}.fold.sub+.brings{margin-top:8px}
+#page{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;padding-bottom:8px;scrollbar-width:thin}
+.say{margin:10px 14px}.help{padding:12px 16px}.help p{margin:0 0 12px;font-size:17px}
+#page article{margin:0 10px 8px;background:#fbf4e4;border:2px solid var(--line);border-radius:14px;padding:8px 10px}#page article.shown{padding-bottom:12px}#page article p.lead{margin:0 0 9px}
 #page article.here{border-color:var(--gold);border-width:3px}#page article.ahead{background:var(--soft)}
 #page header{display:flex;gap:10px;align-items:center}#page header img{width:64px;height:64px}#page .ahead header img{filter:grayscale(.85);opacity:.7}
 #book h3{font-size:23px}#book h4{font:800 16px/1.2 "Alegreya Sans",system-ui,sans-serif;margin:12px 0 7px;color:var(--deep)}#page article p{margin:6px 0 0}
@@ -148,7 +150,7 @@ textarea{height:110px;font-size:16px;font-weight:500;text-align:left}
 #book li small{display:block;font-size:14.5px;line-height:1.25;color:var(--mute)}#book li .tag{display:block;color:var(--ok)}
 #book li button{color:var(--red);text-decoration:underline;min-height:44px;margin:-4px 0 -8px;font-size:15px}
 #book .meter{margin:5px 0 2px}.meter u{display:block;height:100%;background:var(--ok)}
-.brings{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}.brings button{display:grid;justify-items:center;align-content:start;font-size:13px;line-height:1.1;font-weight:700;padding:2px 2px 5px;border-radius:10px;min-height:80px}
+.brings{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}.brings button,.brings div{display:grid;justify-items:center;align-content:start;font-size:13px;line-height:1.1;font-weight:700;padding:2px 2px 5px;border-radius:10px;min-height:80px}
 .brings img{width:50px;height:50px}.brings .locked img{filter:grayscale(.9);opacity:.6}.brings .locked{color:var(--mute)}.brings .done{background:#dfe6bd}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 14px 12px;font-size:14.5px;font-weight:700}.key span{display:flex;align-items:center;gap:5px}
 .key i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;border:2.5px solid var(--line)}.key svg{width:13px;height:13px}
@@ -166,13 +168,13 @@ textarea{height:110px;font-size:16px;font-weight:500;text-align:left}
 .node.locked{color:var(--mute)}.node.locked img{filter:grayscale(.9);opacity:.6}.node.locked i{background:#8a7561;color:#fff}
 .node.via .pic{border-color:#d98a14}.node.sel .pic{outline:3px solid var(--red);outline-offset:1px}
 .node em,.head em{position:absolute;top:3px;left:calc(50% - 38px);z-index:1;min-width:24px;height:24px;border-radius:12px;padding:0 4px;background:#b85c0c;color:#fff;border:2px solid var(--linen);font:800 13px/20px "Alegreya Sans",system-ui,sans-serif;text-align:center}.head em{left:-1px;top:-5px}
-#note{flex:none;max-height:46%;overflow:auto;overscroll-behavior:contain;border-top:3px solid var(--brown);background:#fbf4e4;padding:12px 12px calc(var(--b) + 14px);box-shadow:0 -4px 12px #0003}
+#note{flex:none;max-height:42vh;overflow:auto;overscroll-behavior:contain;border-top:3px solid var(--brown);background:#fbf4e4;padding:12px;box-shadow:0 -4px 12px #0003}
 #note .top h2{font-size:22px}#note .top{margin:0}#note>.btn{width:100%;margin-top:8px}
 body.warned .stack{--at:250px}body.warned #toasts{top:calc(var(--t) + 250px)}#raid .plan button{padding:0 13px;font-size:16px}#raid .plan button:first-child{background:linear-gradient(#ffd98a,#f0b84c)}.btn.wide{width:100%;margin:8px 0}
 body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#floats span{animation:up 1.3s steps(1) forwards!important}}
 @media(max-height:640px){.sheeted #tabs,.sheeted #side{display:none}}
-@media(max-height:480px){.card{max-width:560px}.card h2{font-size:26px;padding:8px 12px 12px;margin-bottom:8px}.mid .board,.mid>.row.all,.mid>.packs{flex:none;overflow:visible}.mid .more{mask-image:none;-webkit-mask-image:none}#bookin{padding-left:var(--l);padding-right:var(--r)}#booktop{grid-template-columns:auto 1fr auto}#booktop nav{grid-column:2;grid-row:1}body #toasts{top:calc(var(--t) + 58px)!important}#toasts div{max-width:60vw}#sheet{max-height:56vh}.stack,body.raiding #side,body.warned #side{--at:104px!important}.raiding #tabs,.warned #tabs{display:none}#dock button{height:50px}#dock img{width:38px;height:38px}}
+@media(max-height:480px){.card{max-width:560px}.card h2{font-size:26px;padding:8px 12px 12px;margin-bottom:8px}.mid .board,.mid>.row.all,.mid>.packs{flex:none;overflow:visible}.mid .more{mask-image:none;-webkit-mask-image:none}#bookin{max-height:100%}#booktop{padding:4px 10px}#booktop h2{font-size:22px}#bookfoot{padding:6px 10px}body #toasts{top:calc(var(--t) + 58px)!important}#toasts div{max-width:60vw}#sheet{max-height:56vh}.stack,body.raiding #side,body.warned #side{--at:104px!important}.raiding #tabs,.warned #tabs{display:none}#dock button{height:50px}#dock img{width:38px;height:38px}}
 @media(max-width:430px){#joy{display:none}}
 
 .crewlist .owl{position:absolute;left:40px;top:3px;z-index:1}
@@ -318,6 +320,10 @@ body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 @media(max-width:380px){.trade.stall .btn,.trade.deal .btn{font-size:14px}.trade .btn span img{width:16px;height:16px}}
 
 #menu{position:relative}#menu.dot::after{content:'';position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;background:#d3302a;border:2.5px solid #fff;box-shadow:0 1px 3px #0006}.card [data-m] em{font-style:normal;background:#c0392b;color:#fff;border-radius:9px;padding:1px 9px;margin-left:7px;font-size:.85em}.card [data-m=menu] i{font-style:normal;opacity:.6;margin-left:5px}
+.top.with{display:grid;grid-template-columns:58px minmax(0,1fr) auto 44px;gap:2px 8px;align-items:center}.top.with>img,.top.with>:first-child{grid-row:1/3}.top.with>div{display:contents}.top.with h2{line-height:1.05;overflow-wrap:anywhere}.top.with p{grid-column:2/-1;grid-row:2}.top.with>.tools{grid-column:3;grid-row:1}.top.with>.x{grid-column:4;grid-row:1}
+.tools{display:flex;gap:6px}.tool{display:grid;place-items:center;color:var(--deep)}.tool svg{width:25px;height:25px}.tool:disabled{opacity:.4}.tool[aria-pressed=true]{background:var(--red);color:#fff}
+.five .chip small{line-height:1.1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:480px){.top.with{grid-template-columns:52px minmax(0,1fr) auto 44px}.top.with>img{width:52px;height:52px}.top.with h2{font-size:21.5px}.top.with .tools{gap:5px}}
 </style>
 </head>
 <body>
@@ -6228,7 +6234,12 @@ const tradeImg = post => ({ farm: 'farm', study: 'know', train: 'army', build: '
 const living = (o, helper) => `<b class="trade">${img(tradeImg(o.post))}${trade(o.post)}</b>${o.owl ? 'Works through the night too' : 'Sleeps at night'}${sim.nodeBlock && NODES[o.post]?.tool === 'pick2' ? '. Brings an iron pickaxe' : ''}`;
 const strong = r => { const can = sim.skillsOf(r); return [Sim.tradeOf(r.post), r.also].filter(Boolean).map(j => `${JOBS[j].name} ${can[j]}`).join(', '); };   // what a traveller is best at
 const item = (icon, name, text, extra, attrs, locked) => `<button class="item ${locked ? 'lock' : ''}" ${attrs}>${icon}<div><h3>${name}</h3><p>${text}</p>${extra}</div></button>`;
-const top = (icon, title, text) => `<div class="top">${icon}<div><h2>${title}</h2><p>${text}</p></div><button class="x" data-do="close" aria-label="Close">×</button></div>`;
+// Small buttons beside the name on a card: [what it does, its picture, its name, more].
+const PICS = { move: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M2.500 12h19M8.800 5.700 12 2.500l3.200 3.200M8.800 18.300l3.200 3.200 3.200-3.200M5.700 8.800 2.500 12l3.200 3.200M18.300 8.800l3.200 3.200-3.200 3.200" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  turn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.600-5.700M17.600 2.300v4.500h-4.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  dig: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.200 2.600 21.400 6.800M19.300 4.700 10.500 13.500" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round"/><path d="M7.200 11.300 12.700 16.800 10.200 19.300C8 21.500 4.300 21.700 2.200 21.800 2.300 19.700 2.500 16 4.700 13.800z" fill="currentColor"/></svg>' };
+const tool = (act, pic, name, more = '') => `<button class="x tool" data-do="${act}" aria-label="${name}" title="${name}" ${more}>${PICS[pic]}</button>`;
+const top = (icon, title, text, tools = '') => `<div class="top${tools ? ' with' : ''}">${icon}<div><h2>${title}</h2><p>${text}</p></div>${tools ? `<span class="tools">${tools}</span>` : ''}<button class="x" data-do="close" aria-label="Close">×</button></div>`;
 
 // While things are being moved the map matters most: one low line with its buttons.
 const slim = (title, text, buttons) => `<div class="slim"><p><b>${title}</b><small>${text}</small></p><div>${buttons}</div></div>`;
@@ -6295,7 +6306,7 @@ function doing(p) {
   if (t.k === 'gather' && NODES[t.t].job === 'fish') return `Fishing for ${catching(p).name.toLowerCase()}`;
   const b = t.b && sim.building(t.b), name = b ? BUILDINGS[b.t].name.toLowerCase() : '';
   return { gather: () => ({ tree: 'Chopping wood', oak: 'Felling oaks', ironwood: 'Felling ironwood', pike: 'Fishing the deeps', honey: 'Taking honey', rock: 'Mining stone', berry: 'Picking berries', coffee: 'Picking coffee beans', flax: 'Gathering flax', fish: 'Fishing', clay: 'Digging clay', ore: 'Mining iron ore', coal: 'Mining coal', gold: 'Mining gold', herb: 'Gathering herbs', sulphur: 'Digging sulphur', nitre: 'Digging saltpetre', crystal: 'Cutting crystal' })[t.t],
-    build: () => `Building the ${name}`, craft: () => `Making: ${TOOLS[t.tool].name.toLowerCase()}`, work: () => `${RECIPES[t.r].name} at the ${name}`,
+    build: () => `Building the ${name}`, craft: () => `Making ${TOOLS[t.tool].name.toLowerCase()}`, work: () => `${verbing(t.r)} at the ${name}`,
     farm: () => 'Tending the farm', sail: () => p.ashore ? 'Bringing the boat in' : p.afloat ? 'Fishing out on the water' : p.carry ? 'Carrying the catch home' : 'Going to the boat', study: () => 'Studying at the library', mentor: () => 'Learning to be a mentor', tend: () => p.act === 'farm' ? 'Planting' : 'Digging things up', train: () => sim.grade(b) > 1 && b.done ? 'Fighting the training dummies' : 'Training to fight', explore: () => `Scouting ${BIOMES[sim.biomes[t.r]]}`, move: () => 'Walking' }[t.k]();
 }
 
@@ -6321,8 +6332,15 @@ const close = () => open(null);
 // ---------- your people ----------
 // Someone who does nothing until you say what. Those left to themselves find their own work.
 const waits = p => p.crew && !p.roam && !p.task && !p.hurt;
-// In one word, for the small print under a name.
-const atWork = p => { const t = p.task; if (!t) return waits(p) ? 'free' : 'resting'; return t.k === 'gather' ? { chop: 'chopping', mine: 'mining', fish: 'fishing', forage: 'foraging' }[NODES[t.t].job] || 'gathering' : { build: 'building', craft: 'making', work: { brew: 'brewing' }[RECIPES[t.r]?.job] || 'making', farm: 'farming', sail: 'sailing', study: 'studying', mentor: 'studying', tend: 'digging', train: 'training', explore: 'scouting', search: 'searching' }[t.k] || 'walking'; };
+// In a few words, for the small print under a name: what they are at, and with what.
+const ING = { 'Hand-saw': 'Sawing', Mill: 'Milling', Brew: 'Brewing', Fire: 'Firing', Smelt: 'Smelting', Forge: 'Forging', Bake: 'Baking', Milk: 'Milking', Dig: 'Digging', Cut: 'Cutting', Mine: 'Mining', Scrape: 'Scraping', Grow: 'Growing', Carve: 'Carving', String: 'Stringing', Link: 'Linking', Quilt: 'Quilting', Make: 'Making', Mix: 'Mixing', Pack: 'Packing', Distil: 'Distilling' };
+const verbing = r => { const [verb, ...rest] = RECIPES[r].name.split(' '); return [ING[verb] || verb, ...rest].join(' '); };
+const PICKING = { tree: 'Chopping wood', oak: 'Felling oaks', ironwood: 'Felling ironwood', pike: 'Fishing the deeps', honey: 'Taking honey', rock: 'Mining stone', berry: 'Picking berries', coffee: 'Picking coffee', flax: 'Gathering flax', fish: 'Fishing', clay: 'Digging clay', ore: 'Mining iron ore', coal: 'Mining coal', gold: 'Mining gold', herb: 'Gathering herbs', sulphur: 'Digging sulphur', nitre: 'Digging saltpetre', crystal: 'Cutting crystal' };
+const atWork = p => {
+  const t = p.task; if (!t) return waits(p) ? 'Free' : 'Resting'; const b = t.b && sim.building(t.b), name = b ? BUILDINGS[b.t].name.toLowerCase() : '';
+  if (t.k === 'gather') return NODES[t.t].job === 'fish' && t.t !== 'pike' ? `Fishing for ${catching(p).name.toLowerCase()}` : PICKING[t.t];
+  return { build: `Building ${name}`, craft: `Making ${TOOLS[t.tool]?.name.toLowerCase()}`, work: t.k === 'work' && verbing(t.r), farm: 'Tending the farm', sail: 'Fishing from the boat', study: 'Studying', mentor: 'Learning to mentor', tend: 'Planting and digging', train: 'Training to fight', explore: `Scouting ${BIOMES[sim.biomes[t.r]]}`, search: 'Searching' }[t.k] || 'Walking';
+};
 const ICONS = { chop: 'axe2', mine: 'pick2', forage: 'basket', fish: 'rod', farm: 'hoe', build: 'hammer', craft: 'saw', brew: 'essence', study: 'know', fight: 'army' };
 // A small picture of what someone is doing.
 function busy(p) {
@@ -6581,9 +6599,10 @@ const panels = {
   node() {
     const n = sim.nodes.get(game.panel.i); if (!n) return null;
     const N = NODES[n.t], why = sim.nodeBlock(n.t), kind = Sim.treeOf(n)?.[1] || N.name;
-    const wait = Math.max(0, (n.back || 0) - sim.time), word = N.job === 'fish' ? '' : `${Sim.moves(n) ? '<div class="btns"><button class="btn" data-do="moveplant">Move it</button><button class="btn soft" data-do="turnplant">Turn it</button></div>' : ''}<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : n.cut ? 'Leave it after all' : `Dig it up for good`}</button></div>${n.plan || n.cut ? '' : `<p style="margin:6px 0 0">It is gone for good then, and the ground is free to build on.${N.plant ? ` You can plant new ones wherever you like: open Build, then tap ${PLANT_NAME[n.t]}.` : ''}</p>`}`;
+    const wait = Math.max(0, (n.back || 0) - sim.time), tools = N.job === 'fish' || n.plan ? '' : (Sim.moves(n) ? tool('moveplant', 'move', 'Move it') : '') + tool('dig', 'dig', n.cut ? 'Leave it after all' : 'Dig it up for good', `aria-pressed="${!!n.cut}"`);
+    const word = n.plan || n.cut ? `<div class="btns"><button class="btn soft" data-do="dig">${n.plan ? 'Don\'t plant it' : 'Leave it after all'}</button></div>` : '';
     if (n.plan) return top(img('sapling'), kind, 'Waiting for someone to plant it.') + who('tendwork', null, 'Plant it', true) + word;
-    const head = top(img(N.res), kind, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${N.job === 'fish' ? 'fish' : RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'coffee', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries', coffee: 'Picked clean. New beans' }[n.t] || 'Used up. More'} in about ${span(wait)}.`);
+    const head = top(img(N.res), kind, n.cut ? 'Marked to be dug up.' : n.young ? `Growing. ${sim.cold && n.t !== 'tree' ? 'It will be ready in spring.' : `Ready in about ${span(wait)}.`}` : N.endless ? 'Never runs out' : n.amt > 0 ? `${n.amt} ${N.job === 'fish' ? 'fish' : RES[N.res].name.toLowerCase()} left here` : sim.cold && ['berry', 'coffee', 'flax', 'herb'].includes(n.t) ? 'Bare. It will grow back in spring.' : `${{ honey: 'Emptied. New honey', pike: 'Fished out. New fish', fish: 'Fished out. New fish', berry: 'Picked clean. New berries', coffee: 'Picked clean. New beans' }[n.t] || 'Used up. More'} in about ${span(wait)}.`, tools);
     return head + hands(sim.crew().filter(p => p.task?.k === 'gather' && p.task.n === n.i)) + (n.cut ? who('tendwork', null, 'Dig it up', true) : why ? `<p class="why">${why}</p>` : n.amt > 0 ? who('nodework', { k: 'gather', t: n.t }, N.job === 'fish' ? 'Fish here' : N.res === 'food' ? N.order : `Gather ${RES[N.res].name.toLowerCase()}`) + (N.plant && !N.regrow && !N.endless ? replanting(n.t) : '') : '') + (N.job === 'fish' ? shoals() : '') + word;
   },
 
@@ -6591,10 +6610,10 @@ const panels = {
     const b = sim.building(game.panel.id); if (!b) return null;
     const B = BUILDINGS[b.t];
     const own = b === sim.home(), F = own && sim.homeForm(); if (b.raw) return top(img('scatter'), 'Old hearth stones', 'Tumbled apart, with ash a hundred years cold between them. Put the ring back together and it will be your campfire.') + cost(B.cost) + ((sim.people.some(p => p.task?.b === b.id) ? '<p class="lead">On the way</p>' : '') || (sim.has(B.cost) ? pickOne('sitework', 'Who builds it?', 'build') : `<p class="why">${sim.rawBlock()}</p>`));
-    let h = top(F ? homePic() : img(b.t), F ? F[0] : B.name + (sim.grade(b) > 1 ? `, level ${sim.grade(b)}` : ''), F ? `${F[2]} Home of the founders. Supplies are kept here.` : B.text) + levels(b) + (own ? homeward(b) : '');
-    const crew = sim.people.filter(p => p.task?.b === b.id), turn = '<button class="btn soft" data-do="turnit">Turn it</button>';
-    if (sim.roams(b)) h += `<div class="btns"><button class="btn" data-do="move">Move it</button>${turn}</div>`;
-    else if (!B.fixed) { const why = sim.moveBlock(b); h += `<div class="btns"><button class="btn" data-do="move" ${why ? 'disabled' : ''}>Move ${B.path ? 'this piece' : 'it'}</button>${turn}</div>` + (why && b.done ? `<p class="why">${why}</p>` : ''); }
+    const why = sim.roams(b) || B.fixed ? '' : sim.moveBlock(b), tools = sim.roams(b) || !B.fixed ? tool('move', 'move', B.path ? 'Move this piece' : 'Move it', why ? 'disabled' : '') + tool('turnit', 'turn', 'Turn it') : '';
+    let h = top(F ? homePic() : img(b.t), F ? F[0] : B.name + (sim.grade(b) > 1 ? `, level ${sim.grade(b)}` : ''), F ? `${F[2]} Home of the founders. Supplies are kept here.` : B.text, tools) + levels(b) + (own ? homeward(b) : '');
+    const crew = sim.people.filter(p => p.task?.b === b.id);
+    if (why && b.done) h += `<p class="why">${why}</p>`;
     h += joined(b.t, b.x, b.z, b.id);
     if (B.words) h += `<div class="btns"><button class="btn soft" data-do="words">${b.words ? 'Change the words' : 'Write on it'}</button></div>${b.words ? `<p class="lead">"${esc(b.words)}"</p>` : ''}`;
     if (B.tint) h += `<p class="lead">Colour</p><div class="tints">${TINTS.map((c, i) => `<button data-do="tint" data-c="${i}" aria-label="Colour ${i + 1}" aria-pressed="${(b.tint ?? B.first ?? 0) === i}" style="background:${c}"></button>`).join('')}</div>`;
@@ -6834,7 +6853,7 @@ const actions = {
   replant: () => { sim.replant = !sim.replant; draw(); },
   tend: d => give(me(d), { k: 'tend' }),
   tendwork: d => give(me(d), { k: 'tend', n: game.panel.i }) && close(),
-  dig: () => { const i = game.panel.i, n = sim.nodes.get(i); if (!n) return close(); sim.mark(i); Sound.play('yes'); if (n.cut) { const p = tenders(i % Sim.W, Math.floor(i / Sim.W)); toast(p ? `${p.name} will dig it up` : 'Marked. Free someone to dig it up', p ? 'good' : ''); close(); } else draw(); },
+  dig: () => { const i = game.panel.i, n = sim.nodes.get(i); if (!n) return close(); sim.mark(i); Sound.play('yes'); if (n.cut) { const p = tenders(i % Sim.W, Math.floor(i / Sim.W)); toast(p ? `${p.name} will dig it up for good. Tap it again to change your mind` : 'Marked to be dug up for good. Free someone to do it', p ? 'good' : ''); close(); } else draw(); },
   nodework: d => { const n = sim.nodes.get(game.panel.i); if (n && give(me(d), { k: 'gather', t: n.t, n: n.i }, [n.i % Sim.W, Math.floor(n.i / Sim.W)])) close(); },
   sitework: d => { sim.builder = +d.p; if (give(me(d), { k: 'build', b: game.panel.id })) close(); },
   builder: d => { sim.builder = +d.p; Sound.play('tap'); draw(); },
@@ -7450,13 +7469,18 @@ const HELP = `<p><b>Settlements.</b> When something you need is far away, build 
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
-function openBook(tab, sel) { close(); game.book = { tab, sel: sel || null }; $('book')._h = null; draw(); const at = $('book').querySelector('.here'); $('page').scrollTop = 0; if (at) $('page').scrollTop = Math.max(0, at.offsetTop - 14); }
+// Each part of the guidebook is a window of its own over the town: what to do, the full tree, the story, how to play. One level is unfolded at a time.
+const PARTS = { next: 'What to do', story: 'Story', tree: 'Full tree', help: 'How to play' };
+const CHEV = '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.500 7.500 10 13 15.500 7.500" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
+const levelOf = id => { const [kind, k] = Guide.split(id); return Guide.NODE[id]?.level || (kind === 's' ? +k : kind === 'g' ? +k.split(':')[0] : Guide.level(id)); };
+function openBook(tab, sel) { close(); game.book = { tab, sel: sel || null, open: sel ? levelOf(sel) : sim.stage, more: 0 }; $('book')._h = null; draw(); const at = $('book').querySelector('.here'); $('page').scrollTop = 0; if (at) $('page').scrollTop = Math.max(0, at.offsetTop - 14); }
 function closeBook() { if (!game.book) return; game.book = null; $('book').hidden = true; $('book').innerHTML = ''; }
 function drawBook() {
   const B = game.book, el = $('book'); el.hidden = false;
-  if (!$('page')) el.innerHTML = '<div id="bookin"><div id="booktop"></div><div id="page"></div><div id="note" hidden></div></div>';
-  set($('booktop'), `<h2>Guidebook</h2><button class="x" data-book="close" aria-label="Close">×</button><nav>${[['next', 'What to do'], ...(Story.on ? [['story', 'Story']] : []), ['tree', 'Full tree'], ['help', 'How to play']].map(([k, n]) => `<button data-book="tab" data-k="${k}" ${B.tab === k ? 'class="on" aria-current="page"' : ''}>${n}</button>`).join('')}</nav>`);
+  if (!$('page')) el.innerHTML = '<div id="bookin" role="dialog" aria-modal="true" aria-labelledby="bookname"><div id="booktop"></div><div id="page"></div><div id="note" hidden></div><nav id="bookfoot" aria-label="More of the guidebook"></nav></div>';
+  set($('booktop'), `${B.tab === 'next' ? '' : `<button class="x" data-book="tab" data-k="next" aria-label="Back to what to do"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.500 4 6.500 10l6 6" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>`}<h2 id="bookname">${PARTS[B.tab]}</h2><button class="x" data-book="close" aria-label="Close">×</button>`);
   set($('page'), pages[B.tab]());
+  $('bookin').className = 'bk-' + B.tab; $('bookfoot').hidden = B.tab !== 'next'; set($('bookfoot'), B.tab !== 'next' ? '' : Object.keys(PARTS).filter(k => k !== 'next' && (k !== 'story' || Story.on)).map(k => `<button class="btn soft" data-book="tab" data-k="${k}">${PARTS[k]}</button>`).join(''));
   const note = B.tab === 'tree' && B.sel ? detail(B.sel) : ''; $('note').hidden = !note; set($('note'), note);
 }
 // ---------- the story: scenes, and the journal in the guidebook. Its words are in story.js ----------
@@ -7503,28 +7527,29 @@ const pages = {
       if (!n) return '';
       const now = n === sim.stage, past = n < sim.stage, goals = now ? sim.goals() : S.goals.map(([text, f, tip], i) => ({ text, tip, done: past }));
       const met = goals.filter(g => g.done).length, first = now ? goals.findIndex(g => !g.done) : -1, brings = Object.keys(Guide.NODE).filter(id => Guide.NODE[id].level === n);
-      const list = goals.map((g, i) => { const q = S.goals[i]?.[3], to = n < 6 && !g.done && (typeof q === 'string' ? q : q && Guide.path(sim, `g:${n}:${i}`).length > 1 ? `g:${n}:${i}` : '');
+      const list = goals.map((g, i) => { const q = S.goals[i]?.[3], to = n < 6 && now && !g.done && (typeof q === 'string' ? q : q && Guide.path(sim, `g:${n}:${i}`).length > 1 ? `g:${n}:${i}` : '');
         return `<li class="${g.done ? 'done' : i === first ? 'first' : ''}"><i>${g.done ? TICK : i + 1}</i><div><b>${g.text}</b>${g.done ? '' : `<small>${g.tip}</small>`}${now && !g.done && g.want > 1 ? `<div class="meter"><u style="width:${g.have / g.want * 100}%"></u></div><small>${Math.floor(g.have)} of ${g.want}</small>` : ''}${to ? `<button data-book="go" data-id="${to}">Show me the way</button>` : ''}</div></li>`; }).join('');
-      return `<article class="${now ? 'here' : past ? 'past' : 'ahead'}"><header>${icon('s:' + n)}<div><h3>Level ${n}: ${S.name}</h3><span class="tag">${past ? TICK + 'Done' : now ? `You are here${goals.length ? `, ${met} of ${goals.length} goals done` : ''}` : LOCK + 'Locked'}</span></div></header><p>${S.about}</p>`
+      const shown = game.book.open === n, more = game.book.more === n, things = brings.map(id => past || now ? `<button data-book="go" data-id="${id}" class="${Guide.state(sim, id)}">${icon(id)}<span>${Guide.name(id)}</span></button>` : `<div class="locked">${icon(id)}<span>${Guide.name(id)}</span></div>`).join('');
+      return `<article class="${now ? 'here' : past ? 'past' : 'ahead'} ${shown ? 'shown' : ''}"><button class="fold" data-book="fold" data-n="${n}" aria-expanded="${shown}"><header>${icon('s:' + n)}<div><h3>Level ${n}: ${S.name}</h3><span class="tag">${past ? TICK + 'Done' : now ? `You are here${goals.length ? `, ${met} of ${goals.length} goals done` : ''}` : LOCK + 'Locked'}</span></div>${CHEV}</header></button>` + (!shown ? '' : `<p>${S.about}</p>`
         + (past ? '' : `${goals.length ? `<h4>${n === 6 ? `Royal decree ${sim.decree + 1}` : `To reach level ${n + 1}, ${STAGES[n + 1].name}`}</h4><p class="lead">Each goal brings a gift: ${gift(1)}</p><ol>${list}</ol>` : ''}`)
-        + (brings.length ? `<h4>${past ? 'It brought you' : 'What this level brings'}</h4><div class="brings">${brings.map(id => `<button data-book="go" data-id="${id}" class="${Guide.state(sim, id)}">${icon(id)}<span>${Guide.name(id)}</span></button>`).join('')}</div>` : '') + '</article>';
+        + (brings.length ? `<button class="fold sub" data-book="more" data-n="${n}" aria-expanded="${more}"><b>${past ? 'It brought you' : 'What this level brings'}</b><span>${brings.length}</span>${CHEV}</button>${more ? `<div class="brings">${things}</div>` : ''}` : '')) + '</article>';
     }).join('');
   },
 
   // the whole tree, level under level
   tree() {
-    const sel = game.book.sel, way = sel ? Guide.path(sim, sel) : [], chain = sel ? Guide.roots(sel) : new Set(), W = Math.min(innerWidth, 720), X = 26, cw = Math.floor((W - X - 10) / 4), rh = 112;
+    const sel = game.book.sel, way = sel ? Guide.path(sim, sel) : [], chain = sel ? Guide.roots(sel) : new Set(), W = $('page').clientWidth, X = 26, cw = Math.floor((W - X - 10) / 4), rh = 112;
     const all = Object.keys(Guide.NODE), got = all.filter(id => Guide.done(sim, id)).length, num = id => way.includes(id) ? `<em>${way.indexOf(id) + 1}</em>` : '';
     return `<p class="say">${got} of ${all.length} unlocked. Tap anything to see how to get there.</p><div class="key"><span><i class="done">${TICK}</i>Yours</span><span><i class="ready"></i>You can get it now</span><span><i class="locked">${LOCK}</i>Locked</span></div>` + STAGES.map((S, n) => {
       if (!n) return '';
-      const { at, rows } = Guide.layout(n), st = n < sim.stage ? 'done' : n === sim.stage ? 'now' : 'locked', id = 's:' + n, lines = [[], [], []];
+      const { at, rows } = Guide.layout(n), st = n < sim.stage ? 'done' : n === sim.stage ? 'now' : 'locked', id = 's:' + n, lines = [[], [], []], shown = game.book.open === n, here = way.filter(w => at[w]);
       for (const k in at) {
         const up = Guide.NODE[k].up, [c, r] = at[k], x = X + c * cw + cw / 2, y = r * rh, o = up && at[up], sx = up ? X + o[0] * cw + cw / 2 + 31 : 10, sy = up ? o[1] * rh + 42 : 0;
         const gx = up ? X + (o[0] + 1) * cw - 3 : 10, next = c === (up ? o[0] + 1 : 0);
         const d = next ? `M${sx} ${up ? sy : y + 42}H${gx}V${y + 42}H${x - 30}` : `M${sx} ${up ? sy : y + 5}H${gx}V${y + 5}H${x}V${y + 14}`;
         lines[chain.has(k) && (!up || chain.has(up)) ? 2 : Guide.done(sim, k) ? 1 : 0].push(d);
       }
-      return `<section class="lvl ${st}"><button class="head ${sel === id ? 'sel' : ''}" data-book="pick" data-id="${id}">${num(id)}<i>${st === 'done' ? TICK : st === 'now' ? n : LOCK}</i><b>Level ${n}: ${S.name}</b><span>${st === 'done' ? 'Done' : st === 'now' ? 'You are here' : 'Locked'}</span></button>${rows ? `<div class="grid" style="height:${rows * rh}px"><svg width="${W}" height="${rows * rh}" aria-hidden="true"><path class="trunk" d="M10 0V${rows * rh}"/>${lines.map((l, i) => l.length ? `<path class="${['off', 'got', 'way'][i]}" d="${l.join('')}"/>` : '').join('')}</svg>${Object.keys(at).map(k => { const s = Guide.state(sim, k); return `<button class="node ${s} ${k === sel ? 'sel' : ''} ${chain.has(k) ? 'via' : ''}" data-book="pick" data-id="${k}" aria-label="${Guide.name(k)}, ${{ done: 'yours', ready: 'you can get it now', locked: 'locked' }[s]}" style="left:${X + at[k][0] * cw}px;top:${at[k][1] * rh}px;width:${cw}px">${num(k)}<span class="pic">${icon(k)}${s === 'done' ? `<i>${TICK}</i>` : s === 'locked' ? `<i>${LOCK}</i>` : ''}</span><span>${Guide.name(k)}</span></button>`; }).join('')}</div>` : `<p class="say">${S.about}</p>`}</section>`;
+      return `<section class="lvl ${st}"><button class="head ${sel === id ? 'sel' : ''}" data-book="fold" data-n="${n}" aria-expanded="${shown}">${num(id)}<i>${st === 'done' ? TICK : st === 'now' ? n : LOCK}</i><b>Level ${n}: ${S.name}</b><span>${st === 'done' ? 'Done' : st === 'now' ? 'You are here' : 'Locked'}${here.length && !shown ? `, ${here.length} ${here.length > 1 ? 'steps' : 'step'}` : ''}</span>${CHEV}</button>${!shown ? '' : rows ? `<div class="grid" style="height:${rows * rh}px"><svg width="${W}" height="${rows * rh}" aria-hidden="true"><path class="trunk" d="M10 0V${rows * rh}"/>${lines.map((l, i) => l.length ? `<path class="${['off', 'got', 'way'][i]}" d="${l.join('')}"/>` : '').join('')}</svg>${Object.keys(at).map(k => { const s = Guide.state(sim, k); return `<button class="node ${s} ${k === sel ? 'sel' : ''} ${chain.has(k) ? 'via' : ''}" data-book="pick" data-id="${k}" aria-label="${Guide.name(k)}, ${{ done: 'yours', ready: 'you can get it now', locked: 'locked' }[s]}" style="left:${X + at[k][0] * cw}px;top:${at[k][1] * rh}px;width:${cw}px">${num(k)}<span class="pic">${icon(k)}${s === 'done' ? `<i>${TICK}</i>` : s === 'locked' ? `<i>${LOCK}</i>` : ''}</span><span>${Guide.name(k)}</span></button>`; }).join('')}</div>` : `<p class="say">${S.about}</p>`}</section>`;
     }).join('');
   },
 };
@@ -7538,9 +7563,11 @@ function detail(id) {
     + (opens.length ? `<h4>It leads to</h4><div class="brings">${opens.map(o => `<button data-book="pick" data-id="${o}" class="${Guide.state(sim, o)}">${icon(o)}<span>${Guide.name(o)}</span></button>`).join('')}</div>` : '');
 }
 function bookTap(e) {
+  if (e.target === $('book')) return closeBook();      // the town beside the window
   const b = e.target.closest('[data-book]'); if (!b) return; const { id, k } = b.dataset; Sound.play('tap');
-  const pick = v => { game.book = { tab: 'tree', sel: v }; drawBook(); $('note').scrollTop = 0; const at = $('page').querySelector('.node.sel,.head.sel') || $('page').querySelector('.node em'); if (at) { const p = $('page'), a = at.getBoundingClientRect(), r = p.getBoundingClientRect(); if (a.top < r.top || a.bottom > r.bottom) p.scrollTop += a.top - r.top - r.height / 3; } };
-  ({ close: closeBook, read: () => scene(k), step: () => goStep(k), keepsake: () => { closeBook(); startPlacing(k); }, quiet: () => { sim.tale.quiet = !sim.tale.quiet; store(true); drawBook(); }, tab: () => { game.book.tab = k; game.book.sel = null; openBook(k); }, go: () => pick(id), pick: () => pick(game.book.sel === id ? null : id), unpick: () => { game.book.sel = null; drawBook(); },
+  const pick = v => { const B = game.book; if (B.tab !== 'tree') { B.tab = 'tree'; $('page').scrollTop = 0; } B.sel = v; if (v) B.open = levelOf(v); drawBook(); $('note').scrollTop = 0; const at = $('page').querySelector('.node.sel,.head.sel') || $('page').querySelector('.node em'); if (at) { const p = $('page'), a = at.getBoundingClientRect(), r = p.getBoundingClientRect(); if (a.top < r.top || a.bottom > r.bottom) p.scrollTop += a.top - r.top - r.height / 3; } };
+  const show = () => { const q = $('page').querySelector('[aria-expanded=true]'), p = $('page'); if (q) { const a = q.getBoundingClientRect(), r = p.getBoundingClientRect(); if (a.top < r.top || a.top > r.bottom - r.height / 2) p.scrollTop += a.top - r.top - 8; } };
+  ({ close: closeBook, fold: () => { const B = game.book, n = +b.dataset.n; B.open = B.open === n ? 0 : n; B.sel = null; B.more = 0; drawBook(); show(); $('page').querySelector(`[data-book=fold][data-n="${n}"]`)?.focus({ preventScroll: true }); }, more: () => { const n = +b.dataset.n; game.book.more = game.book.more === n ? 0 : n; drawBook(); }, read: () => scene(k), step: () => goStep(k), keepsake: () => { closeBook(); startPlacing(k); }, quiet: () => { sim.tale.quiet = !sim.tale.quiet; store(true); drawBook(); }, tab: () => openBook(k), go: () => pick(id), pick: () => pick(game.book.sel === id ? null : id), unpick: () => { game.book.sel = null; drawBook(); },
     do: () => { const [kind, t] = Guide.split(id); closeBook(); if (kind === 'b') { if (sim.has(BUILDINGS[t].cost)) startPlacing(t); else open({ k: 'build' }); } else open({ k: kind === 'k' ? 'learn' : TOOLS[t].spell ? 'magic' : 'craft' }); } })[b.dataset.book]();
 }
 
@@ -7651,6 +7678,7 @@ function begin(s) {
   closeBook(); view.show(sim); acc = 0; draw(true);
 }
 
+let slow = 0, skipped = 0;
 function loop(now) {
   if (game.stopped) return;
   requestAnimationFrame(loop);
@@ -7668,8 +7696,9 @@ function loop(now) {
     if ((saveWait += dt) > 8) { Online.tick(saveWait); Battle.look(); saveWait = 0; store(); }
   } else if (sim.events.length) news();
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); telling(); }
-  fillFaces(); if (!game.book) view.frame(dt, game); pins();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
-  // The book covers the world, so save the battery
+  // Behind an open guidebook window the town is drawn at a third of the pace, which spares the battery.
+  slow += dt; if (game.book && ++skipped < 3) return; skipped = 0; const gone = Math.min(slow, 0.1); slow = 0;
+  fillFaces(); view.frame(gone, game); pins();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
   Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid, fierce: !!sim.raid && sim.hands().filter(p => p.hurt).length * 3 >= sim.hands().length });
 }
 function boot(hot) {
