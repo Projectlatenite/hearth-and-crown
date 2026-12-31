@@ -324,6 +324,7 @@ body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 .tools{display:flex;gap:6px}.tool{display:grid;place-items:center;color:var(--deep)}.tool svg{width:25px;height:25px}.tool:disabled{opacity:.4}.tool[aria-pressed=true]{background:var(--red);color:#fff}
 .five .chip small{line-height:1.1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media(max-width:480px){.top.with{grid-template-columns:52px minmax(0,1fr) auto 44px}.top.with>img{width:52px;height:52px}.top.with h2{font-size:21.5px}.top.with .tools{gap:5px}}
+.mail .bet{color:var(--deep);font-weight:700}.picked{display:block;color:var(--red)}.betend{font-weight:800;color:var(--red)}
 </style>
 </head>
 <body>
@@ -797,6 +798,12 @@ const DATA = (() => {
   // [paid, asked] in gold for ten. Everyday goods all pay the same; whatever is harder to come by pays far more.
   const PRICES = { wood: [2, 5], stone: [2, 5], fibre: [2, 5], food: [2, 5], grain: [2, 5], clay: [3, 8], herbs: [3, 8], beans: [3, 8], coffee: [8, 20], planks: [5, 12], bricks: [5, 12], ore: [6, 14], sulphur: [6, 14], nitre: [6, 14], coal: [7, 16], hardwood: [7, 16], marble: [12, 28], ironwood: [14, 32], iron: [15, 35], crystal: [16, 38], powder: [18, 42], steel: [35, 80] };
 
+  // Wagers on battles between friends. goods: what one of it counts for, in gold, and the stage from which it can be put up. Arms count for what goes into them.
+  // most: how much each side can put up, by the stage of the town that is less far. day: wagers a day with the same friend, and in all.
+  const WAGER = { least: 4, most: [0, 0, 0, 30, 80, 200, 400], pair: 1, day: 3, goods: { gold: [1, 3] } };
+  for (const [k, n] of Object.entries({ wood: 3, stone: 3, food: 3, fibre: 3, grain: 3, clay: 3, herbs: 3, coffee: 3, planks: 3, bricks: 4, hardwood: 4, ore: 4, iron: 4, coal: 5, marble: 5, ironwood: 5, sulphur: 5, nitre: 5, powder: 5, steel: 5, crystal: 6 })) WAGER.goods[k] = [PRICES[k][0] / 10, n];
+  for (const [k, n] of Object.entries({ spear: 3, bow: 3, pad: 3, shield: 3, sword: 4, mail: 4, kite: 5, plate: 5, musket: 5, bomb: 5 })) WAGER.goods[k] = [Object.entries(RECIPES[k].in).reduce((v, [q, m]) => v + PRICES[q][0] / 10 * m, 0), n];
+
   // Who calls at the storehouse, by stage. purse: gold's worth of goods they take in a visit. rate: how well they pay.
   const VISIT = 3600;
   const MERCHANTS = [null, null,
@@ -840,7 +847,7 @@ const DATA = (() => {
   opens('fight', 10, 'Soldier', 'army');
   for (const j in UNLOCKS) UNLOCKS[j].sort((a, b) => a[0] - b[0]);
 
-  return { TREES, RAISES, RAISING, VISIT, MERCHANTS, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, HOMES, PRICES, NAMES, BIOMES };
+  return { TREES, RAISES, RAISING, VISIT, MERCHANTS, WAGER, GOODS, BUNDLES, UNLOCKS, RES, JOBS, NODES, FISH, TOOLS, RECIPES, BUILDINGS, TINTS, LINKS, SPELLS, BATTLE, WEAPONS, ARMOUR, SHIELDS, TITLES, FOES, SEASONS, TECHS, TRAITS, GIFTS, STAGES, HOMES, PRICES, NAMES, BIOMES };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
 
@@ -851,7 +858,7 @@ if (typeof module !== 'undefined') module.exports = DATA;
 // runs on the server, where nobody can change it, and on the phone for practice.
 (() => {
 const D = typeof DATA !== 'undefined' ? DATA : require('./data.js');
-const { WEAPONS, ARMOUR, SHIELDS, SPELLS, TOOLS, BATTLE } = D;
+const { WEAPONS, ARMOUR, SHIELDS, SPELLS, TOOLS, BATTLE, WAGER } = D;
 const MOST = 5, LIMIT = 180, STEP = 0.1, TOUGH = 3.2;   // people on a side; seconds; seconds a step; how much longer people last than in a raid
 const WIDE = 3.3, DEEP = 7;                            // half the arena, side to side and end to end. Side 0 starts at the near end, z > 0
 const REST = 6, BREATH = 1.5;                            // seconds before the same spell again, and between any two
@@ -869,6 +876,19 @@ class Duel {
   static room(team) { return Math.min(10, 3 + Math.floor(Math.max(1, ...team.map(p => p.brew)) / 6)); }
   static pack(o, team) { const p = {}; let left = Duel.room(team); for (const k of BATTLE) { const n = Math.min(left, whole(o?.[k], 0, 10)); if (n) { p[k] = n; left -= n; } } return p; }
   static cost(pack) { let n = 0; for (const k in pack) n += SPELLS[k].use * pack[k]; return n; }   // in essence
+  // ---------- wagers ----------
+  // What someone puts up, made safe: whole numbers of things that may be put up at this stage. Null if anything in it may not.
+  static stake(o, stage) { const p = {}; if (!o || typeof o !== 'object' || Array.isArray(o)) return null; for (const k of Object.keys(o)) { const n = o[k]; if (!has(WAGER.goods, k) || WAGER.goods[k][1] > stage || !Number.isInteger(n) || n < 0 || n > 99999) return null; if (n) p[k] = n; } return p; }
+  static worth(p) { let n = 0; for (const k in p) n += WAGER.goods[k][0] * p[k]; return Math.round(n * 10) / 10; }
+  static even(a, b) { return Math.abs(a - b) <= Math.max(1, b * 0.1) + 1e-9; }   // near enough the same
+  // Who gets what was put up. 0 or 1: that side takes it all. 'back': both get their own again. 'gave0', 'gave1': that side gave up too soon, so theirs is lost
+  // and the other only gets their own again. A battle can't be used to hand things over: whoever loses has to have fought for it.
+  fate() {
+    const { win, how } = this.over; if (win < 0) return 'back'; const lose = 1 - win;
+    if (how === 'left' && !(this.t >= 20 && this.left(lose) <= 0.5)) return 'gave' + lose;
+    const all = this.men.filter(p => p.side === win).reduce((n, p) => n + p.max, 0); return (this.sides[win].took || 0) < all * 0.1 ? 'back' : win;
+  }
+  static share(fate, side) { return fate === 'back' ? 'back' : fate === 'gave' + side ? 'gone' : /^gave/.test(fate) ? 'kept' : +fate === side ? 'won' : 'lost'; }
   static of(s, p) { return { name: p.name, sex: p.sex, look: p.look, founder: !!p.founder, soldier: !!p.soldier, gear: p.gear || null, suit: p.suit || null, shield: p.shield || null, fight: s.level(p, 'fight'), brew: s.level(p, 'brew') }; }
   static maxHp(p) { return Math.round(((p.soldier ? 60 : 40) + 1.6 * p.fight) * TOUGH); }
 
@@ -914,7 +934,7 @@ class Duel {
 
   // ---------- the fight itself ----------
   shell(p, part = 1) { return (1 - part * (ARMOUR[p.suit]?.cut || 0)) * (1 - part * (SHIELDS[p.shield]?.cut || 0)) * (this.sides[p.side].ward > this.t ? 0.35 : 1); }   // what gets through. Armour stops only half of a fireball
-  hurt(p, n) { if (p.hp <= 0) return; p.hp -= n; if (p.hp > 0) return; p.hp = 0; p.act = ''; p.sick = p.ice = 0; this.news.push(['down', p.id]); }
+  hurt(p, n) { if (p.hp <= 0) return; const S = this.sides[p.side]; S.took = (S.took || 0) + Math.min(n, p.hp); p.hp -= n; if (p.hp > 0) return; p.hp = 0; p.act = ''; p.sick = p.ice = 0; this.news.push(['down', p.id]); }
   tick() {
     if (this.over) return; const dt = STEP; this.t += dt; const first = this.chance() < 0.5 ? 0 : 1;
     for (const p of [first, 1 - first].flatMap(s => this.men.filter(p => p.side === s))) {   // chance says which side goes first
@@ -1161,7 +1181,7 @@ const ringOf = r => Math.max(Math.abs(r % N - 2), Math.abs(Math.floor(r / N) - 2
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
 // Everything a save holds, besides the people and what grows.
-const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed', 'tale', 'front', 'muster', 'drilled'];
+const KEEP = ['townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed', 'stakes', 'tale', 'front', 'muster', 'drilled'];
 
 class Sim {
   constructor(save) {
@@ -2631,6 +2651,14 @@ class Sim {
     this.res.essence -= n; this.packed = { id, pack: { ...pack }, ...(door ? { door } : {}) }; return '';
   }
   unpack(used = {}) { const q = this.packed; if (!q) return 0; let n = 0; for (const k in q.pack) if (SPELLS[k]) n += SPELLS[k].use * Math.max(0, q.pack[k] - (used[k] || 0)); this.res.essence += n; this.packed = null; return n; }
+  // What is put up on a battle leaves the stores at once, and is kept by the number of the battle until the server says how it went.
+  putUp(id, put) { for (const k in put) if (!(this.res[k] >= put[k])) return `Not enough ${RES[k].name.toLowerCase()}`; for (const k in put) this.res[k] -= put[k]; this.stakes = { ...this.stakes, [id]: { put: { ...put }, at: Date.now() } }; return ''; }
+  // how: won, lost, back, kept or gone. It goes in even when the store is full, and counts towards no goal.
+  settleStake(id, how, add) {
+    const q = this.stakes?.[id]; if (!q) return null; delete this.stakes[id]; const got = {};
+    for (const o of [how === 'lost' || how === 'gone' ? null : q.put, how === 'won' ? add : null]) for (const k in o || {}) if (k in this.res && o[k] > 0) { this.res[k] += o[k]; got[k] = (got[k] || 0) + o[k]; this.found(k); }
+    return { how, put: q.put, got };
+  }
   // Whom p would take k from if none is spare.
   slotOf(k) { return k in ARMOUR ? ['suit', 'wear', ARMOUR] : ['shield', 'hold', SHIELDS]; }
   wearer(p, k) { const [slot, own] = this.slotOf(k); if (this.res[k] >= 1) return null; const on = this.line().reverse().filter(q => q !== p && q[slot] === k); return on.find(q => q[own] !== k) || on[0] || null; }
@@ -6066,7 +6094,7 @@ class ArenaView {
 }
 
 const Battle = (() => {
-  const { SPELLS, TOOLS, BATTLE, WEAPONS, RES } = DATA, SEEN = 'hearth-and-crown-mail', $ = id => document.getElementById(id);
+  const { SPELLS, TOOLS, BATTLE, WEAPONS, RES, WAGER, STAGES } = DATA, SEEN = 'hearth-and-crown-mail', $ = id => document.getElementById(id);
   let on = null, box = null, F = null, mailAt = -1e9, busy = false, settling = false; const crew = { who: null, pack: {}, for: null };
   const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { return {}; } }, keep = o => { try { localStorage.setItem(SEEN, JSON.stringify(o)); } catch {} };
   const say = (t, bad) => { const e = $('netsay'); if (e) { e.textContent = t; e.classList.toggle('why', !!bad); } }, mine = () => on.sim(), left = o => on.span(Math.max(60, Math.round((86400 - (box.now - o.since) / 1000) / 60) * 60));
@@ -6074,28 +6102,66 @@ const Battle = (() => {
   // ---------- the mailbox ----------
   const calls = o => (o.state === 'sent' && !o.mine) || o.state === 'yes' || o.state === 'on' || o.state === 'done' && !seen()[o.id + 'done'];   // what is worth a red number
   async function look(now) {                                  // now and then while the game is open, and at once after something changed
-    const wall = Date.now() / 1000; if (!Online.friends && mine().packed && !F && wall - mailAt > 40) { mailAt = wall; settle(); } if (!Online.friends || F || document.hidden || navigator.onLine === false || (!now && wall - mailAt < 40)) return; mailAt = wall;
-    try { take(await Online.call('GET', '/v1/mail')); } catch {} settle();
+    const wall = Date.now() / 1000; if (!Online.friends && (mine().packed || held().length) && !F && wall - mailAt > 40) { mailAt = wall; settle(); claim(); } if (!Online.friends || F || document.hidden || navigator.onLine === false || (!now && wall - mailAt < 40)) return; mailAt = wall;
+    try { take(await Online.call('GET', '/v1/mail')); } catch {} settle(); claim();
   }
   function take(o) {
     box = o; const old = seen(), next = {}; for (const m of o.list) { next[m.id] = m.state; if (old[m.id + 'done']) next[m.id + 'done'] = 1; if (m.here) next[m.id + 'here'] = 1; const nick = on.esc(m.nick);
-      if (m.state === 'sent' && !m.mine && !old[m.id]) on.toast(`${nick} challenges you to a battle! Open your mailbox under the gear`, 'good'); else if (m.state === 'yes' && m.mine && old[m.id] === 'sent') on.toast(`${nick} accepts your challenge! Open your mailbox under the gear`, 'good'); else if (m.state === 'no' && old[m.id] && old[m.id] !== 'no') on.toast(`${nick} can't fight right now`); else if (m.state === 'yes' && m.here && !old[m.id + 'here']) on.toast(`${nick} is waiting for you in the arena`, 'good'); }
+      if (m.state === 'sent' && !m.mine && !old[m.id]) on.toast(`${nick} challenges you to a battle${m.bet ? ' with a wager' : ''}! Open your mailbox under the gear`, 'good'); else if (m.state === 'yes' && m.mine && old[m.id] === 'sent') on.toast(`${nick} accepts your challenge! Open your mailbox under the gear`, 'good'); else if (m.state === 'no' && old[m.id] && old[m.id] !== 'no') on.toast(`${nick} can't fight right now`); else if (m.state === 'yes' && m.here && !old[m.id + 'here']) on.toast(`${nick} is waiting for you in the arena`, 'good'); }
     keep(next); on.changed();
+  }
+  // ---------- wagers: what is put up on a battle. It leaves the stores at once, and the server says who gets it ----------
+  const held = () => Object.keys(mine().stakes || {}), goods = p => Object.keys(p || {}).filter(k => RES[k]).map(k => `${p[k]} ${p[k] === 1 && RES[k].arms ? RES[k].name.toLowerCase().replace(/s$/, '') : RES[k].name.toLowerCase()}`).join(', ') || 'nothing';
+  const OUTCOME = { won: o => `You won ${goods(o.theirs)}`, lost: o => `You lost ${goods(o.mine)}`, back: () => 'You both got your own back', kept: () => 'They gave up too soon, so you only got your own back', gone: o => `You gave up too soon and lost ${goods(o.mine)}` };
+  let claiming = false, W = null;
+  async function claim(quiet) {
+    const s = mine(), ids = held(); if (!ids.length || F && !F.over || claiming) return; claiming = true;
+    try {
+      const o = await Online.call('GET', '/v1/stakes?ids=' + ids.map(encodeURIComponent).join(',')); if (s !== mine() || F && !F.over) return; let any = false;
+      for (const id of ids) { const r = o.stakes[id], q = s.stakes[id]; if (!r || !q || r.how === 'open' || r.none && Date.now() - q.at < 60000) continue;   // a challenge can still be on its way
+        const e = s.settleStake(id, r.how, r.add); any = true; if (e && !quiet) on.toast(r.how === 'won' ? `You won the wager: ${goods(r.add)}` : r.how === 'lost' || r.how === 'gone' ? `You lost the wager: ${goods(e.put)}` : `Back from the wager: ${goods(e.got)}`, r.how === 'lost' || r.how === 'gone' ? 'bad' : 'good'); }
+      if (any) { on.store(); on.changed(); }
+    } catch {} finally { claiming = false; }
+  }
+  // Putting things up. T: { ref, nick, stage } for a new challenge, { id, nick, stage, theirs } to answer one.
+  const near = v => [1, 2, 5, 10, 25, 50, 100, 250].reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a), stepOf = k => RES[k].arms ? 1 : near(WAGER.most[W.stage] / 20 / WAGER.goods[k][0]);
+  const could = () => Object.keys(RES).filter(k => WAGER.goods[k] && WAGER.goods[k][1] <= W.stage && Math.floor(mine().res[k]) >= 1), want = () => W.theirs && Duel.worth(W.theirs);
+  function wager(T) { W = { put: {}, ...T }; if (!could().length) { on.toast('You have nothing to put up yet', 'bad'); return; } pick(); }
+  function pick() {
+    const s = mine(), v = Duel.worth(W.put), need = want(), most = WAGER.most[W.stage], nick = on.esc(W.nick), fits = need ? Duel.even(v, need) : v >= WAGER.least && v <= most + 0.05, top = need ? need + Math.max(1, need * 0.1) : most;
+    const row = k => { const n = W.put[k] || 0, st = stepOf(k), all = Math.floor(s.res[k]); return `<div>${on.img(k)}<b>${RES[k].name}<small>${all - n} left</small></b><button data-m="putless" data-k="${k}" aria-label="Less ${RES[k].name.toLowerCase()}" ${n ? '' : 'disabled'}>−</button><i>${n}</i><button data-m="putmore" data-k="${k}" aria-label="${st} more ${RES[k].name.toLowerCase()}" ${n < all && v < top - 0.05 ? '' : 'disabled'}>+</button></div>`; };
+    on.redo(`<h2>${need ? 'Answer the wager' : `Wager against ${nick}`}</h2><p>${need ? `${nick} puts up <b>${goods(W.theirs)}</b>, worth ${need} gold. Put up about the same.` : `${nick} must put up about the same worth. The winner takes both.`}</p>
+      <p class="lead">Yours: ${v} of ${need || most} gold's worth${need ? '' : ' at most'}${v ? `<small class="picked">${goods(W.put)}</small>` : ''}</p><div class="packs puts">${could().map(row).join('')}</div>
+      <p class="small">Give up early and you lose yours, and nobody gets it. After a draw, or a fight one side hardly fought, both get their own back. One wager a day with the same friend.</p><p id="netsay" role="status"></p>
+      <div class="btns">${need ? '<button class="btn soft" data-m="putsame">Match it for me</button>' : '<button class="btn soft" data-ok>Not now</button>'}<button class="btn" data-m="putgo" ${fits ? '' : 'disabled'}>${need ? 'Accept' : 'Send'}</button></div>`);
+  }
+  function putMore(k, way) { const st = stepOf(k), u = WAGER.goods[k][0], n = W.put[k] || 0, all = Math.floor(mine().res[k]), room = (want() ? want() + Math.max(1, want() * 0.1) : WAGER.most[W.stage]) - Duel.worth(W.put); const m = way > 0 ? n + Math.max(0, Math.min(st, all - n, Math.floor(room / u + 1e-6))) : Math.max(0, n - st); if (m) W.put[k] = m; else delete W.put[k]; pick(); }
+  // Fills up to the same worth from the commonest goods, at first no more than half of what there is of each.
+  function putSame() {
+    const s = mine(), need = want(), kinds = could().filter(k => !RES[k].arms && k !== 'gold').sort((a, b) => WAGER.goods[a][0] - WAGER.goods[b][0]); W.put = {};
+    for (const part of [0.5, 1]) for (const k of part < 1 ? kinds : [...kinds, 'gold']) { const had = W.put[k] || 0, n = Math.min(Math.floor(s.res[k] * part) - had, Math.floor((need - Duel.worth(W.put)) / WAGER.goods[k][0] + 1e-6)); if (n > 0) W.put[k] = had + n; }
+    pick(); if (!Duel.even(Duel.worth(W.put), need)) say('You don\'t have enough goods to match it. Weapons and armour count too', true);
+  }
+  async function putGo() {
+    if (busy || !W) return; const s = mine(), T = W, id = T.id || [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''), put = { ...T.put }, why = s.stakes?.[id] ? 'This one is being settled. Try again in a minute' : s.putUp(id, put); if (why) return say(why, true); on.store();   // out of the stores first, so nothing is put up twice
+    busy = true; say(T.id ? 'Answering…' : 'Sending…'); let o; try { o = await Online.call('POST', '/v1/duel', T.id ? { do: 'yes', id, put } : { do: 'ask', ref: T.ref, id, put }); } catch (e) { const no = e.status >= 400 && e.status < 500; if (no) { s.settleStake(id, 'back'); on.store(); } say(no ? e.message : 'No answer from the server. If it did not arrive, your goods come back by themselves', true); mailAt = -1e9; } finally { busy = false; }
+    if (o) { take(o); mailbox(); }
   }
   function mailbox() {
     if (!box) { on.modal('<h2>Mailbox</h2><p>Looking…</p><p id="netsay" role="status"></p><div class="btns"><button class="btn" data-ok>Done</button></div>'); const here = $('netsay'); return Online.call('GET', '/v1/mail').then(o => { take(o); if (here.isConnected) mailbox(); }, e => { if (here.isConnected) say(e.message, true); }); }
     const row = m => { const nick = on.esc(m.nick), i = `data-id="${m.id}"`, say = { sent: m.mine ? `Waiting for an answer. ${left(m)} left` : `Challenges you to a battle! ${left(m)} left`, yes: m.here ? 'Is waiting for you in the arena!' : `Ready for battle when you both are. ${left(m)} left`, on: 'The battle is on', no: 'Can\'t fight right now', done: `${m.win > 0 ? 'You won' : m.win < 0 ? 'You lost' : 'A draw'}${m.win && !m.counted ? ', not counted' : ''}` }[m.state];
-      const acts = m.state === 'sent' && !m.mine ? `<button class="btn" data-m="duelyes" ${i}>Accept</button><button class="btn soft" data-m="duelno" ${i}>No, thanks</button>` : m.state === 'sent' ? `<button class="btn soft" data-m="duelno" ${i}>Take back</button>` : m.state === 'yes' ? `<button class="btn" data-m="duelgo" ${i}>To the arena</button><button class="btn soft" data-m="duelno" ${i}>Call it off</button>` : m.state === 'on' && mine().packed?.id === m.id ? `<button class="btn" data-m="duelback" ${i}>Go back in</button>` : m.state === 'done' ? `<button class="btn soft" data-m="duel" data-ref="${m.ref}">Again</button>` : '';
-      return `<li class="${m.state === 'done' || m.state === 'no' ? 'old' : 'new'}"><b>${nick}${m.place ? `<small>${on.esc(m.place)}</small>` : ''}<small>${say}</small></b><span>${acts}</span></li>`; };
+      const bet = !m.bet ? '' : m.state === 'done' ? (m.bet.how ? `<small class="bet">${OUTCOME[m.bet.how](m.bet)}</small>` : '') : m.state === 'no' ? '' : `<small class="bet">${m.bet.theirs ? `They put up ${goods(m.bet.theirs)}` : ''}${m.bet.theirs && m.bet.mine ? '. ' : ''}${m.bet.mine ? `You put up ${goods(m.bet.mine)}` : ''}</small>`;
+      const acts = m.state === 'sent' && !m.mine ? `<button class="btn" data-m="${m.bet ? 'wageryes' : 'duelyes'}" ${i}>${m.bet ? 'Answer' : 'Accept'}</button><button class="btn soft" data-m="duelno" ${i}>No, thanks</button>` : m.state === 'sent' ? `<button class="btn soft" data-m="duelno" ${i}>Take back</button>` : m.state === 'yes' ? `<button class="btn" data-m="duelgo" ${i}>To the arena</button><button class="btn soft" data-m="duelno" ${i}>Call it off</button>` : m.state === 'on' && mine().packed?.id === m.id ? `<button class="btn" data-m="duelback" ${i}>Go back in</button>` : m.state === 'done' ? `<button class="btn soft" data-m="duel" data-ref="${m.ref}">Again</button>` : '';
+      return `<li class="${m.state === 'done' || m.state === 'no' ? 'old' : 'new'}"><b>${nick}${m.place ? `<small>${on.esc(m.place)}</small>` : ''}<small>${say}</small>${bet}</b><span>${acts}</span></li>`; };
     on.modal(`<h2>Mailbox</h2><p>Wars won: <b>${box.won}</b>${box.lost ? `, lost: ${box.lost}` : ''}</p>${box.list.length ? `<ol class="board mail">${box.list.map(row).join('')}</ol>` : '<p>No letters. Challenge a friend, and their answer comes here.</p>'}<p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="pals">Challenge a friend</button><button class="btn" data-ok>Done</button></div>`);
     const s = seen(); for (const m of box.list) if (m.state === 'done') s[m.id + 'done'] = 1; keep(s); on.changed();
   }
   async function post(body, wait) { if (busy) return null; busy = true; say(wait); try { const o = await Online.call('POST', '/v1/duel', body); if (o.list) take(o); return o; } catch (e) { say(e.message, true); if (e.status === 404 || e.status === 409) mailAt = -1e9; return null; } finally { busy = false; } }
   // ---------- one friend ----------
   function friend({ ref }) {
-    const f = Online.pal(ref) || box?.list.find(m => m.ref === ref); if (!f) return; const nick = on.esc(f.nick), open = box?.list.find(m => m.ref === ref && ['sent', 'yes', 'on'].includes(m.state));
-    on.modal(`<h2>Battle ${nick}</h2><p>Up to five of your people against five of theirs, in an arena. They fight by themselves. You cast the spells and say whom to go for.</p><p class="small">Just for fun: everyone is home and well right after. Only the spells you cast are used up. Towns meet as they are, however far apart.</p>
-      <div class="btns" style="flex-direction:column">${open ? '<button class="btn" data-m="mail">See your mailbox</button>' : `<button class="btn" data-m="duelask" data-ref="${ref}">Send a challenge</button>`}<button class="btn soft" data-m="duelplay" data-ref="${ref}">Fight their team now, for practice</button></div><p class="small">A challenge lands in their mailbox and stays open for a day. They see it when they next play. You meet in the arena when you are both here, and the winner gets one more war won. The first three wins a day against the same friend count. In a practice fight the game plays for them, and it counts for nothing.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="pals">Back to friends</button></div>`);
+    const f = Online.pal(ref) || box?.list.find(m => m.ref === ref); if (!f) return; const nick = on.esc(f.nick), open = box?.list.find(m => m.ref === ref && ['sent', 'yes', 'on'].includes(m.state)), low = Math.min(mine().stage, f.stage || 0);
+    on.modal(`<h2>Battle ${nick}</h2><p>Up to five of your people against five of theirs, in an arena. They fight by themselves. You cast the spells and say whom to go for.</p><p class="small">${low < 3 ? 'Wagers begin once you are both a Village. ' : ''}Just for fun: everyone is home and well right after. Only the spells you cast are used up. Towns meet as they are, however far apart.</p>
+      <div class="btns" style="flex-direction:column">${open ? '<button class="btn" data-m="mail">See your mailbox</button>' : `<button class="btn" data-m="duelask" data-ref="${ref}">Send a challenge</button>${low < 3 ? '' : `<button class="btn" data-m="wager" data-ref="${ref}">Challenge with a wager</button>`}`}<button class="btn soft" data-m="duelplay" data-ref="${ref}">Fight their team now, for practice</button></div><p class="small" style="margin-top:9px">A challenge lands in their mailbox and stays open for a day. They see it when they next play. You meet in the arena when you are both here, and the winner gets one more war won. The first three wins a day against the same friend count. In a practice fight the game plays for them, and it counts for nothing.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="pals">Back to friends</button></div>`);
   }
 
   // ---------- who goes, and what they bring ----------
@@ -6122,9 +6188,9 @@ const Battle = (() => {
       enter({ ref: T.ref, nick: T.nick, place: T.place, duel, pack }); return meet(duel.roll().map(({ side, ...p }) => ({ ...p, own: !side })), 0);
     }
     busy = true; say('Going to the arena…'); let o; try { o = await Online.call('POST', '/v1/duel', { do: 'enter', id: T.id, team, pack }); } catch (e) { say(e.message, true); mailAt = -1e9; } finally { busy = false; } if (!o || F) return;
-    const why = s.packUp(pack, T.id, o.door); if (why) return say(why, true); enter({ id: T.id, nick: T.nick, pack, door: o.door }); wait(); dial();
+    const why = s.packUp(pack, T.id, o.door); if (why) return say(why, true); enter({ id: T.id, nick: T.nick, pack, door: o.door, bet: box?.list.find(m => m.id === T.id)?.bet }); wait(); dial();
   }
-  function back({ id }) { const q = mine().packed, m = box?.list.find(m => m.id === id); if (!q || q.id !== id || F) return; enter({ id, nick: m?.nick || 'your friend', pack: q.pack, door: q.door }); wait(); dial(); }
+  function back({ id }) { const q = mine().packed, m = box?.list.find(m => m.id === id); if (!q || q.id !== id || F) return; enter({ id, nick: m?.nick || 'your friend', pack: q.pack, door: q.door, bet: m?.bet }); wait(); dial(); }
   function enter(o) { on.store(); F = { used: {}, at: Date.now(), acc: 0, ...o }; on.lock(true); }
   const wait = () => on.modal(`<h2>In the arena</h2><p>Your team stands ready. Waiting for ${on.esc(F.nick)}…</p><p class="small">The battle begins as soon as you are both here. If they don't come within ten minutes your team goes home, and the challenge stays in your mailbox.</p><p id="netsay" role="status"></p><div class="btns"><button class="btn soft" data-m="duelleave">Go home</button></div>`);
 
@@ -6170,13 +6236,13 @@ const Battle = (() => {
     const f = F; if (!f?.go || f.over) return; const s = e.target.closest('[data-spell]'); if (s) return cast(s.dataset.spell); if (e.target.closest('.quit')) return quit(); if (e.target.closest('.sides, .spells')) return;
     const id = f.view.pick(e.clientX, e.clientY); if (!id) return; const aim = f.last.aim === id ? 0 : id; Sound.play('tap'); if (f.duel) f.duel.aim(0, aim); else send({ aim }); f.view.aim = f.last.aim = aim; if (aim) note(`Everyone goes for ${f.men.find(p => p.id === aim).name}`, 1800);
   }
-  function quit() { const f = F, q = $('arena').querySelector('.quit'); if (!q.classList.contains('sure')) { q.classList.add('sure'); q.textContent = 'Really give up?'; setTimeout(() => { if (q.isConnected) { q.classList.remove('sure'); q.textContent = 'Give up'; } }, 3000); return; } if (f.duel) return f.duel.end(1, 'left'); send({ quit: 1 }); }
+  function quit() { const f = F, early = f.bet && !(f.last.t >= 20 && bar(true) <= 0.5), q = $('arena').querySelector('.quit'); if (!q.classList.contains('sure')) { q.classList.add('sure'); q.textContent = early ? 'Lose your wager?' : 'Really give up?'; setTimeout(() => { if (q.isConnected) { q.classList.remove('sure'); q.textContent = 'Give up'; } }, 3000); return; } if (f.duel) return f.duel.end(1, 'left'); send({ quit: 1 }); }
   function end(o) { const f = F; if (f.over) return; f.over = o; if (f.go) finish(); }
   function finish() {
-    const f = F, o = f.over; if (f.shown) return; f.shown = true; Sound.outcome(o.win > 0 ? true : o.win < 0 ? false : null); note('');
+    const f = F, o = f.over; if (f.shown) return; f.shown = true; if (f.bet) claim(true); Sound.outcome(o.win > 0 ? true : o.win < 0 ? false : null); note('');
     setTimeout(() => { if (F !== f) return; const spent = Object.keys(o.used || {}).filter(k => o.used[k]).map(k => `${o.used[k]} ${TOOLS[k].name}`), rest = Duel.cost(f.pack) - Duel.cost(o.used || {}), nick = on.esc(f.nick);
       on.modal(`<h2>${o.win > 0 ? 'Victory!' : o.win < 0 ? 'Defeat' : 'A draw'}</h2><p>${{ left: o.win > 0 ? `${nick} left the arena.` : 'You left the arena.', time: `Time is up. ${o.win > 0 ? 'Your team was in better shape.' : o.win < 0 ? `${nick}\u2019s team was in better shape.` : 'Neither side was better.'}`, down: o.win > 0 ? `${nick}\u2019s team is beaten.` : o.win < 0 ? 'Your team is beaten.' : 'Nobody was left standing.' }[o.how]}</p>
-        <p><b>${f.duel ? 'A practice fight, so it doesn\u2019t count' : !o.win ? 'Nobody wins this war' : !o.counted ? 'Three wins against the same friend already counted today, so this one was for honour' : o.win > 0 ? 'One more war won!' : `${nick} has one more war won`}</b></p><p>Everyone is home and well.${spent.length ? ` Used up: ${spent.join(', ')}.` : ''}${rest ? ` ${rest} essence worth of spells came back.` : ''}</p><div class="btns">${f.duel ? '<button class="btn soft" data-m="duelagain">Fight again</button>' : ''}<button class="btn" data-m="duelhome">Go home</button></div>`); }, 1500);
+        <p><b>${f.duel ? 'A practice fight, so it doesn\u2019t count' : !o.win ? 'Nobody wins this war' : !o.counted ? 'Three wins against the same friend already counted today, so this one was for honour' : o.win > 0 ? 'One more war won!' : `${nick} has one more war won`}</b></p>${o.bet && f.bet ? `<p class="betend">Wager: ${OUTCOME[o.bet](f.bet)}.</p>` : ''}<p>Everyone is home and well.${spent.length ? ` Used up: ${spent.join(', ')}.` : ''}${rest ? ` ${rest} essence worth of spells came back.` : ''}</p><div class="btns">${f.duel ? '<button class="btn soft" data-m="duelagain">Fight again</button>' : ''}<button class="btn" data-m="duelhome">Go home</button></div>`); }, 1500);
   }
   // Home again: the arena goes, what was not cast goes back in the store, and the town catches up on the time.
   function home(say) {
@@ -6192,7 +6258,8 @@ const Battle = (() => {
     on = o; $('arena').addEventListener('click', tap);
     Object.assign(o.menuDo, { mail: () => { mailbox(); }, duel: friend, duelask: async ({ ref }) => { if (await post({ do: 'ask', ref }, 'Sending…')) mailbox(); }, duelyes: async ({ id }) => { if (await post({ do: 'yes', id }, 'Answering…')) mailbox(); }, duelno: async ({ id }) => { if (await post({ do: 'no', id }, 'Answering…')) mailbox(); },
       duelgo: ({ id }) => { const m = box.list.find(m => m.id === id); if (m) muster({ id, nick: m.nick }); }, duelplay: ({ ref }) => { const f = Online.pal(ref); if (f) muster({ ref, nick: f.nick, place: f.place }); }, duelback: back, duelleave: () => home(''), duelhome: () => home(''), duelagain: () => { const T = crew.for; home(''); setTimeout(() => muster(T), 400); },
-      crewin: ({ p }) => { const id = +p; if (!crew.who.delete(id)) crew.who.add(id); choose(); }, packmore: ({ k }) => { crew.pack[k] = (crew.pack[k] || 0) + 1; choose(); }, packless: ({ k }) => { crew.pack[k]--; choose(); }, crewgo: set });
+      wager: ({ ref }) => { const f = Online.pal(ref); if (f) wager({ ref, nick: f.nick, stage: Math.min(mine().stage, f.stage) }); }, wageryes: ({ id }) => { const m = box.list.find(m => m.id === id); if (m?.bet) wager({ id, nick: m.nick, stage: m.bet.stage, theirs: m.bet.theirs }); },
+      putmore: ({ k }) => putMore(k, 1), putless: ({ k }) => putMore(k, -1), putsame: putSame, putgo: putGo, crewin: ({ p }) => { const id = +p; if (!crew.who.delete(id)) crew.who.add(id); choose(); }, packmore: ({ k }) => { crew.pack[k] = (crew.pack[k] || 0) + 1; choose(); }, packless: ({ k }) => { crew.pack[k]--; choose(); }, crewgo: set });
   }
   return { attach, look, mailbox, frame, settle, get on() { return !!F; }, get letters() { return box ? box.list.filter(calls).length : 0; }, get state() { return F; } };
 })();
