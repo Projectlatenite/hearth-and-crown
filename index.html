@@ -1258,7 +1258,7 @@ const Story = (() => {
   const fresh = () => ({ ch: 0, done: [], places: [], log: [], wait: [], read: [], dealt: false, quiet: false, late: [], picks: {} });
   // A town from elsewhere may hold anything: only what makes sense is kept.
   function mend(t, S) {
-    const o = fresh(); if (!t || typeof t !== 'object') return o; const list = (v, ok) => Array.isArray(v) ? v.filter(ok).slice(0, 200) : [];
+    const o = fresh(); if (!t || typeof t !== 'object') return o; if (typeof t.half === 'string' && SCENES[t.half]) o.half = t.half; const list = (v, ok) => Array.isArray(v) ? v.filter(ok).slice(0, 200) : [];
     o.ch = Math.max(0, Math.min(CHAPTERS.length - 1, Math.floor(num(t.ch)))); o.dealt = !!t.dealt; o.quiet = !!t.quiet; o.over = !!t.over;
     o.late = [...new Set(list(t.late, n => Number.isInteger(n) && n > 0 && n < CHAPTERS.length))];
     const steps = CHAPTERS.flatMap(c => c ? c.steps.map(q => q.id) : []); o.done = [...new Set(list(t.done, k => steps.includes(k)))];
@@ -11371,7 +11371,9 @@ function modal(html, done, onOpen) {
 }
 function shut(run = true) { const f = game.modalDone; game.modalDone = null; $('modal').hidden = true; game.paused = false; if (run) f?.(); }
 const queue = [];
-function ask(...a) { if ($('modal').hidden) modal(...a); else queue.push(a); }
+// A card that comes by itself waits its turn: until the one before it is closed, and until a cut scene has been seen to its end.
+const showing = () => !!game.film || !!game.clash;
+function ask(...a) { if ($('modal').hidden && !showing() && !queue.length) modal(...a); else queue.push(a); }
 
 // The town's own name. Without one, its stage stands at the top.
 const tidy = v => String(v ?? '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 20), townName = () => tidy(sim.townName);
@@ -11635,9 +11637,9 @@ function speaker(who, by) {
 }
 // A scene is played on its stage (see film.js) when it has one, and read from a card if that cannot be drawn.
 function scene(k, then) {
-  const S = Story.SCENES[k], T = sim.tale; T.wait = T.wait.filter(q => q !== k); if (!T.read.includes(k)) T.read.push(k); store(true);
+  const S = Story.SCENES[k], T = sim.tale; if (T.wait.includes(k)) T.half = k; T.wait = T.wait.filter(q => q !== k); if (!T.read.includes(k)) T.read.push(k); store(true);      // half: if the phone shuts the game now, it is told again
   if (Film.has(k)) { try { return play(k, then); } catch (e) { console.warn(e); stopFilm(); } }
-  let was = ''; modal(`<h2>${S.title}</h2><div class="tale">${Story.lines(sim, k).map(([who, text]) => { if (!who) { was = ''; return `<p class="told">${text}</p>`; } const [pic, name, job] = speaker(who, k), again = was === who; was = who; return `<div class="says${again ? ' same' : ''}">${again ? '<i></i>' : pic}<p>${again ? '' : `<b>${name}${job ? `, ${job}` : ''}</b>`}${text}</p></div>`; }).join('')}</div><div class="btns">${game.book ? '' : '<button class="btn soft" data-m="journal">Story</button>'}<button class="btn" data-ok>Go on</button></div>`, then);
+  let was = ''; modal(`<h2>${S.title}</h2><div class="tale">${Story.lines(sim, k).map(([who, text]) => { if (!who) { was = ''; return `<p class="told">${text}</p>`; } const [pic, name, job] = speaker(who, k), again = was === who; was = who; return `<div class="says${again ? ' same' : ''}">${again ? '<i></i>' : pic}<p>${again ? '' : `<b>${name}${job ? `, ${job}` : ''}</b>`}${text}</p></div>`; }).join('')}</div><div class="btns">${game.book ? '' : '<button class="btn soft" data-m="journal">Story</button>'}<button class="btn" data-ok>Go on</button></div>`, then); delete T.half;
 }
 function castOf(k) {
   const F = sim.people.filter(q => q.founder), who = i => F[i] || { sex: i ? 'f' : 'm', look: 0, founder: true }, o = { a: who(0), b: who(1) };
@@ -11658,7 +11660,7 @@ function play(k, then) {
   P.skip = () => ask && !P.asking && !mine() ? P.ask() : P.asking ? null : stopFilm(true); P.step();
 }
 function stopFilm(done) {
-  const P = game.film; if (!P) return; game.film = null; const el = $('film'); el.hidden = true; el.innerHTML = ''; document.body.classList.remove('filming'); try { P.stage?.gone(); } catch (e) { console.warn(e); } view.renderer.shadowMap.needsUpdate = true; last = performance.now(); if (done) P.then?.();
+  const P = game.film; if (!P) return; game.film = null; const el = $('film'); el.hidden = true; el.innerHTML = ''; document.body.classList.remove('filming'); try { P.stage?.gone(); } catch (e) { console.warn(e); } view.renderer.shadowMap.needsUpdate = true; last = performance.now(); if (done) { if (sim.tale?.half === P.k) { delete sim.tale.half; store(true); } P.then?.(); }
 }
 // A scene waits until nothing else is going on.
 function telling() {
@@ -11849,6 +11851,7 @@ function report(run) {
 
 function begin(s) {
   if (game.clash) { game.clash.t.forEach(clearTimeout); game.clash = null; $('clash').hidden = true; $('clash').innerHTML = ''; }
+  stopFilm(); const T = s.tale; if (T?.half) { if (Story.SCENES[T.half] && !T.wait.includes(T.half)) T.wait.unshift(T.half); delete T.half; }
   game.catching = null; game.sim = sim = s; sim.events.length = 0; game.selected = null; game.panel = null; game.place = null; view.ghost = null; sheetHtml = ''; $('sheet').innerHTML = '';
   closeBook(); view.show(sim); acc = 0; draw(true);
 }
@@ -11864,6 +11867,7 @@ function loop(now) {
   if (gap > 3) { cloudCheck(); catchUp(gap); }                            // the tab was hidden or the phone asleep
   if (game.catching) return;
   if (game.film) { fillFaces(); game.film.stage.draw(Math.min(dt, 0.1)); return; }
+  if (queue.length && $('modal').hidden && !showing()) modal(...queue.shift());
   if (!game.paused && !game.clash) {
     playedFor += dt;
     acc = Math.min(3, acc + dt);
