@@ -65,7 +65,7 @@ img{display:block;pointer-events:none}
 #goods .full{color:#ffb39a}#goods .none{color:#d9cbb8}
 #raid{justify-self:start;max-width:min(100%,400px);background:#7c2318ee;color:#fff;border-radius:12px;padding:8px 13px;border-left:4px solid #ffb39a;box-shadow:0 2px 5px #0004}
 #raid small{display:block;font-size:14px;color:#ffe3d6}#raid div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-#raid button{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 9px 0 4px;border-radius:12px;background:linear-gradient(#f9ecd2,#e8d2ab);color:var(--deep);font-weight:800;font-size:18px}#raid button:disabled{opacity:.45}#raid img{width:36px;height:36px}
+#raid button{display:flex;align-items:center;gap:2px;min-height:46px;padding:0 9px 0 4px;border-radius:12px;background:linear-gradient(#f9ecd2,#e8d2ab);color:var(--deep);font-weight:800;font-size:18px}#raid button:disabled{opacity:.45}#raid button{touch-action:none}#raid button[aria-pressed=true]{outline:3px solid #ffd23e;outline-offset:1px}#raid img{width:36px;height:36px}
 .gains{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}.gains span{display:flex;align-items:center;justify-content:center;gap:3px;background:var(--soft);border-radius:10px;font-weight:800;color:var(--ok);padding:2px}.gains .less{color:var(--bad)}.gains img{width:36px;height:36px}
 
 /* as many columns as it takes to stay above the bar at the bottom */
@@ -181,10 +181,10 @@ textarea{height:110px;font-size:16px;font-weight:500;text-align:left}
 .node.locked{color:var(--mute)}.node.locked img{filter:grayscale(.9);opacity:.6}.node.locked i{background:#8a7561;color:#fff}
 .node.via .pic{border-color:#d98a14}.node.sel .pic{outline:3px solid var(--red);outline-offset:1px}
 .node em,.head em{position:absolute;top:3px;left:calc(50% - 38px);z-index:1;min-width:24px;height:24px;border-radius:12px;padding:0 4px;background:#b85c0c;color:#fff;border:2px solid var(--linen);font:800 13px/20px var(--ui);text-align:center}.head em{left:-1px;top:-5px}
-#note{flex:none;max-height:42vh;overflow:auto;overscroll-behavior:contain;border-top:3px solid var(--brown);background:#fbf4e4;padding:12px;box-shadow:0 -4px 12px #0003}
+#note{position:relative;z-index:2;flex:none;max-height:42vh;overflow:auto;overscroll-behavior:contain;border-top:3px solid var(--brown);background:#fbf4e4;padding:12px;box-shadow:0 -4px 12px #0003}
 #note .top h2{font-size:22px}#note .top{margin:0}#note>.btn{width:100%;margin-top:8px}
 body.warned .stack{--at:250px}body.warned #toasts{top:calc(var(--t) + 250px)}#raid .plan button{padding:0 13px;font-size:16px}#raid .plan button:first-child{background:linear-gradient(#ffd98a,#f0b84c)}.btn.wide{width:100%;margin:8px 0}
-body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
+body.sighting #tabs,body.sighting #dock,body.sighting #side{visibility:hidden}body.raiding .stack{--at:250px}body.raiding #toasts{top:calc(var(--t) + 250px)}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#floats span{animation:up 1.3s steps(1) forwards!important}}
 @media(max-height:640px){.sheeted #tabs,.sheeted #side{display:none}}
 @media(max-height:480px){.card{max-width:560px}.card h2{font-size:26px;padding:8px 12px 12px;margin-bottom:8px}.mid .board,.mid>.row.all,.mid>.packs{flex:none;overflow:visible}.mid .more{mask-image:none;-webkit-mask-image:none}#bookin{max-height:100%}#booktop{padding:4px 10px}#booktop h2{font-size:22px}#bookfoot{padding:6px 10px}body #toasts{top:calc(var(--t) + 58px)!important}#toasts div{max-width:60vw}#sheet{max-height:56vh}.stack,body.raiding #side,body.warned #side{--at:104px!important}.raiding #tabs,.warned #tabs{display:none}#dock button{height:50px}#dock img{width:38px;height:38px}}
@@ -399,6 +399,11 @@ body.guardian #toasts{visibility:hidden}
 .lasts{font-family:var(--ui)}.sorting .chip{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:2px dashed #b99a62;outline-offset:-4px}.sorting .chip.on{outline:3px solid var(--gold)}.sorting .hole{opacity:.3}.sorting img,.ghost img{pointer-events:none}
 .chip.ghost{position:fixed;left:0;top:0;z-index:30;pointer-events:none;margin:0;box-shadow:0 8px 18px #0007;outline:3px solid var(--gold)}
 .lvls th img{display:block;width:84px;height:84px;margin:0 0 2px auto}.lvls th{vertical-align:bottom}
+
+/* raiders from several sides */
+#sides{position:fixed;inset:0;pointer-events:none;overflow:hidden}#sides button{position:absolute;left:0;top:0;width:52px;height:52px;padding:0;background:none;border:0;pointer-events:auto;will-change:transform;filter:drop-shadow(0 2px 3px #0007)}#sides button[hidden]{display:none}
+#sides svg{position:absolute;inset:0;width:100%;height:100%}#sides b{position:absolute;inset:6px 0 0;display:grid;place-items:center;color:#fff;font:800 17px/1 var(--head)}
+.bare #sides,.visiting #sides,.battling #sides,.filming #sides{display:none!important}
 </style>
 <style id="painted">
 /* The interface of the painted look: things from the world itself. What each material is for, and the rules for type, are in UI_DESIGN.md.
@@ -502,6 +507,7 @@ input,textarea{background:#fdf6df;border:1px solid #8a6328;border-radius:4px;box
 <body>
 <canvas id="world" aria-label="Game world. Tap people to give them orders."></canvas>
 <div id="floats" aria-hidden="true"></div>
+<div id="sides"></div>
 <div id="pins" aria-hidden="true" hidden></div>
 <div id="box" aria-hidden="true" hidden></div>
 
@@ -698,10 +704,10 @@ const DATA = (() => {
     haste:  { name: 'Quicken', at: 'alchemy', lv: 5, cost: { essence: 25, food: 200 }, sec: 24, spell: true, text: 'Everyone works twice as fast for 20 min' },
     warmth: { name: 'Summer\'s Breath', at: 'alchemy', lv: 6, cost: { essence: 30, coal: 60 }, sec: 28, spell: true, text: 'Holds winter off your fields for 20 min' },
     mend:   { name: 'Mending Light', at: 'alchemy', lv: 4, cost: { essence: 25, herbs: 60 }, sec: 24, spell: true, text: 'Heals everyone who is wounded at once' },
-    fire:   { name: 'Fireball', at: 'alchemy', lv: 8, cost: { essence: 40, sulphur: 40 }, sec: 32, spell: true, text: 'Bursts among the thickest group of raiders' },
+    fire:   { name: 'Fireball', at: 'alchemy', lv: 8, cost: { essence: 40, sulphur: 40 }, sec: 32, spell: true, text: 'Bursts among the raiders where you drop it' },
     antidote: { name: 'Antidote', at: 'alchemy', lv: 3, cost: { essence: 20, herbs: 80 }, sec: 24, spell: true, text: 'Cures everyone who is poisoned' },
-    venom:  { name: 'Poison Cloud', at: 'alchemy', lv: 7, cost: { essence: 30, herbs: 60, sulphur: 20 }, sec: 28, spell: true, text: 'Poisons the thickest group of foes for 10 sec' },
-    frost:  { name: 'Freeze', at: 'alchemy', lv: 9, cost: { essence: 40, crystal: 12 }, sec: 32, spell: true, text: 'Freezes the thickest group of foes for 6 sec' },
+    venom:  { name: 'Poison Cloud', at: 'alchemy', lv: 7, cost: { essence: 30, herbs: 60, sulphur: 20 }, sec: 28, spell: true, text: 'Poisons the foes where you drop it for 10 sec' },
+    frost:  { name: 'Freeze', at: 'alchemy', lv: 9, cost: { essence: 40, crystal: 12 }, sec: 32, spell: true, text: 'Freezes the foes where you drop it for 6 sec' },
     rise:   { name: 'Revive', at: 'alchemy', lv: 14, cost: { essence: 60, gold: 30 }, sec: 36, spell: true, text: 'Puts one fallen person back on their feet' },
     ward:   { name: 'Stone Ward', at: 'alchemy', lv: 10, cost: { essence: 40, stone: 300 }, sec: 32, spell: true, text: 'Your people take a third of the damage for 1 min' },
     midas:  { name: 'Midas Touch', at: 'alchemy', lv: 12, cost: { essence: 60, gold: 50 }, sec: 36, spell: true, text: 'Turns 200 stone into 20 gold' },
@@ -721,7 +727,8 @@ const DATA = (() => {
   const BATTLE = ['fire', 'frost', 'venom', 'mend', 'antidote', 'rise', 'ward'];
   const FOES = { bandit: { name: 'Bandit', hp: 30, dmg: 4, every: 1.1, far: 1.7, speed: 1.7 }, archer: { name: 'Outlaw archer', hp: 24, dmg: 5, every: 1.6, far: 5, speed: 1.7 }, brute: { name: 'Brute', hp: 85, dmg: 9, every: 1.5, far: 1.7, speed: 1.3 },
     // From the City stage. hop: climbs over fences and walls. fly: goes over everything, and only comes within reach of blades when it swoops
-    climber: { name: 'Climber', hp: 28, dmg: 4, every: 1.1, far: 1.7, speed: 1.9, hop: true, stage: 5 }, wyvern: { name: 'Wyvern', hp: 65, dmg: 8, every: 1.7, far: 1.7, speed: 2.4, fly: true, stage: 5, venom: 6 } };   // venom: its bite poisons for so many seconds
+    climber: { name: 'Climber', hp: 28, dmg: 4, every: 1.1, far: 1.7, speed: 1.9, hop: true, stage: 5 }, wyvern: { name: 'Wyvern', hp: 65, dmg: 8, every: 1.7, far: 1.7, speed: 2.4, fly: true, stage: 5, venom: 6 },
+    captain: { name: 'Captain', hp: 150, dmg: 11, every: 1.4, far: 1.8, speed: 1.3, stage: 6 } };   // leads a band once the story is over. venom: its bite poisons for so many seconds
   // Days in each season. One day is DAY seconds of real time, see sim.js.
   const SEASONS = [['Spring', 4], ['Summer', 4], ['Autumn', 4], ['Winter', 3]];
 
@@ -808,9 +815,9 @@ const DATA = (() => {
 
   // Buildings that can be raised a level, and how: beds is how many more each level gives. Each new stage opens one more level.
   // top: how many levels it has where that is more than the stages left to open them; the extra ones all open at the last stage.
-  const RAISES = { bench: {}, store: {}, cottage: { beds: 2 }, manor: { beds: 3 }, farm: {}, barn: {}, greenhouse: {}, library: {}, barracks: { top: 5 }, sawmill: {}, kiln: {}, quarry: {}, smithy: { top: 5 }, windmill: {}, powdermill: {}, alchemy: {}, tavern: {}, chapel: {}, school: {}, hospital: {}, church: {}, fountain: {}, tower: {}, bastion: {}, cannon: {} };
+  const RAISES = { bench: {}, store: {}, cottage: { beds: 2 }, manor: { beds: 3 }, farm: {}, barn: { top: 5 }, greenhouse: { top: 5 }, library: {}, barracks: { top: 5 }, sawmill: { top: 5 }, kiln: { top: 5 }, quarry: { top: 5 }, smithy: { top: 5 }, windmill: { top: 5 }, powdermill: { top: 5 }, alchemy: { top: 5 }, tavern: {}, chapel: {}, school: {}, hospital: {}, church: {}, fountain: {}, tower: { top: 5 }, bastion: { top: 5 }, cannon: { top: 5 } };
   // What a level costs, by the stage that opens it, as a share of what the building itself took: always what that stage builds with.
-  const RAISING = { 2: { wood: 0.8, stone: 0.5, fibre: 0.05 }, 3: { wood: 0.3, stone: 0.5, planks: 0.2, hardwood: 0.08 }, 4: { hardwood: 0.25, planks: 0.4, bricks: 0.4 }, 5: { marble: 0.25, ironwood: 0.12, bricks: 0.5, planks: 0.3 }, 6: { marble: 0.4, ironwood: 0.2, steel: 0.15, gold: 0.05 }, 7: { marble: 0.6, ironwood: 0.3, steel: 0.25, gold: 0.1 } };   // 7: a last level beyond the last stage's own, for those with a top of their own
+  const RAISING = { 2: { wood: 0.8, stone: 0.5, fibre: 0.05 }, 3: { wood: 0.3, stone: 0.5, planks: 0.2, hardwood: 0.08 }, 4: { hardwood: 0.25, planks: 0.4, bricks: 0.4 }, 5: { marble: 0.25, ironwood: 0.12, bricks: 0.5, planks: 0.3 }, 6: { marble: 0.4, ironwood: 0.2, steel: 0.15, gold: 0.05 }, 7: { marble: 0.6, ironwood: 0.3, steel: 0.25, gold: 0.1 }, 8: { marble: 0.8, ironwood: 0.4, steel: 0.35, gold: 0.15 }, 9: { marble: 1, ironwood: 0.5, steel: 0.45, gold: 0.2 } };   // 7 and on: levels beyond the last stage's own, for those with a top of their own
 
   // Things that only make a town prettier. One tile each, built like anything else. lit: glows at night,
   // tint: comes in several colours, words: carries a line of the player's own, gift: the foreign skill it comes from.
@@ -1338,6 +1345,7 @@ const Story = (() => {
     if (!API.on) return; const T = s.tale = s.tale || fresh();
     if (!T.log.length && s.stage > 1) note(s, 'begin');
     if ((!T.ch || T.over) && CHAPTERS[T.ch + 1] && s.stage >= CHAPTERS[T.ch + 1].stage) { T.ch++; T.over = false; if (s.stage > CHAPTERS[T.ch].stage) { T.late.push(T.ch); T.done.push(...CHAPTERS[T.ch].steps.filter(q => q.old && !T.done.includes(q.id)).map(q => q.id)); } tell(s, CHAPTERS[T.ch].open); }
+    if (s.chiefs > 0 && told(s) && SCENES.c_bands && !T.read.includes('c_bands')) tell(s, 'c_bands');   // after the first captain
     const C = chapter(s); if (!C || T.over) return;
     if (!(s.time - (T.at || 0) < 1) || s.time < T.at) { T.at = s.time; for (const q of C.steps) if (q.place) settle(s, q.place); }
     for (const p of T.places) if (p.done && !p.told) { p.told = true; if (PLACES[p.k].scene) tell(s, PLACES[p.k].scene); const w = PLACES[p.k].scene; if (LOG[w] && !T.log.some(e => e.k === w)) note(s, w, p.by); }
@@ -1371,7 +1379,8 @@ const Story = (() => {
   }
   // Every scene of a chapter, in the order it is told.
   const scenesOf = C => [C.open, ...C.steps.flatMap(q => [q.place && PLACES[q.place].meet, q.scene || (q.place && PLACES[q.place].scene)]), ...[].concat(C.end || [])].filter(Boolean);
-  const API = { scenesOf, on: true, lines, after, picked, choose, REGIONS, PARTS, BOSSES, PERKS, land, regionAt, seenIn, opened, chapterOf, onward, add, able, ready, beat, restored, perk, skip, PLACES, CHAPTERS, SCENES, FOLK, LOG, grove, near, fresh, mend, place, stands, tiles, at, mark, around, steps, tick, chapter, earned, block };
+  const told = s => { const T = s.tale; return !!T && T.ch === CHAPTERS.length - 1 && T.over; };   // every chapter is over
+  const API = { told, scenesOf, on: true, lines, after, picked, choose, REGIONS, PARTS, BOSSES, PERKS, land, regionAt, seenIn, opened, chapterOf, onward, add, able, ready, beat, restored, perk, skip, PLACES, CHAPTERS, SCENES, FOLK, LOG, grove, near, fresh, mend, place, stands, tiles, at, mark, around, steps, tick, chapter, earned, block };
   return API;
 })();
 if (typeof module !== 'undefined') { module.exports = Story; for (const k of ['verdant', 'ironveil', 'ashen', 'veiled', 'crown']) { try { require.resolve('./tales/' + k + '.js'); } catch { continue; } require('./tales/' + k + '.js'); } } else globalThis.Story = Story;
@@ -2282,6 +2291,16 @@ if (typeof module !== 'undefined') { module.exports = Story; for (const k of ['v
         ['b', 'And when it\u2019s done, who wears it?'],
         ['corvin', 'Nobody, I think. Hang it over a hearth, out in the square. Let it be warm, and let it be on no one\u2019s head.'],
         ['', 'At noon a child runs in for a sack of flour, and forgets to say who it is for. Corvin writes it in the book all the same: <span class="old">\u201cFor a neighbour.\u201d</span>']] },
+      c_bands: { title: 'The ones who stayed out', lines: [
+        ['', 'The field is quiet again. Somebody has pulled the captain\u2019s banner out of the mud. It isn\u2019t one that you know.'],
+        ['b', 'I thought this was over, Corvin. You\u2019ve been eating our soup for weeks.'],
+        ['corvin', 'My war is over. I called them in, and most of them came. These never did take orders. Not even mine.'],
+        ['a', 'So whose are they now?'],
+        ['corvin', 'Whoever shouts the loudest. One captain falls, and the next one picks up the banner.'],
+        ['commander', 'They\u2019re badly fed and very well armed. That\u2019s what bothers me. Who hands out swords, and no bread?'],
+        ['b', 'This blade wasn\u2019t made in any of our four lands. There\u2019s a mark on it.'],
+        ['corvin', 'I\u2019ve seen that mark once. On a crate from beyond the mountains. I never found out who sent it.'],
+        ['a', 'Then we mend the walls, and we keep the fire lit. And one day we go and ask.']] },
       c_last: { title: 'Whoever left this', lines: [
         ['', 'Evening. From the hill you can see all of it: the castle, the roads, and on the horizon four lands, each with a light the colour of its stone.', every],
         ['', 'Evening. From the hill you can see all of it: the castle, the roads, and four lands on the horizon. Each has the light that it chose.', own],
@@ -2368,6 +2387,8 @@ const FULL = 'Storage is full';
 const LESSON = 4;                         // wood and stone paid for each level someone learned with you, times the level
 const OFFER = [0, 1, 12, 22, 30, 99, 99], PARTY = 3, TURN = 1500;   // TURN: seconds between a specialist's spells at a farm nobody is at
 const TRADES = { farm: 'farm', study: 'study', train: 'fight', build: 'build' }, tradeOf = post => TRADES[post] || (post.startsWith('r:') ? RECIPES[post.slice(2)].job || 'craft' : NODES[post].job);
+// What lands on a spot, and how many tiles round it reaches.
+const AIMED = { bomb: 2.4, fire: 2.6, frost: 2.6, venom: 3 }, MISS = 'No raiders there';
 // Arms and essence are made to a number the player gives, never without end. Somebody's steady trade is the everyday work of the same place.
 const counted = r => !!RECIPES[r] && Object.keys(RECIPES[r].out).some(k => RES[k].arms || k === 'essence');
 const steadyPost = post => typeof post === 'string' && post.startsWith('r:') && counted(post.slice(2)) ? (RECIPES[post.slice(2)].at === 'bench' ? 'r:planks1' : RECIPES[post.slice(2)].at === 'alchemy' ? 'study' : 'r:iron') : post;
@@ -2413,8 +2434,12 @@ const rooted = k => k < 10000 ? at(k % (WAS * R) + RIM * R, Math.floor(k / (WAS 
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
 // Everything a save holds, besides the people and what grows.
+// How raids grow with the stage: from how many sides, how many raiders, how much they stand and how hard they hit, next to a raid on a village.
+const STORM = { 3: [1, 1, 1, 1], 4: [2, 1.4, 1.6, 1.4], 5: [3, 1.7, 2.2, 1.9], 6: [4, 1.9, 2.7, 2.3] }, WINDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+// Who leads them once the story is over, and what they carry.
+const CHIEFS = ['Hask the Unpaid', 'Orla Two-Knives', 'Old Brannock', 'Sefa Crowfoot', 'Dunmar the Loud', 'Ketta Ashhand', 'One-Boot Varr', 'Merrin Blackpot', 'Tolga the Patient', 'Ysolt Longshadow'], PRIZES = { gold: 25, steel: 40, ironwood: 50, marble: 90 };
 const PENNED = 'Shut off by a wall. Your people need a gate';
-const KEEP = ['gated', 'townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed', 'stakes', 'tale', 'front', 'muster', 'drilled', 'kept', 'plots', 'shelf'];
+const KEEP = ['gated', 'townName', 'abroad', 'seed', 'time', 'stage', 'res', 'got', 'tools', 'techs', 'know', 'orders', 'scouting', 'seen', 'buildings', 'nextId', 'hungry', 'appetite', 'recruits', 'decree', 'decreeBase', 'decreeLands', 'springAt', 'lastSeason', 'raid', 'raidN', 'raidAt', 'peace', 'magic', 'rest', 'finds', 'gone', 'dayLen', 'dayBase', 'dayFrom', 'replant', 'gifts', 'dear', 'fresh', 'trader', 'hauls', 'firsts', 'lakes', 'digs', 'builder', 'welcomed', 'filled', 'packed', 'stakes', 'tale', 'front', 'sides', 'war', 'chiefs', 'muster', 'drilled', 'kept', 'plots', 'shelf'];
 
 class Sim {
   constructor(save) {
@@ -2520,6 +2545,7 @@ class Sim {
     for (const p of [...this.people, ...this.abroad]) if (!p.crew && !p.guest && !p.lent) { p.crew = true; p.roam = true; }
     for (const p of this.folk().sort((a, b) => sum(b) - sum(a)).slice(Math.max(0, CREW + this.room() - this.crew().length + this.folk().length))) this.settle(p);
     for (const p of this.hands()) if (!p.founder && p.gift === undefined) p.gift = this.freeGifts().find((k, i, a) => GIFTS[k].job === TRAITS[p.trait]?.job && GIFTS[k].job) || pick(this.freeGifts(), Math.random);   // those who came before there were such skills
+    this.war = Number.isFinite(this.war) ? Math.max(3, this.war) : 3; this.chiefs = this.chiefs || 0; if (this.muster && !this.muster.flags) this.muster = null;
     this.raid = this.raid || null; this.raidN = this.raidN || 0; this.raidAt = this.raidAt ?? null; this.peace = !!this.peace; this.replant = !!this.replant;
     this.gone = this.gone || 0; this.magic = this.magic || {}; this.rest = this.rest || {};   // running spells, and when each can be cast again
     if (this.tale) this.tale = Story.mend(this.tale, Sim);
@@ -3943,8 +3969,9 @@ class Sim {
     if (k === 'midas' && this.res.stone < 200) return 'Needs 200 stone';
     return '';
   }
-  cast(k) {
-    const why = this.castBlock(k); if (why) return why;
+  // at: where the player wants it, for those that land on a spot (AIMED). Without it, it goes to the thickest group. Nothing is spent where there is nobody.
+  cast(k, at) {
+    const why = this.castBlock(k) || (at && AIMED[k] && !this.struck(at, AIMED[k]).length ? MISS : ''); if (why) return why;
     this.res.essence -= SPELLS[k].use; this.rest[k] = this.time + SPELLS[k].wait;
     if (k === 'growth') {
       for (const b of this.buildings) if (b.t === 'farm' && b.done) b.grow = 1;
@@ -3954,19 +3981,21 @@ class Sim {
     if (k === 'warmth') this.magic.warmth = this.time + 1200;
     if (k === 'ward') this.magic.ward = this.time + 60;
     if (k === 'mend') for (const p of this.people) { if (p.hurt) this.revive(p); p.hp = this.maxHp(p); }
-    if (k === 'frost') for (const f of this.thick(2.6, 'frost')) { f.ice = this.time + 6; f.path = null; }
-    if (k === 'venom') for (const f of this.thick(3, 'venom')) f.sick = this.time + 10;
+    if (k === 'frost') for (const f of this.thick(AIMED.frost, 'frost', at)) { f.ice = this.time + 6; f.path = null; }
+    if (k === 'venom') for (const f of this.thick(AIMED.venom, 'venom', at)) f.sick = this.time + 10;
     if (k === 'antidote') for (const p of this.people) p.sick = 0;
     if (k === 'rise') this.revive(this.people.filter(p => p.hurt).sort((a, b) => b.crew - a.crew || this.level(b, 'fight') - this.level(a, 'fight'))[0]);
     if (k === 'midas') { this.res.stone -= 200; this.gain('gold', 20); }
-    if (k === 'fire') this.blast(60, 2.6, 'fire');
+    if (k === 'fire') this.blast(60, AIMED.fire, 'fire', at);
     this.emit('cast', { k });
     return '';
   }
-  throwBomb() { if (this.res.bomb < 1 || !this.raid?.foes.length) return false; this.res.bomb--; this.blast(45, 2.4, 'bomb'); return true; }
-  // Harm every raider near the thickest group of them.
-  blast(dmg, wide, kind) { for (const f of this.thick(wide, kind)) this.hitFoe(f, dmg); }
-  thick(wide, kind) {
+  throwBomb(at) { if (this.res.bomb < 1 || !this.raid?.foes.length || (at && !this.struck(at, AIMED.bomb).length)) return false; this.res.bomb--; this.blast(45, AIMED.bomb, 'bomb', at); return true; }
+  struck([x, z], wide) { return this.raid.foes.filter(f => Math.hypot(f.x - x, f.z - z) <= wide); }
+  // Harm every raider near a spot, or near the thickest group of them.
+  blast(dmg, wide, kind, at) { for (const f of this.thick(wide, kind, at)) this.hitFoe(f, dmg); }
+  thick(wide, kind, at) {
+    if (at) { this.emit('blast', { x: at[0], z: at[1], kind, wide }); return this.struck(at, wide); }
     const F = this.raid.foes, near = f => F.filter(g => Math.hypot(g.x - f.x, g.z - f.z) <= wide), c = F.reduce((a, b) => near(b).length > near(a).length ? b : a);
     this.emit('blast', { x: c.x, z: c.z, kind, wide });
     return near(c);
@@ -4039,7 +4068,16 @@ class Sim {
   }
   armed() { return this.people.filter(p => p.gear).length; }
   // Bands grow with the village, with every raid and with how many fight. The first few are small, so there is time to put up fences.
-  raidSize() { const late = this.stage - 3, n = Math.min(this.raidN, 9), H = this.hands().length; return Math.max(2, Math.min(28, Math.ceil(H * (0.6 + 0.12 * Math.min(this.raidN, 5) + 0.25 * late)) + 1, Math.round(1 + H / 5 + n * 0.7 + late * 1.5))); }
+  // war: how hard raids are, as a stage from 3 on, and how well the town holds. Every raid that is beaten brings the next half a stage closer, as far as the
+  // town's own stage, and every one that is lost takes it back. So a town that did not see it coming gets there step by step. Once the story is over there is no end to it.
+  might() { return Math.max(3, Math.min(this.war, this.after() ? Infinity : this.stage)); }
+  after() { return this.stage > 5 && !!Story.on && Story.told(this); }          // the last crown is made: captains lead what is left of the bands
+  storm() {
+    const w = this.might(), i = Math.min(5, Math.floor(w)), f = Math.min(6, w) - i, A = STORM[i], B = STORM[i + 1], m = k => A[k] + (B[k] - A[k]) * f, x = Math.max(0, w - 6);
+    return { sides: Math.floor(m(0) + 1e-9), crowd: m(1), tough: m(2) * (1 + 0.25 * x), bite: m(3) * (1 + 0.2 * x) };
+  }
+  raidSize() { return Math.max(2, Math.min(32, Math.round(this.bandSize() * this.storm().crowd))); }
+  bandSize() { const late = this.stage - 3, n = Math.min(this.raidN, 9), H = this.hands().length; return Math.max(2, Math.min(28, Math.ceil(H * (0.6 + 0.12 * Math.min(this.raidN, 5) + 0.25 * late)) + 1, Math.round(1 + H / 5 + n * 0.7 + late * 1.5))); }
   menace() { return 1 + Math.min(this.raidN, 25) * 0.02 + Math.max(0, this.stage - 3) * 0.25; }
   // The rim of the known land, whatever stands on it.
   rim(x, z) { return inside(x, z) && this.seen[regionOf(x, z)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !inside(x + a, z + b) || !this.seen[regionOf(x + a, z + b)]); }
@@ -4048,6 +4086,23 @@ class Sim {
     if (this.stage >= 5) { if (i % 7 === 5 || (this.stage > 5 && i % 7 === 2)) return 'wyvern'; if (i % 7 === 3) return 'climber'; }
     return this.raidN > 1 && i % 5 === 4 ? 'brute' : this.raidN > 0 && i % 3 === 2 ? 'archer' : 'bandit';
   }
+  // ---------- raids from several sides ----------
+  // A side as seen from the house: an angle, and its name on the world map, where north is up.
+  bearing(x, z) { const h = this.buildings[0], m = (big(h) - 1) / 2; return Math.atan2(x - h.x - m, h.z + m - z); }
+  sideName(k) { const q = this.sides?.[k]; return q ? WINDS[(Math.round(this.bearing(...q) / (Math.PI / 4)) + 8) % 8] : ''; }
+  sideOf(x, z) { const a = this.bearing(x, z); let best = 0, d0 = 9; (this.sides || []).forEach((q, k) => { const d = Math.abs(Sim.lap(this.bearing(...q) - a)); if (d < d0) { d0 = d; best = k; } }); return best; }
+  // Every way the next band comes in by, well apart. The first is entry(). Settled when they are first seen; one that is walled up since is dropped.
+  entries() {
+    const was = this.front, first = this.entry(); if (this.sides && was === first) { if (this.sides.length > 1) { const E = new Set(this.fronts().spots); this.sides = this.sides.filter((q, k) => !k || E.has(at(...q))); } return this.sides; }
+    const L = this.sides = [first], want = this.storm().sides; if (want < 2) return L;
+    const h = this.buildings[0], size = big(h), home = this.beside(h.x, h.z, size), E = this.fronts().spots.map(i => { const x = i % W, z = Math.floor(i / W); return [x, z, this.bearing(x, z)]; });
+    for (let tries = 0; L.length < want && tries < want * 4; tries++) {
+      let best = null, d0 = 0.75; for (const e of E) { if (e.no) continue; const d = Math.min(...L.map(q => Math.abs(Sim.lap(this.bearing(...q) - e[2])))) * (0.85 + Math.random() * 0.15); if (d > d0) { d0 = d; best = e; } }
+      if (!best) break; if (this.route(best[0], best[1], home, [h.x + 1, h.z + 1, size], false, 1)) L.push([best[0], best[1]]); else for (const e of E) if (Math.hypot(e[0] - best[0], e[1] - best[1]) < 6) e.no = true;
+    }
+    return L;
+  }
+  shares(n = this.raidSize()) { const k = this.sides?.length || 1; return Array.from({ length: k }, (_, i) => Math.ceil((n - i) / k)); }   // how many come by each
   // Where raiders may come from: the edges of known land that no fence or wall shuts in with the town.
   // Fences, walls, water and buildings cut the land into zones. A broken piece still counts, or raiders would turn up behind it.
   // ring: '' nothing built, 'open' the town can be walked into, 'shut' it can't.
@@ -4076,18 +4131,37 @@ class Sim {
     return this.front = from;
   }
   // ---------- getting ready for a raid ----------
-  // muster: { x, z, at: { person: [x, z] }, go }. Everyone who fights gathers in one place near where the raiders will come in, or inside the
+  // muster: { flags: [{ x, z, room, go }], of: { person: flag }, at: { person: [x, z] } }, one flag for every side, and the player may send anyone to another.
+  // At each: Everyone who fights gathers in one place near where the raiders will come in, or inside the
   // wall if there is one between. They hold there, and go for the raiders together (go) once those are close, so nobody meets them alone.
   prepare() {
-    if (this.raid || !this.warned || !this.hands().some(p => !p.hurt)) return false; const [X, Z] = this.entry(), h = this.buildings[0];
+    if (this.raid || !this.warned || !this.hands().some(p => !p.hurt)) return false; const flags = this.entries().map(q => this.flagFor(...q)); if (flags.some(f => !f)) return false;
+    this.muster = { x: flags[0].x, z: flags[0].z, flags, of: {}, at: {} }; this.shareOut(); this.emit('muster', { x: flags[0].x, z: flags[0].z, n: flags.length }); return true;
+  }
+  // As strong a group at every flag as can be. Whoever keeps a tower counts for the side it looks to.
+  shareOut() {
+    const M = this.muster, sum = M.flags.map(() => 0), worth = p => p.hurt ? 1 : 10 + this.level(p, 'fight') + (this.aims(p) ? 5 : 0), L = []; M.of = {};
+    for (const p of this.hands()) { const b = this.post(p); if (b && b.done && this.fits(p, b)) { const k = this.sideOf(b.x, b.z); M.of[p.id] = k; sum[k] += worth(p); } else L.push(p); }
+    for (const p of L.sort((a, b) => worth(b) - worth(a))) { const k = sum.indexOf(Math.min(...sum)); M.of[p.id] = k; sum[k] += worth(p); } this.line1();
+  }
+  sendTo(id, k) { const M = this.muster; if (!M || this.raid || !M.flags[k] || !(id in M.of) || this.keeps(id)) return false; M.of[id] = k; this.line1(); return true; }
+  keeps(id) { const p = this.person(id), b = p && this.post(p); return !!b && b.done && this.fits(p, b); }
+  line1() {                                // everyone's own square, side by side: blades in front, bows behind
+    const M = this.muster, had = new Set(); M.flags.forEach((F, k) => {
+      const [X, Z] = F.side, men = this.hands().filter(p => M.of[p.id] === k && !this.keeps(p.id)).sort((a, b) => this.aims(a) - this.aims(b) || this.level(b, 'fight') - this.level(a, 'fight'));
+      const spots = F.room.filter(q => !had.has(at(...q))).slice(0, men.length).sort((a, b) => Math.hypot(a[0] - X, a[1] - Z) - Math.hypot(b[0] - X, b[1] - Z)); for (const q of spots) had.add(at(...q));
+      men.forEach((p, i) => { const to = spots[i] || [F.x, F.z], was = M.at[p.id]; if (was && was[0] === to[0] && was[1] === to[1]) return; M.at[p.id] = to; if (!p.hurt) { p.path = null; p.seek = 0; p.hidden = false; } });
+    });
+    for (const p of this.hands()) if (this.keeps(p.id) && !p.hurt && !p.up) { p.path = null; p.hidden = false; }
+  }
+  flagFor(X, Z) {
+    const h = this.buildings[0];
     let door = null, d0 = 1e9; for (const o of [1, 3]) if (!door) for (let a = -o; a <= o + 1; a++) for (let c = -o; c <= o + 1; c++) {   // right by the house if there is room
-      const x = h.x + a, z = h.z + c, d = Math.hypot(x - X, z - Z); if (d < d0 && this.walkable(x, z) && !this.barred(x, z)) { d0 = d; door = [x, z]; } } if (!door) return false;
-    const to = (x, z) => x === X && z === Z, way = [door, ...(this.route(...door, to, [X, Z, 1], false, -2) || this.route(...door, to, [X, Z, 1], true, -2) || [])], stop = way.findIndex(([x, z]) => this.barred(x, z) || !this.walkable(x, z)), end = stop < 0 ? way.length : stop - 1, last = way.reduce((m, [x, z], i) => i < end && Math.hypot(x - X, z - Z) >= RALLY ? i : m, 0), [x, z] = way[Math.max(0, last)];
+      const x = h.x + a, z = h.z + c, d = Math.hypot(x - X, z - Z); if (d < d0 && this.walkable(x, z) && !this.barred(x, z)) { d0 = d; door = [x, z]; } } if (!door) return null;
+    const to = (x, z) => x === X && z === Z, way = [door, ...(this.route(...door, to, [X, Z, 1], false, -2) || this.route(...door, to, [X, Z, 1], true, -2) || [])], stop = way.findIndex(([x, z]) => this.barred(x, z) || !this.walkable(x, z)), end = stop < 0 ? way.length : stop - 1, near = stop < 0 && this.sides.length > 1 ? 8 : 1e9, last = way.reduce((m, [x, z], i) => i < end && Math.hypot(x - X, z - Z) >= RALLY && Math.hypot(x - h.x - 1, z - h.z - 1) <= near ? i : m, 0)   /* no wall that way: close enough to the house for the groups to help each other */, [x, z] = way[Math.max(0, last)];
     // room for everyone, side by side: only squares they can step to from there
     const had = new Set([at(x, z)]), L = [[x, z]]; for (const [a, c] of L) { if (L.length > 160) break; for (const [e, g] of DIRS) { const i = inside(a + e, c + g) && at(a + e, c + g); if (i === false || had.has(i) || !this.walkable(a + e, c + g) || this.barred(a + e, c + g)) continue; had.add(i); L.push([a + e, c + g]); } }
-    const men = this.hands().sort((a, b) => this.aims(a) - this.aims(b) || this.level(b, 'fight') - this.level(a, 'fight')), spots = L.map(q => [q, Math.hypot(q[0] - x, q[1] - z)]).sort((a, b) => a[1] - b[1]).slice(0, men.length).map(q => q[0]).sort((a, b) => Math.hypot(a[0] - X, a[1] - Z) - Math.hypot(b[0] - X, b[1] - Z));   // blades in front, bows behind
-    this.muster = { x, z, at: Object.fromEntries(men.map((p, i) => [p.id, spots[i] || [x, z]])) }; for (const p of men) if (!p.hurt) { p.path = null; p.hidden = false; }
-    this.emit('muster', { x, z }); return true;
+    return { x, z, side: [X, Z], go: false, room: L.map(q => [q, Math.hypot(q[0] - x, q[1] - z)]).sort((a, b) => a[1] - b[1]).slice(0, 60).map(q => q[0]) };
   }
   standDown() { if (!this.muster) return; this.muster = null; for (const p of this.people) { p.path = null; p.up = null; } }
   mustered() { const M = this.muster; return M ? this.hands().filter(p => !p.hurt && (p.up || Math.hypot(p.x - (M.at[p.id] || [M.x, M.z])[0], p.z - (M.at[p.id] || [M.x, M.z])[1]) < 1.6)) : []; }
@@ -4097,20 +4171,23 @@ class Sim {
     if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.25); }
     if (b && b.done && this.fits(p, b)) { if (p.up === b.id) return; if (!(p.lost > this.time)) { const r = this.goTo(p, b.x, b.z, big(b)); if (r) p.up = b.id; if (r != null) return; p.lost = this.time + 15; } }   // guards go up to their post
     if (Math.hypot(p.x - x, p.z - z) > 0.6) { if ((p.seek = (p.seek || 0) - dt) > 0) return; p.seek = 2; const w = this.route(p.x, p.z, (a, c) => a === x && c === z, [x, z, 1], false, -1) || this.route(p.x, p.z, (a, c) => a === x && c === z, [x, z, 1], true, -1); p.path = w?.length ? w : null; return; }
-    p.face = this.front || [x, z];
+    p.face = M.flags[M.of[p.id]]?.side || this.front || [x, z];
+  }
+  outside(from) {
+    if (this.barred(...from) || !this.walkable(...from)) { const d = DIRS.find(([a, c]) => !inside(from[0] + a, from[1] + c) || !this.seen[regionOf(from[0] + a, from[1] + c)]); if (d) from = [from[0] + d[0] * 0.45, from[1] + d[1] * 0.45]; }   // on its outer side
+    return from;
   }
   startRaid() {
-    let from = this.entry(); this.front = null;
+    const ways = this.entries().map(q => this.outside(q)), from = ways[0], S = this.storm(), chief = this.after(); this.front = null;   // the sides stay, for the signs that say where they come from
     this.raidAt = this.time + RAID * (0.8 + Math.random() * 0.6);
-    if (this.barred(...from) || !this.walkable(...from)) { const d = DIRS.find(([a, c]) => !inside(from[0] + a, from[1] + c) || !this.seen[regionOf(from[0] + a, from[1] + c)]); if (d) from = [from[0] + d[0] * 0.45, from[1] + d[1] * 0.45]; }   // on its outer side
-    const n = this.raidSize(), tough = this.menace(), foes = [];
+    const n = this.raidSize(), tough = this.menace() * S.tough, foes = [];
     for (let i = 0; i < n; i++) {
-      const kind = this.kindOf(i);
-      foes.push({ id: this.nextId++, kind, hard: 1 + (tough - 1) * 0.6, x: from[0], z: from[1], wait: i * 0.7, hp: FOES[kind].hp * tough, max: FOES[kind].hp * tough, path: null, cool: 0, look: Math.floor(Math.random() * 1000), job: 0 });
+      const kind = chief && !i ? 'captain' : this.kindOf(i), side = i % ways.length, [x, z] = ways[side];
+      foes.push({ id: this.nextId++, kind, hard: (1 + (this.menace() - 1) * 0.6) * S.bite, side, x, z, wait: Math.floor(i / ways.length) * 0.7, hp: FOES[kind].hp * tough, max: FOES[kind].hp * tough, path: null, cool: 0, look: Math.floor(Math.random() * 1000), job: 0 });
     }
-    this.raid = { foes, n, until: this.time + 150, stolen: {}, wrecked: '', downed: 0 };
+    this.raid = { foes, n, until: this.time + 150, stolen: {}, wrecked: '', downed: 0, ways: ways.length, ...(chief ? { chief: CHIEFS[this.chiefs % CHIEFS.length] } : {}) };
     for (const p of this.people) if (!p.hurt && (!p.guest || !p.hidden)) { p.path = null; p.hidden = false; }
-    this.equip(); this.emit('raid', { n, x: from[0], z: from[1], fly: foes.filter(f => FOES[f.kind].fly).length, hop: foes.filter(f => FOES[f.kind].hop).length });
+    this.equip(); this.emit('raid', { n, x: from[0], z: from[1], fly: foes.filter(f => FOES[f.kind].fly).length, hop: foes.filter(f => FOES[f.kind].hop).length, ways: ways.length, chief: this.raid.chief });
   }
   // Fences, walls and gates. hp is only kept while a piece is damaged; broke: raiders have come through here.
   strength(t) { return t === 'gate' ? [120, 400, 1000][Math.max(0, Math.min(2, this.stage - 3))] : BUILDINGS[t].wall; }
@@ -4183,7 +4260,7 @@ class Sim {
   }
   hitFoe(f, dmg) {
     f.hp -= dmg * (f.climb ? 1.5 : 1); if (f.hp > 0 || f.dead) return;
-    f.dead = true; if (f.loot) this.gain0(f.loot.res, f.loot.n);
+    f.dead = true; if (f.kind === 'captain') this.raid.felled = true; if (f.loot) this.gain0(f.loot.res, f.loot.n);
     this.raid.downed++; this.raid.foes = this.raid.foes.filter(g => g !== f); this.emit('downed', { x: f.x, z: f.z });
   }
   hitSoldier(p, dmg) {
@@ -4195,7 +4272,10 @@ class Sim {
   nearestOf(list, o, far = 99) { let best = null, d0 = far; for (const q of list) { const d = Math.hypot(q.x - o.x, q.z - o.z); if (d <= d0) { d0 = d; best = q; } } return best; }
   runRaid(dt) {
     const R0 = this.raid, able = this.people.filter(p => !p.hurt && !p.hidden && !p.guest && !p.lent), M = this.muster;
-    if (M && !M.go) { const F = R0.foes.filter(f => f.wait <= 0); if (this.time > R0.until - 110 || F.some(f => f.loot || f.act === 'fight' || Math.hypot(f.x - M.x, f.z - M.z) < 5 || (Math.hypot(f.x - M.x, f.z - M.z) > RALLY + 6 && f.close))) { M.go = true; this.emit('charge', { x: M.x, z: M.z }); } }   // all at once
+    if (M && !M.go) M.flags.forEach((Q, k) => {          // each group all at once, when those on its own side are close
+      if (Q.go) return; const own = R0.foes.filter(f => f.side === k), F = own.filter(f => f.wait <= 0), far = f => Math.hypot(f.x - Q.x, f.z - Q.z);
+      if (this.time > R0.until - 110 || !own.length || F.some(f => f.loot || f.act === 'fight' || (far(f) > RALLY + 6 && f.close)) || R0.foes.some(f => f.wait <= 0 && far(f) < 5)) { const first = !M.flags.some(q => q.go); Q.go = true; M.go = M.flags.every(q => q.go); if (first) this.emit('charge', { x: Q.x, z: Q.z }); }
+    });
     for (const p of able) if (p.sick > this.time) { p.hp = (p.hp ?? this.maxHp(p)) - 2 * dt; this.drop(p); }   // poison goes through any armour
     for (const f of [...R0.foes]) {
       if (f.sick > this.time) this.hitFoe(f, 4 * dt); if (f.dead) continue;
@@ -4253,9 +4333,11 @@ class Sim {
     if (!R0.foes.length) {
       for (const b of this.buildings) if (!b.broke) delete b.hp;   // dents are hammered out for nothing
       const lost = R0.overrun || Object.keys(R0.stolen).length || R0.wrecked, gold = lost ? 0 : this.gain('gold', 6 + 2 * R0.n);
-      this.raidN = R0.overrun ? Math.max(0, this.raidN - 4) : this.raidN + 1; this.raid = null; this.muster = null;   // after a rout the next bands are smaller, so a town can get back on its feet
+      const w = this.might(); this.war = Math.max(3, R0.overrun ? w - 1 : lost ? w - 0.25 : w < this.stage ? Math.min(this.stage, w + 0.5) : this.after() ? w + 0.2 : w);
+      let prize = null; if (R0.felled) { this.chiefs++; if (!R0.overrun) { const k = pick(Object.keys(PRIZES), Math.random); prize = { [k]: this.gain(k, Math.round(PRIZES[k] * Math.min(3, 1 + 0.25 * Math.max(0, w - 6)))) }; } }
+      this.sides = null; this.raidN = R0.overrun ? Math.max(0, this.raidN - 4) : this.raidN + 1; this.raid = null; this.muster = null;   // after a rout the next bands are smaller, so a town can get back on its feet
       for (const p of this.people) { if (!p.hurt) p.hidden = false; p.path = null; p.up = null; p.sick = 0; }
-      this.emit('raidover', { ...R0, gold, won: !lost });
+      this.emit('raidover', { ...R0, gold, prize, won: !lost });
     }
   }
   // Off into the wild with whatever they carry.
@@ -4302,7 +4384,7 @@ class Sim {
         return;
       }
     }
-    p.up = null; if (this.muster && !this.muster.go && !this.raid.foes.some(q => q.wait <= 0 && Math.hypot(q.x - p.x, q.z - p.z) <= W0.far)) return this.fallIn(p, dt);
+    p.up = null; if (this.muster && !(this.muster.flags[this.muster.of[p.id]]?.go ?? true) && !this.raid.foes.some(q => q.wait <= 0 && Math.hypot(q.x - p.x, q.z - p.z) <= W0.far)) return this.fallIn(p, dt);
     const all = this.raid.foes.filter(q => q.wait <= 0 && (!q.high || W0.far > 2.3)), f = this.nearestOf(this.fort() ? all.filter(q => q.close || q.shot > this.time || Math.hypot(q.x - p.x, q.z - p.z) < 6) : all, p);
     if (!f) { if (p.path) { p.act = 'walk'; return this.walk(p, dt * 1.25); } const h = this.buildings.find(o => o.t === 'camp'); if (h && all.length && p.seek <= 0 && Math.hypot(h.x - p.x, h.z - p.z) > 6) { p.seek = 3; this.goTo(p, h.x, h.z, 1); } return; }
     const over = (f.bash || p.reach > this.time) && W0.far < 2.3; if (over) W0 = { ...W0, far: 2.3 };   // reaching over the fence
@@ -4329,7 +4411,7 @@ class Sim {
   // Real seconds away are played out for real, quickly, for as long as the caller allows;
   // whatever is left after that is filled in from the pace just measured.
   leave(sec) {
-    if (!this.raid) { this.warned = false; this.front = null; this.standDown(); }
+    if (!this.raid) { this.warned = false; this.front = this.sides = null; this.standDown(); }
     const held = this.raid; this.raid = null;
     if (held) for (const p of this.people) { p.hidden = false; p.path = null; }
     return { held, total: sec, left: sec, begun: this.begun(), had: { ...this.res }, ate: { ...this.larder() }, got: { ...this.got }, know: this.know, built: [], made: [], idle: this.idle().length, xp: this.crew().map(p => ({ p: p.id, xp: { ...p.xp } })) };
@@ -4387,10 +4469,10 @@ class Sim {
       if (this.raidAt == null) this.raidAt = this.time + RAID;
       if (!this.raid && !this.hands().length) this.raidAt = Math.max(this.raidAt, this.time + 300);   // nor one where nobody is left to defend it
       if (!this.raid && this.hungry > 0) this.raidAt = Math.max(this.raidAt, this.time + 300);   // nobody robs a starving town
-      const left = this.raidAt - this.time; if (!this.raid && this.warned && left > SEEN + 1) { this.warned = false; this.front = null; this.standDown(); }   // put off
-      if (!this.raid && !this.warned && left < SEEN) { this.warned = true; this.entry(); this.emit('raidsoon'); if (this.drilled && !this.muster) this.prepare(); }
+      const left = this.raidAt - this.time; if (!this.raid && this.warned && left > SEEN + 1) { this.warned = false; this.front = this.sides = null; this.standDown(); }   // put off
+      if (!this.raid && !this.warned && left < SEEN) { this.warned = true; this.entries(); this.emit('raidsoon'); if (this.drilled && !this.muster) this.prepare(); }
       if (!this.raid && this.time >= this.raidAt) { this.warned = false; this.startRaid(); }
-    } else if (!this.raid && (this.muster || this.front)) { this.warned = false; this.front = null; this.standDown(); }
+    } else if (!this.raid && (this.muster || this.front)) { this.warned = false; this.front = this.sides = null; this.standDown(); }
     if (this.raid) this.runRaid(dt);
     else if (this.time - (this.armedAt || 0) > 4 || this.time < this.armedAt) { this.armedAt = this.time; this.equip(); }
     if (this.welcomed !== this.stage && !this.raid && !this.away && !this.night && this.count('commons')) this.party();
@@ -4883,7 +4965,7 @@ class Sim {
     if (Number.isFinite(o?.savedAt)) t.savedAt = o.savedAt; return t;
   }
   static visit(o) {
-    const t = Sim.safely(o); t.raid = t.raidAt = t.front = t.muster = null; t.peace = true; t.abroad = []; if (Array.isArray(t.people)) t.people = t.people.filter(p => !p?.due); const s = new Sim(t); for (const p of s.people) { p.hidden = false; p.name = String(p.name).slice(0, 16); } return s;
+    const t = Sim.safely(o); t.raid = t.raidAt = t.front = t.sides = t.muster = null; t.peace = true; t.abroad = []; if (Array.isArray(t.people)) t.people = t.people.filter(p => !p?.due); const s = new Sim(t); for (const p of s.people) { p.hidden = false; p.name = String(p.name).slice(0, 16); } return s;
   }
   // A town from the world of 5 by 5 lands. Everything in it moves one land over, so that it lies in the middle of the larger world as
   // it always lay. (What a moved plant looks like goes by its old square, see root.)
@@ -4947,7 +5029,7 @@ class Sim {
 }
 
 Sim.lap = a => Math.atan2(Math.sin(a), Math.cos(a));   // any angle as one between half a turn left and right
-Object.assign(Sim, { FEAST, steep, IDLING, counted, worth, steadyPost, RARE, jobName: k => JOBS[k].name, big, SEA, SHOAL, SAILOR, MENTOR, TAUGHT, CHEAP, AID, STEEP, tradeOf, tradeLv, dutyOf, PARTY, SPADE, LAKE, STEADY, SPELL, JOIN, FALLEN, TOLL, QUEUE, DIRS, LONGEST, BARGAIN, TRIPLE, DECORS, LORE, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SEEN, RALLY, REACH, RANKS, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, WAS, DAY, NIGHT, at, inside, regionOf, ringOf, root, rooted, landNo: r => inner(r) ? oldNo(r) : 25 + r, rng });
+Object.assign(Sim, { AIMED, MISS, STORM, FEAST, steep, IDLING, counted, worth, steadyPost, RARE, jobName: k => JOBS[k].name, big, SEA, SHOAL, SAILOR, MENTOR, TAUGHT, CHEAP, AID, STEEP, tradeOf, tradeLv, dutyOf, PARTY, SPADE, LAKE, STEADY, SPELL, JOIN, FALLEN, TOLL, QUEUE, DIRS, LONGEST, BARGAIN, TRIPLE, DECORS, LORE, HELPERS, INVITE, GIFT, TIRED, CREW, MAXLV, SOLDIER, SCOUT, RAID, SEEN, RALLY, REACH, RANKS, SAVE_VERSION, KNOW, PACE, WALK, R, N, W, HOME, WAS, DAY, NIGHT, at, inside, regionOf, ringOf, root, rooted, landNo: r => inner(r) ? oldNo(r) : 25 + r, rng });
 if (typeof module !== 'undefined') module.exports = Sim; else globalThis.Sim = Sim;
 })();
 
@@ -5978,7 +6060,7 @@ const Models = (() => {
   });
 
   // Where people stand while making things in open workshops: [x, z] spots from the middle, all facing `at`.
-  const TOP = { tower: { y: 1.68, at: [[0, 0]] }, bastion: { y: 2.33, at: [[0, 0.45], [0.42, -0.25], [-0.42, -0.25]] }, cannon: { y: 0.33, at: [[-0.05, -0.36]] } };   // where guards stand
+  const TOP = { tower: { y: 1.68, by: [1.68, 1.67, 1.74, 1.92, 2.14], at: [[0, 0]] }, bastion: { y: 2.33, by: [2.33, 2.32, 2.32, 2.59, 2.98], at: [[0, 0.45], [0.42, -0.25], [-0.42, -0.25]] }, cannon: { y: 0.33, by: [0.33, 0.33, 0.37, 0.49, 0.59], at: [[-0.05, -0.36]] } };   // where guards stand. by: how high, at every level in the painted look
   const STAND = {
     bench: { spots: [[0.3, -0.3], [-0.3, -0.3], [0, -0.5]], at: [0, 2] },
     smithy: { spots: [[0.52, 0.62], [0.16, 0.78]], at: [0.5, 0.25] },
@@ -6602,7 +6684,7 @@ const Art = !Painted ? {} : (() => {
   const WEAR = { chop: 0, fight: 5, farm: 2, craft: 3, mine: 7, study: 8, fish: 6, forage: 9, build: 10 }, trade = p => { if (p.founder) return p.sex === 'm' ? 0 : 1; if (p.post) { const n = DATA.NODES[p.post]?.job, x = p.post.slice(0, 2) === 'r:' ? DATA.RECIPES[p.post.slice(2)]?.job || 'craft' : null, j = { train: 'fight' }[p.post] || n || x || p.post; if (WEAR[j] !== undefined) return WEAR[j]; } return [2, 9, 4, 10, 6, 8, 1, 3, 7, 0][Math.floor((p.look || 0) / 6) % 10]; };
   const SUIT = { pad: { shirt: ['#7a3a2c', '#c87a4e'], quilt: 1 }, mail: { shirt: ['#3f4858', '#98a4ac'], ring: 1 }, plate: { shirt: ['#4a566a', '#d4dce0'], steel: 1 } };
   const FOE = [{ shirt: ['#2f2a34', '#5e5260'], hood: ['#241f2a', '#4c3f4c'] }, { shirt: ['#3f2a26', '#7a5040'], hood: ['#4a1f22', '#8a3a30'] }, { shirt: ['#2a3230', '#586a5c'], hood: ['#1f2a2c', '#40564e'] }];
-  const dressOf = p => { if (p.foe) return { ...FOE[(p.look || 0) % 3], legs: '#2c2630', rag: 1, fur: 1, mask: 1, wide: p.kind === 'brute' ? 1.45 : 1.08, horns: p.kind === 'brute', foeHood: 1 }; const T = TRADE[trade(p)]; if (!p.suit && !p.soldier) return T; const S = SUIT[p.suit] || { shirt: ['#6a2430', '#b8503c'] }; return { ...S, legs: '#3b3540', cape: p.suit === 'plate' ? ['#6a2430', '#b8403c'] : null, helm: p.suit !== 'pad' || p.soldier, hat: p.suit === 'pad' && !p.soldier && T.hat, hatc: T.hatc, beard: T.beard, wide: Math.max(1.06, T.wide), base: T }; };
+  const dressOf = p => { if (p.foe) return { ...FOE[(p.look || 0) % 3], legs: '#2c2630', rag: 1, fur: 1, mask: 1, wide: p.kind === 'brute' || p.kind === 'captain' ? 1.45 : 1.08, horns: p.kind === 'brute' || p.kind === 'captain', foeHood: 1, ...(p.kind === 'captain' ? { shirt: ['#4a566a', '#b8c0c4'], steel: 1, cape: ['#5a1420', '#c8403c'] } : {}) }; const T = TRADE[trade(p)]; if (!p.suit && !p.soldier) return T; const S = SUIT[p.suit] || { shirt: ['#6a2430', '#b8503c'] }; return { ...S, legs: '#3b3540', cape: p.suit === 'plate' ? ['#6a2430', '#b8403c'] : null, helm: p.suit !== 'pad' || p.soldier, hat: p.suit === 'pad' && !p.soldier && T.hat, hatc: T.hatc, beard: T.beard, wide: Math.max(1.06, T.wide), base: T }; };
   Figure.trade = trade;
   Figure.build = (p, fine) => {
     const T = dressOf(p), man = p.foe || p.sex === 'm', W = T.wide, k = kit(), n = fine ? 18 : 10, sk = p.founder ? SK[man ? 0 : 4] : SK[(p.look || 0) % 6], skin = [lerp(sk, '#5a2f3a', 0.35), K(sk)], hr = p.founder ? (man ? '#3a241c' : '#8a4a28') : HR[Math.floor((p.look || 0) / 3) % 6], hair = [lerp(hr, '#1a1420', 0.4), lerp(hr, '#ffdca0', 0.12)], g = new THREE.Group();
@@ -6733,7 +6815,7 @@ const Art = !Painted ? {} : (() => {
     manor: { c: C0.blue, size: 2, dor: [[0.55, 1.86, 0.05, 1], [-0.55, 1.86, 0.05, -1]], tur: [[0.78, -0.76, 0.23, 2.3], [-0.78, -0.76, 0.21, 1.9]], ban: [[0, 1.5, 0.84, 0.22, 0.5]], lamp: [[-0.92, 0.93], [0.92, 0.93]], own: (k, g) => { pot(k, -0.66, 0.84, '#e0603f'); pot(k, 0.1, 0.86, '#f0c24e'); if (g > 2) { tub(k, -0.78, 0.66, g > 3); tub(k, 0.78, 0.66, g > 3); } } },
     bench: { c: C0.blue, size: 2, tur: [[-0.82, -0.8, 0.17, 1.5], [0.82, -0.8, 0.17, 1.35]], ban: [[-0.68, 1.42, 0.24, 0.18, 0.36], [0.68, 1.42, 0.24, 0.18, 0.36]], lamp: [[-0.94, 0.92], [0.94, 0.92]], own: (k, g) => { k.crate(0.82, 0.36, 0.2); if (g > 2) chunk(k, 0.3, 0.12, 0.26, ['#3f4a5c', '#b4c0c6'], 0.44, 0.47, 0.15, {}); } },
     barn: { c: C0.slate, size: 3, flat: 1, dor: [[-0.82, 1.3, -0.3, 0], [-0.08, 1.3, -0.3, 0]], tur: [[0.42, -1.14, 0.27, 1.7], [-1.26, -1.2, 0.19, 1.3]], ban: [[-1.05, 1.02, -0.1, 0.16, 0.34], [0.15, 1.02, -0.1, 0.16, 0.34]], lamp: [[-1.1, 0.12], [0.24, 0.12]], own: (k, g) => { limb(k, [[1.1, 0, -0.2], [1.1, 0.2, -0.2], [1.1, 0.32, -0.2]], [0.1, 0.1, 0.05], ['#46505e', '#c2ccd0'], 8, 'metal'); limb(k, [[1.2, 0, 0.06], [1.2, 0.2, 0.06], [1.2, 0.32, 0.06]], [0.1, 0.1, 0.05], ['#46505e', '#c2ccd0'], 8, 'metal'); if (g > 2) { wall(k, 0.34, 0.36, 0.34, -0.45, 1.84, -0.75, { foot: 0, posts: false }); win(k, 0.15, 0.2, -0.45, 1.92, -0.56, 0, null); hat(k, 0.36, 0.5, P.teal, -0.45, 2.18, -0.75, { rows: 4, n: 9 }); } } },
-    greenhouse: { c: C0.blue, size: 2, lamp: [[-0.94, 0.3], [0.94, 0.3]], own: (k, g) => { tub(k, -0.4, 0.9, g > 3); tub(k, 0.3, 0.9, g > 3); if (g < 3) return; for (const e of [-1, 1]) for (let i = 0; i < 3; i++) win(k, 0.26, 0.2, -0.42 + i * 0.42, 1.34, e * 0.17, e > 0 ? 0 : Math.PI, null); roof(k, 0.62, 0.34, 1.5, g > 4 ? ROYAL : P.teal, 0, 1.56, 0, { ry: Math.PI / 2, rows: 3, sag: 0.05, tw: 0.5, over: 0.06 }); if (g > 3) for (const a of [-1, 1]) for (const b of [-1, 1]) { chunk(k, 0.17, 0.98, 0.17, g > 4 ? MARBLE : SANDST, a * 0.84, 0, b * 0.78, {}); spike(k, a * 0.84, 0.98, b * 0.78, 0.08); } } },
+    greenhouse: { c: C0.blue, size: 2, lamp: [[-0.94, 0.3], [0.94, 0.3]], own: (k, g) => { tub(k, -0.4, 0.9, g > 3); tub(k, 0.3, 0.9, g > 3); if (g < 3) return; for (const e of [-1, 1]) for (let i = 0; i < 3; i++) win(k, 0.26, 0.2, -0.42 + i * 0.42, 1.34, e * 0.17, e > 0 ? 0 : Math.PI, null); roof(k, 0.62, 0.34, 1.5, g > 4 ? ROYAL : P.teal, 0, 1.56, 0, { ry: Math.PI / 2, rows: 3, sag: 0.05, tw: 0.5, over: 0.06 }); if (g > 3) for (const a of [-1, 1]) for (const b of [-1, 1]) { chunk(k, 0.17, 0.98, 0.17, g > 4 ? MARBLE : SANDST, a * 0.84, 0, b * 0.78, {}); spike(k, a * 0.84, 0.98, b * 0.78, 0.08); } if (g > 4) for (const e of [-1, 1]) { k.turret(e * 0.8, -0.78, 0.2, 1.75, C0.blue); win(k, 0.14, 0.22, e * 0.8, 1.1, -0.57, 0, null); k.flag(e * 0.8 + 0.05, 2.42, -0.78, 0.45, e > 0 ? '#cf4a4a' : '#8a70cc'); } } },
     sawmill: { c: C0.slate, size: 3, flat: 1, dor: [[0.08, 1.34, -0.4, 1], [-0.98, 1.34, -0.4, -1]], tur: [[-1.18, -1.12, 0.25, 2.0], [0.28, -1.16, 0.19, 1.7]], ban: [[-0.96, 1.16, 0.46, 0.2, 0.46], [0.06, 1.16, 0.46, 0.2, 0.46]], lamp: [[-1.34, 0.5], [0.42, 0.52]], own: (k, g) => { for (let i = 0; i < 3 + g; i++) chunk(k, 0.66, 0.05, 0.15, P.plank, -0.25, i * 0.055, 1.25 - (i % 2) * 0.05, { ry: R(-0.06, 0.06), top: 1 }); if (g > 2) for (const e of [-1, 1]) for (let i = 0; i < 6; i++) chunk(k, 0.2, 0.2, 0.34, P.stone, 0.95 + e * 0.36, 0, -1.3 + i * 0.36, {}); } },
     kiln: { c: C0.red, size: 2, tur: [[0.68, -0.68, 0.2, 1.05], [-0.8, -0.8, 0.16, 1.25]], lamp: [[-0.93, 0.93], [0.93, 0.93]], own: (k, g) => { const c = g > 3 ? GOLD : ['#3f4a5c', '#a3b2bc']; hoop(k, 0.77, -0.12, 0.56, -0.16, c); hoop(k, 0.5, -0.12, 1.04, -0.16, c); for (const [x, z] of [[-0.25, 0.9], [0.15, 0.92]]) limb(k, [[x, 0.03, z], [x, 0.14, z], [x, 0.24, z]], [0.06, 0.1, 0.05], g > 3 ? P.teal : P.rust, 9); if (g > 2) { hoop(k, 0.24, -0.1, 1.42, -0.16, c); pile(k, 0.55, 0.9, ['#74382c', '#c27450'], 4); } } },
     quarry: { c: C0.slate, size: 3, tur: [[1.16, -1.14, 0.25, 1.7], [-1.22, -1.14, 0.22, 2.2]], ban: [[-0.05, 0.92, 0.36, 0.24, 0.34]], lamp: [[-0.62, 0.5], [0.5, 0.5]], own: (k, g) => { pile(k, -1.15, 1.16, g > 4 ? MARBLE : g > 3 ? SANDST : P.stone, g + 1); if (g < 3) return; pile(k, -0.75, 1.22, g > 4 ? MARBLE : P.stone, 4); for (const e of [-1, 1]) for (let i = 0; i < 4; i++) chunk(k, 0.24, 0.21, 0.34, g > 3 ? SANDST : P.stone, -0.05 + e * 0.48, i * 0.2, 0.2, {}); for (let i = 0; i < 5; i++) chunk(k, 0.24, 0.2, 0.34, g > 3 ? SANDST : P.stone, -0.53 + i * 0.24, 0.82 + 0.1 * Math.sin(i / 4 * Math.PI), 0.2, {}); if (g > 3) for (const [x, y, z] of [[-0.8, 0.75, 0.05], [0.75, 0.62, -0.18], [-0.35, 1.15, -0.2], [0.25, 0.95, -0.35]]) gem(k, x, y, z, 0.17, g > 4 ? VIOLET : GOLD); } },
@@ -6784,7 +6866,39 @@ const Art = !Painted ? {} : (() => {
   const mill = (k, x, z, s, c, layer, cap) => { const H = 1.5 * s, g = new THREE.CylinderGeometry(0.34 * s, 0.56 * s, H, 10, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / H + 0.5, q = 1 - 0.12 * Math.sin(t * Math.PI); p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); } g.translate(x, H / 2, z); add(k, g, layer, fade(c, 0, H, 0.03)); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.2832; chunk(k, 0.3 * s, R(0.16, 0.3) * s, 0.12, P.stone, x + Math.sin(a) * 0.55 * s, 0, z + Math.cos(a) * 0.55 * s, { ry: a }); } for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + 0.6; beam(k, [x + Math.sin(a) * 0.5 * s, 0.2, z + Math.cos(a) * 0.5 * s], [x + Math.sin(a) * 0.35 * s, H, z + Math.cos(a) * 0.35 * s], 0.06); } add(k, new THREE.CylinderGeometry(0.43 * s, 0.37 * s, 0.09, 12).translate(x, H, z), 'planks', () => K('#5a3b30')); hat(k, 0.54 * s, 0.68 * s, cap, x, H + 0.03, z, { rows: 4, n: 11, lean: [0.06, -0.03], moss: 0 }); door(k, x + 0.02, 0.03, z + 0.54 * s, 0, 0.26, 0.44, P.teal); win(k, 0.14, 0.18, x + 0.43 * s, 0.75 * s, z, Math.PI / 2, null); limb(k, [[x, H - 0.05, z + 0.28 * s], [x, H - 0.05, z + 0.6 * s]], [0.07, 0.055], P.beam, 7); k.spin = { at: [x, H - 0.05, z + 0.62 * s], axis: 'z', kit: () => { seed(78); const q = kit(), S = 0.8 * s; add(q, new THREE.IcosahedronGeometry(0.085, 1), 'plain', () => K('#6b4530')); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.55, C = Math.cos(a), D = Math.sin(a), at = (u, v, e = 0) => [(u * C - v * D) * S, (u * D + v * C) * S, e]; beam(q, at(0, 0), at(0.02, 1.2), 0.055); for (let j = 0; j < 5; j++) beam(q, at(0, 0.3 + j * 0.21, 0.01), at(0.3, 0.29 + j * 0.21, 0.02), 0.024, P.plank); beam(q, at(0.3, 0.26, 0.02), at(0.31, 1.18, 0.02), 0.026, P.plank); const o = [], P4 = [at(0.03, 0.3, 0.025), at(0.29, 0.29, 0.035), at(0.3, 1.14, 0.035), at(0.03, 1.16, 0.025)]; for (const f of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) for (const n of f) o.push(...P4[n]); const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); add(q, G2, 'cloth', () => K('#eadcc0')); } return q; } }; return k; };
   const hay = (k, x, z) => { limb(k, [[x - 0.14, 0.14, z], [x + 0.14, 0.14, z]], [0.14, 0.14], ['#a8742c', '#ecc060'], 10, 'thatch'); return k; };
   const CLOTHS = [P.rust, P.teal, P.moss, VIOLET];
+  const gun = (k, y, s, c, x = 0) => k.as('metal').cyl(0.085 * s, 0.13 * s, 0.75 * s, c, x, y, 0.1, 12, 1.32).cyl(0.108 * s, 0.108 * s, 0.07, GOLD[1], x, y + 0.45 * s, 0.1 + 0.3 * s, 12, 1.32).as().box(0.26 * s, 0.12, 0.42, C0.wood, x, y - 0.03, -0.05).cyl(0.15, 0.15, 0.06, C0.timber, x + 0.19 * s, y + 0.1, 0.05, 12, 0, 0, Math.PI / 2).cyl(0.15, 0.15, 0.06, C0.timber, x - 0.19 * s, y + 0.1, 0.05, 12, 0, 0, Math.PI / 2);
+  // teeth round a square or a round top, and posts that carry a roof over it
+  const teeth = (k, w, y, c, q = 0.2, h = 0.2) => { for (let i = -1; i <= 1; i++) for (const e of [-1, 1]) { chunk(k, q, h, q * 0.8, c, i * (w - q / 2), y, e * (w - q * 0.4), { jit: 0.02, top: 0.95 }); if (!i) chunk(k, q * 0.8, h, q, c, e * (w - q * 0.4), y, 0, { jit: 0.02, top: 0.95 }); } return k; };
+  const ringTeeth = (k, r, y, n, c) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832; chunk(k, r * 3.1 / n, 0.26, 0.13, c, Math.sin(a) * r, y, Math.cos(a) * r, { ry: a, jit: 0.02, top: 0.95 }); } return k; };
+  const props = (k, w, y, h, c) => { for (const a of [-1, 1]) for (const b of [-1, 1]) beam(k, [a * w, y, b * w], [a * w, y + h, b * w], 0.075, c); return k; };
+  const drum = (k, r, h, c, y = 0) => { add(k, new THREE.CylinderGeometry(r, r * 1.1, h, 16, 6).translate(0, y + h / 2, 0), 'stone', fade(c, -0.1, h, 0.03)); for (let i = 0; i < 13 && !y; i++) { const a = i / 13 * 6.2832; chunk(k, r * 0.42, R(0.18, 0.34), 0.14, P.stone, Math.sin(a) * r * 1.1, 0, Math.cos(a) * r * 1.1, { ry: a }); } return k; };
   const DESIGN = {
+    // Where the guards stand is as high as Models.TOP says for the level.
+    tower(k, g) {
+      if (g === 2) { wall(k, 0.84, 0.72, 0.84, 0, 0, 0, { c: P.stone, layer: 'stone', posts: false }); wall(k, 0.7, 0.94, 0.7, 0, 0.7, 0, { c: P.cream, foot: 0, out: 0.03 }); chunk(k, 1.04, 0.07, 1.04, P.plank, 0, 1.6, 0, { top: 1, jit: 0.02 }); for (const e of [-1, 1]) { chunk(k, 1.02, 0.2, 0.05, WOODEN, 0, 1.67, e * 0.48, { top: 1 }); chunk(k, 0.05, 0.2, 1.02, WOODEN, e * 0.48, 1.67, 0, { top: 1 }); } props(k, 0.42, 1.66, 0.8); hat(k, 0.74, 0.72, P.rust, 0, 2.42, 0, { rows: 4, n: 4, moss: 0 }); door(k, 0, 0.02, 0.43, 0, 0.24, 0.42, P.teal); win(k, 0.18, 0.24, 0, 1.0, 0.38, 0, null); win(k, 0.18, 0.24, 0.38, 1.0, 0, Math.PI / 2, null); return k.flag(0.02, 3.02, 0, 0.4, C0.gold); }
+      if (g === 3) { wall(k, 0.78, 1.62, 0.78, 0, 0, 0, { c: CUT, layer: 'stone', posts: false, foot: 0.3, out: 0.03 }); for (const a of [-1, 0, 1]) for (const e of [-1, 1]) { beam(k, [a * 0.34, 1.36, e * 0.38], [a * 0.34, 1.64, e * 0.55], 0.07); beam(k, [e * 0.38, 1.36, a * 0.34], [e * 0.55, 1.64, a * 0.34], 0.07); } chunk(k, 1.16, 0.08, 1.16, P.plank, 0, 1.66, 0, { top: 1, jit: 0.02 }); for (const e of [-1, 1]) { chunk(k, 1.14, 0.32, 0.06, WOODEN, 0, 1.74, e * 0.54, { top: 1, layer: 'planks' }); chunk(k, 0.06, 0.32, 1.14, WOODEN, e * 0.54, 1.74, 0, { top: 1, layer: 'planks' }); } props(k, 0.5, 1.74, 0.82); roof(k, 1.25, 0.72, 1.3, P.rust, 0, 2.5, 0, { rows: 4, gable: P.plank, moss: 0 }); door(k, 0, 0.02, 0.41, 0, 0.26, 0.44, P.rust); win(k, 0.1, 0.3, 0, 0.84, 0.41, 0, null); win(k, 0.1, 0.3, 0.41, 0.84, 0, Math.PI / 2, null); drape(k, 0.3, 1.36, 0.42, 0.16, 0.46, ROBE); return k.flag(0, 3.2, 0.4, 0.4, '#cf4a4a'); }
+      if (g === 4) { wall(k, 0.92, 0.7, 0.92, 0, 0, 0, { c: CUT, layer: 'stone', posts: false, foot: 0.3, out: 0.03 }); wall(k, 0.8, 1.2, 0.8, 0, 0.66, 0, { c: CUT, layer: 'stone', posts: false, foot: 0, out: 0.02 }); for (const a of [-1, 0, 1]) for (const e of [-1, 1]) { chunk(k, 0.15, 0.24, 0.16, CUT, a * 0.38, 1.6, e * 0.46, { jit: 0.01 }); chunk(k, 0.16, 0.24, 0.15, CUT, e * 0.46, 1.6, a * 0.38, { jit: 0.01 }); } chunk(k, 1.2, 0.12, 1.2, CUT, 0, 1.8, 0, { jit: 0.02, top: 1.02 }); teeth(k, 0.62, 1.92, CUT, 0.24, 0.22); props(k, 0.46, 1.92, 0.86); hat(k, 0.86, 1.1, BLUE, 0, 2.72, 0, { rows: 5, n: 12, moss: 0 }); spire(k, 0.46, -0.46, 0.18, 1.25); for (const [x, z] of [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5]]) chunk(k, 0.24, 0.9, 0.24, CUT, x * 0.9, 0, z * 0.9, { jit: 0.02, top: 0.8 }); door(k, 0, 0.02, 0.48, 0, 0.3, 0.5, P.rust); for (const r of [0, 1]) { win(k, 0.14, 0.3, r * 0.42, 1.12, (1 - r) * 0.42, r * Math.PI / 2, null); for (const e of [-0.27, 0.27]) drape(k, r ? 0.43 : e, 1.6, r ? e : 0.43, 0.17, 0.62, ROBE, r * Math.PI / 2); } return k.flag(0.02, 3.66, 0, 0.5, '#cf4a4a'); }
+      wall(k, 1.0, 0.8, 1.0, 0, 0, 0, { c: CUT, layer: 'stone', posts: false, foot: 0.3, out: 0.03 }); chunk(k, 1.1, 0.1, 1.1, MARBLE, 0, 0.78, 0, { jit: 0.01, top: 1 }); drum(k, 0.47, 1.34, CUT, 0.8); hoop(k, 0.51, 0, 1.3, 0, GOLD, 0.035); add(k, new THREE.CylinderGeometry(0.7, 0.46, 0.34, 18).translate(0, 2.0, 0), 'stone', fade(MARBLE, 1.75, 2.2, 0.02)); hoop(k, 0.71, 0, 2.14, 0, GOLD, 0.03); ringTeeth(k, 0.64, 2.14, 10, MARBLE); props(k, 0.4, 2.14, 1.0, GOLD); hat(k, 0.88, 1.45, BLUE, 0, 3.06, 0, { rows: 6, n: 14, moss: 0, lean: [0.03, 0] }); hoop(k, 0.85, 0, 3.08, 0, GOLD, 0.035);
+      for (const [x, z, h] of [[-0.46, -0.46, 1.5], [0.46, -0.46, 1.95], [-0.46, 0.46, 1.1], [0.46, 0.46, 1.1]]) spire(k, x, z, 0.16, h); k.flag(0.03, 4.42, 0, 0.6, '#cf4a4a'); k.flag(0.48, 2.5, -0.46, 0.32, '#5b82d6'); steps(k, 0, 0.62, 0.36, 2, MARBLE); door(k, 0, 0.1, 0.52, 0, 0.32, 0.52, P.rust); for (const a of [0, 1.57]) win(k, 0.15, 0.32, Math.sin(a) * 0.5, 1.42, Math.cos(a) * 0.5, a, null); drape(k, Math.sin(0.785) * 0.52, 1.95, Math.cos(0.785) * 0.52, 0.26, 0.85, VIOLET, 0.785); return k; },
+
+    bastion(k, g) {
+      const slits = (r, y, l) => { for (const a of l) win(k, 0.11, 0.32, Math.sin(a) * r, y, Math.cos(a) * r, a, null); };
+      if (g === 2) { drum(k, 0.8, 2.2, P.stone); add(k, new THREE.CylinderGeometry(0.98, 0.98, 0.08, 16).translate(0, 2.28, 0), 'planks', () => K('#8a5f40')); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; beam(k, [Math.sin(a) * 0.78, 1.9, Math.cos(a) * 0.78], [Math.sin(a) * 0.98, 2.28, Math.cos(a) * 0.98], 0.07); chunk(k, 0.47, 0.36, 0.05, WOODEN, Math.sin(a) * 0.95, 2.3, Math.cos(a) * 0.95, { ry: a, top: 1, layer: 'planks' }); } for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832; beam(k, [Math.sin(a) * 0.84, 2.3, Math.cos(a) * 0.84], [Math.sin(a) * 0.84, 3.16, Math.cos(a) * 0.84], 0.08); } hat(k, 1.14, 0.8, P.rust, 0, 3.12, 0, { rows: 5, n: 14, moss: 0 }); door(k, 0, 0.02, 0.84, 0, 0.4, 0.62, P.teal); slits(0.84, 1.2, [0.7, 1.57, -0.7]); cask(k, -0.8, 0.84); return k.flag(0, 3.85, 0, 0.6, '#cf4a4a'); }
+      if (g === 3) { ground(k, 2, C0.stone2, P.stone); wall(k, 1.5, 2.2, 1.5, 0, 0, 0, { c: CUT, layer: 'stone', posts: false, foot: 0.4, out: 0.03 }); chunk(k, 1.66, 0.14, 1.66, CUT, 0, 2.18, 0, { jit: 0.02, top: 1.02 }); teeth(k, 0.84, 2.32, CUT, 0.3, 0.26); for (const [x, z] of [[-0.74, -0.74], [0.74, -0.74], [-0.74, 0.74], [0.74, 0.74]]) keep(k, x, z, 0.4, z < 0 ? 2.75 : 2.5, CUT, null, z < 0 ? '#cf4a4a' : null); door(k, 0, 0.04, 0.79, 0, 0.44, 0.7, P.rust); for (const e of [-0.34, 0.34]) { win(k, 0.12, 0.32, e, 1.3, 0.79, 0, null); win(k, 0.12, 0.32, 0.79, 1.3, e, Math.PI / 2, null); } drape(k, 0, 2.1, 0.82, 0.34, 0.75, ROBE); return drape(k, 0.82, 2.1, 0, 0.34, 0.75, ROBE, Math.PI / 2); }
+      // levels 4 and 5 are the castle of level 3 grown up: as broad, and higher with each
+      const fort = (c, trim, h) => { ground(k, 2, C0.stone2, trim); wall(k, 1.56, h, 1.56, 0, 0, 0, { c, layer: 'stone', posts: false, foot: 0.45, out: 0.03 }); for (let i = -2; i <= 2; i++) for (const e of [-1, 1]) { chunk(k, 0.16, 0.22, 0.14, trim, i * 0.34, h - 0.2, e * 0.83, { jit: 0.01 }); chunk(k, 0.14, 0.22, 0.16, trim, e * 0.83, h - 0.2, i * 0.34, { jit: 0.01 }); } chunk(k, 1.8, 0.14, 1.8, trim, 0, h, 0, { jit: 0.02, top: 1.01 }); return teeth(k, 0.91, h + 0.14, trim, 0.3, 0.26); };
+      if (g === 4) { fort(CUT, CUT, 2.45); for (const [x, z, h, q] of [[-0.78, -0.78, 3.15, '#5b82d6'], [0.78, -0.78, 3.45, '#cf4a4a'], [-0.78, 0.78, 2.75, null], [0.78, 0.78, 2.75, null]]) { spire(k, x, z, 0.29, h); if (q) k.flag(x + 0.05, h + 1.15, z, 0.5, q); win(k, 0.12, 0.24, x, h * 0.78, z + 0.31, 0, null); win(k, 0.12, 0.24, x + 0.31, h * 0.78, z, Math.PI / 2, null); } wall(k, 0.7, 0.86, 0.22, 0, 0, 0.84, { c: CUT, layer: 'stone', posts: false, foot: 0.2, out: 0 }); roof(k, 0.92, 0.5, 0.44, BLUE, 0, 0.84, 0.86, { rows: 3, moss: 0, gable: CUT, over: 0.04 }); door(k, 0, 0.04, 0.97, 0, 0.44, 0.68, P.rust); for (const r of [0, 1]) for (const e of [-0.32, 0.32]) { win(k, 0.15, 0.36, r ? 0.82 : e, 1.55, r ? e : 0.82, r * Math.PI / 2, null); } drape(k, 0, 2.3, 0.85, 0.34, 0.95, ROBE); return drape(k, 0.85, 2.3, 0, 0.34, 0.95, ROBE, Math.PI / 2); }
+      fort(CUT, MARBLE, 2.1); drum(k, 0.66, 0.75, CUT, 2.2); add(k, new THREE.CylinderGeometry(0.84, 0.66, 0.24, 18).translate(0, 2.86, 0), 'stone', fade(MARBLE, 2.6, 3, 0.02)); hoop(k, 0.85, 0, 2.96, 0, GOLD, 0.035); ringTeeth(k, 0.78, 2.96, 11, MARBLE); for (const e of [-1, 1]) { chunk(k, 1.84, 0.045, 0.05, GOLD, 0, 2.06, e * 0.91, { layer: 'metal', jit: 0, top: 1 }); chunk(k, 0.05, 0.045, 1.84, GOLD, e * 0.91, 2.06, 0, { layer: 'metal', jit: 0, top: 1 }); }
+      for (const [x, z, h, q] of [[-0.78, -0.78, 3.6, '#5b82d6'], [0.78, -0.78, 4.15, '#cf4a4a'], [-0.78, 0.78, 2.65, '#8a70cc'], [0.78, 0.78, 2.65, '#8a70cc']]) { spire(k, x, z, 0.31, h); hoop(k, 0.33, x, h * 0.62, z, GOLD, 0.03); k.flag(x + 0.05, h + 1.25, z, 0.55, q); win(k, 0.13, 0.26, x, h * 0.78, z + 0.33, 0, null); win(k, 0.13, 0.26, x + 0.33, h * 0.78, z, Math.PI / 2, null); }
+      wall(k, 0.8, 1.0, 0.24, 0, 0, 0.84, { c: MARBLE, layer: 'stone', posts: false, foot: 0.2, out: 0 }); roof(k, 1.05, 0.62, 0.46, BLUE, 0, 0.98, 0.86, { rows: 4, moss: 0, gable: MARBLE, over: 0.04, crest: GOLD }); door(k, 0, 0.06, 0.98, 0, 0.5, 0.76, P.rust); for (const r of [0, 1]) for (const e of [-0.36, 0.36]) { win(k, 0.16, 0.36, r ? 0.82 : e, 1.1, r ? e : 0.82, r * Math.PI / 2, null); drape(k, r ? 0.86 : e * 0.5, 2.0, r ? e * 0.5 : 0.86, 0.24, 0.5, VIOLET, r * Math.PI / 2); } for (const a of [0, 0.785, 1.57]) win(k, 0.14, 0.26, Math.sin(a) * 0.69, 2.42, Math.cos(a) * 0.69, a, null); return k; },
+
+    cannon(k, g) {
+      const low = g > 4 ? MARBLE : g > 2 ? CUT : P.stone, pit = (w, h) => { chunk(k, w * 2, h, w * 2, low, 0, 0, 0, { jit: 0.01, top: 0.98 }); return chunk(k, w * 1.86, 0.03, w * 1.86, P.plank, 0, h, 0, { jit: 0.01, top: 1, layer: 'planks' }); };
+      if (g === 2) { pit(0.48, 0.3); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2 - (i % 2); j++) limb(k, [[e * 0.4, 0.38 + j * 0.11, -0.3 + i * 0.28 - 0.1], [e * 0.4, 0.38 + j * 0.11, -0.3 + i * 0.28 + 0.1]], [0.075, 0.07], ['#8f7a58', '#d9c39a'], 7, 'cloth'); gun(k, 0.38, 1.0, '#4a4d57'); for (let i = 0; i < 3; i++) add(k, new THREE.IcosahedronGeometry(0.06, 1).translate(0.18 + (i % 2) * 0.1, 0.39 + (i > 1 ? 0.08 : 0), -0.36), 'metal', () => K('#33353d')); return k.flag(-0.42, 0.3, -0.42, 0.75, '#cf4a4a'); }
+      if (g === 3) { pit(0.48, 0.34); for (const e of [-1, 1]) { chunk(k, 0.14, 0.36, 0.9, CUT, e * 0.42, 0.34, 0, { jit: 0.02, top: 0.96 }); chunk(k, 0.28, 0.36, 0.13, CUT, e * 0.34, 0.34, 0.42, { jit: 0.02, top: 0.96 }); for (const z of [-0.32, 0, 0.32]) chunk(k, 0.15, 0.13, 0.17, CUT, e * 0.42, 0.7, z, { jit: 0.02 }); } gun(k, 0.42, 1.12, '#4a4d57'); cask(k, 0.24, -0.34, 0.6); drape(k, 0.49, 0.68, 0.16, 0.17, 0.4, ROBE, Math.PI / 2); return k.flag(-0.42, 0.8, -0.42, 0.55, '#cf4a4a'); }
+      if (g === 4) { pit(0.49, 0.46); for (const e of [-1, 1]) { keep(k, e * 0.37, 0.36, 0.22, 0.86, CUT); chunk(k, 0.12, 0.3, 0.62, CUT, e * 0.43, 0.46, -0.06, { jit: 0.02 }); } for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42]]) beam(k, [x, 0.4, z], [x, 1.5, z], 0.075); for (const e of [-1, 1]) beam(k, [e * 0.42, 0.7, 0.2], [e * 0.42, 1.34, 0.2], 0.075); lean(k, -0.56, 0.56, -0.54, 0.3, 1.56, 1.3, BLUE, { posts: false }); gun(k, 0.56, 1.25, '#9a6a3a'); drape(k, 0.5, 0.74, -0.08, 0.2, 0.44, ROBE, Math.PI / 2); return k.flag(0.42, 1.5, -0.42, 0.5, '#cf4a4a'); }
+      pit(0.49, 0.56); hoop(k, 0.5, 0, 0.5, 0, GOLD, 0.02); for (const [x, z, h] of [[-0.4, -0.4, 1.45], [0.4, -0.4, 1.45]]) { spire(k, x, z, 0.12, h); } for (const e of [-1, 1]) { chunk(k, 0.1, 0.24, 0.5, MARBLE, e * 0.44, 0.56, 0.02, { jit: 0.02 }); chunk(k, 0.17, 0.5, 0.17, MARBLE, e * 0.4, 0.4, 0.4, { jit: 0.01 }); spike(k, e * 0.4, 0.9, 0.4, 0.07); gun(k, 0.66, 0.95, '#d8a440', e * 0.17); } drape(k, 0, 0.5, 0.5, 0.3, 0.42, VIOLET); drape(k, 0.5, 0.5, 0, 0.3, 0.42, VIOLET, Math.PI / 2); return k.flag(-0.38, 1.85, -0.4, 0.45, '#cf4a4a'); },
+
     cottage(k, g, v) {
       const sh = CLOTHS[v % 4], FL = ['#e0603f', '#f0c24e', '#9a7ad0', '#f4ead8'], f = i => FL[(v + i) % 4];
       if (g < 3) { plot(k, 1.84, 0.05, 1.84, LAWN, 0, 0, 0); const w = g > 1 ? 1.3 : 1.04, x = g > 1 ? 0.02 : 0.08;
@@ -6840,9 +6954,9 @@ const Art = !Painted ? {} : (() => {
       keep(k, 0, -0.45, 0.66, 1.95, c); ringed(k, 0, 2.5, -0.45, 0.34, true); limb(k, [[0, 2.0, -0.45], [0, 2.18, -0.45]], [0.14, 0.05], GOLD, 8); for (const e of [-1, 1]) { spire(k, e * 0.5, -0.9, 0.17, 2.3); dormer(k, e * 0.62, 1.2, 0.02, 0, BLUE); gem(k, e * 0.95, 0.08, 1.02, 0.12, ['#2f6fb8', '#a8ecff']); } return k; },
   };
   // buildings that come late have fewer levels: their last one is as fine as the fourth of the others
-  const finery = (t, g) => { if (DESIGN[t]) return Math.min(g, 5); const top = Math.min(5, 7 - (DATA.BUILDINGS[t]?.stage || 1)); return top > 3 ? g : g >= top ? 4 : 3; };
+  const finery = (t, g) => { if (DESIGN[t]) return Math.min(g, 5); const top = DATA.RAISES[t]?.top || Math.min(5, 7 - (DATA.BUILDINGS[t]?.stage || 1)); return top > 3 ? g : g >= top ? 4 : 3; };
   const pairUp = c => pairOf(c).map(o => '#' + o.getHexString());
-  for (const O of [N, B, Models.HELD, Models.ICON, Models.WYVERN]) for (const n in O) { const f = O[n]; O[n] = (...a) => { seed(sum(n) + (typeof a[0] === 'number' ? a[0] % 4 : 0)); const lv = O === B && RISE[n] && a[3] > 1 ? finery(n, a[3]) : 0; let k; if (O === B && DESIGN[n]) { k = kit(); DESIGN[n](k, finery(n, a[3] || 1), a[0] || 0); } else if (lv) { G = lv; try { k = dress(f(...a), n, lv); } finally { G = 1; } } else k = f(...a); return O === N || O === B ? trim(k) : k; }; }
+  for (const O of [N, B, Models.HELD, Models.ICON, Models.WYVERN]) for (const n in O) { const f = O[n]; O[n] = (...a) => { seed(sum(n) + (typeof a[0] === 'number' ? a[0] % 4 : 0)); const lv = O === B && RISE[n] && a[3] > 1 ? finery(n, a[3]) : 0; let k; if (O === B && DESIGN[n] && !(n in Models.TOP && !(a[3] > 1))) { k = kit(); DESIGN[n](k, finery(n, a[3] || 1), a[0] || 0); } else if (lv) { G = lv; try { k = dress(f(...a), n, lv); } finally { G = 1; } } else k = f(...a); return O === N || O === B ? trim(k) : k; }; }
   return { add, chunk, limb, beam, roof, hat, wall, win, door, stack, cloud, rock, roots, shrub, lantern, seed, R, P, LEAF, FIR, BARK, V, K, lerp, plate, cask, sack };
 })();
 
@@ -7014,7 +7128,7 @@ class View {
     this.toolGeo = this.toolGeo || {}; const held = k => this.toolGeo[k] = this.toolGeo[k] || Models.HELD[k]().geometry();
     men.forEach((p, i) => {                // the first stands in front, the others fan out behind
       const foe = !!p.kind, g = Figure.build(foe ? { sex: 'm', look: p.look, foe: true, kind: p.kind } : p, !this.lite), arm = foe ? this.armOf(p) : p.gear || 'club', aim = arm === 'bow' || arm === 'musket', out = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
-      own.push(g); g.position.set(out * 0.33, i ? 0.05 + Math.ceil(i / 2) * 0.05 : 0, -Math.ceil(i / 2) * 0.55); g.rotation.y = side * (0.62 + (i % 3) * 0.08); if (p.kind === 'brute') g.scale.multiplyScalar(1.22);
+      own.push(g); g.position.set(out * 0.33, i ? 0.05 + Math.ceil(i / 2) * 0.05 : 0, -Math.ceil(i / 2) * 0.55); g.rotation.y = side * (0.62 + (i % 3) * 0.08); if (p.kind === 'brute') g.scale.multiplyScalar(1.22); if (p.kind === 'captain') g.scale.multiplyScalar(1.3);
       g.arms[0].rotation.x = aim ? -1.45 : -0.5; g.arms[1].rotation.x = aim ? -1.5 : arm === 'spear' ? -0.5 : -1.05; g.legs[0].rotation.x = 0.28; g.legs[1].rotation.x = -0.28; if (g.pack) g.pack.visible = false;
       const tool = new THREE.Mesh(held(arm), Models.mat); g.arms[1].add(tool); g.tool = tool; if (!foe && p.shield) { const s = new THREE.Mesh(held(p.shield), Models.mat); g.arms[0].add(s); g.guard = s; g.arms[0].rotation.x = -0.75; } all.add(g);
     });
@@ -7026,7 +7140,7 @@ class View {
     try { r.setPixelRatio(1); r.setSize(W, H, false); r.setClearColor(0, 0); r.render(S, cam); const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(this.canvas, 0, 0); return c; }
     finally { S.remove(all); Paint.season.snow.value = sn; for (const g of own) { if (g.tool) g.arms[1].remove(g.tool); if (g.guard) g.arms[0].remove(g.guard); g.traverse(o => o.geometry?.dispose()); } r.setPixelRatio(this.pixel); this.resize(); }
   }
-  armOf(p) { return { bandit: 'sword', archer: 'bow', brute: 'club', climber: 'hook' }[p.kind]; }
+  armOf(p) { return { bandit: 'sword', archer: 'bow', brute: 'club', captain: 'sword', climber: 'hook' }[p.kind]; }
   portrait(p, bust) {
     const key = this.faceKey(p) + (bust ? '*' : ''); if (this.icons[key]) return this.icons[key]; this.lamps();
     const Z = bust ? 512 : 256, sn = Paint.season.snow.value; Paint.season.snow.value = 0; const r = this.renderer, cam = this.iconCam, own = p.model && Models.BOSS?.[p.model], g = own ? own() : Figure.build(Painted ? { ...p, suit: null, soldier: false } : p, true), [y, h] = own ? g.face || [g.tall * 0.86, g.tall * 0.18] : bust ? [0.79, 0.25] : [0.836, 0.168]; g.rotation.y = 0.3; g.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.03; }); this.studio.add(g);
@@ -7512,7 +7626,7 @@ class View {
       gone.delete(p.id);
       let g = this.folk.get(p.id);
       if (g && g.dress !== dress) { S.remove(g); if (g.tag) this.over.remove(g.tag); if (g.talk) this.over.remove(g.talk); if (g.life) this.over.remove(g.life); if (g.job) this.over.remove(g.job); g = null; }
-      if (!g) { g = Figure.build(foe ? { sex: 'm', look: p.look, foe: true, kind: p.kind } : armed ? p : { ...p, suit: null, soldier: false }); if (p.kind === 'brute') g.scale.multiplyScalar(1.22); g.dress = dress; g.position.set(p.x, 0, p.z); g.phase = p.id; this.folk.set(p.id, g); S.add(g); }
+      if (!g) { g = Figure.build(foe ? { sex: 'm', look: p.look, foe: true, kind: p.kind } : armed ? p : { ...p, suit: null, soldier: false }); if (p.kind === 'brute') g.scale.multiplyScalar(1.22); if (p.kind === 'captain') g.scale.multiplyScalar(1.45); g.dress = dress; g.position.set(p.x, 0, p.z); g.phase = p.id; this.folk.set(p.id, g); S.add(g); }
       g.visible = foe ? p.wait <= 0 : !p.hidden;
       // inside an open workshop, people step in to the table rather than stand beside the building
       const shop = !foe && (p.act === 'craft' || p.act === 'work') && s.building(p.task?.b), stand = shop && Models.STAND[shop.t]; let px = p.x, pz = p.z, look = p.face;
@@ -7536,7 +7650,7 @@ class View {
       g.arms[1].rotation.x = moving ? w * 0.6 : aim ? -1.5 + Math.max(0, w) * 0.12 : swing ? -1.5 + Math.pow(Math.abs(Math.sin(g.phase / 2)), 0.5) * 1.35 : job === 'fish' ? -1.1 + w * 0.05 : job === 'study' ? -1.1 : job === 'forage' || job === 'search' ? -1 - w * 0.3 : 0;
       if (job === 'climb') { g.arms[0].rotation.x = -2.5 + w * 0.45; g.arms[1].rotation.x = -2.5 - w * 0.45; g.legs[0].rotation.x = -0.5 - w * 0.4; g.legs[1].rotation.x = -0.5 + w * 0.4; }
       const load = p.carry || p.loot, hauling = load && (moving || !p.act); if (hauling) g.arms[0].rotation.x = g.arms[1].rotation.x = -0.95;
-      g.position.y = (moving ? Math.abs(w) * 0.04 : 0) + (this.deck?.size && this.deck.has(Sim.at(Math.round(g.position.x), Math.round(g.position.z))) ? 0.06 : 0) + (g.lifted = (g.lifted || 0) + ((deck ? -0.03 : top ? top.y : s.raid && !p.hidden ? this.underfoot(p) : straw && g.inside === 1 ? 0.09 : 0) - (g.lifted || 0)) * Math.min(1, dt * 5));
+      g.position.y = (moving ? Math.abs(w) * 0.04 : 0) + (this.deck?.size && this.deck.has(Sim.at(Math.round(g.position.x), Math.round(g.position.z))) ? 0.06 : 0) + (g.lifted = (g.lifted || 0) + ((deck ? -0.03 : top ? (Painted ? top.by[s.extra(post)] ?? top.y : top.y) : s.raid && !p.hidden ? this.underfoot(p) : straw && g.inside === 1 ? 0.09 : 0) - (g.lifted || 0)) * Math.min(1, dt * 5));
       g.children[0].rotation.x = 0; g.rotation.order = 'YXZ'; g.rotation.x = job === 'forage' ? 0.3 : swing ? 0.12 : 0;
       const hold = foe || ((s.raid || (s.muster && !p.guest && !p.lent)) && !p.hurt) || job === 'train' || job === 'fight' ? arm : Models.HELD[job] ? job : '';
       if (g.hold !== hold) { if (g.tool) g.arms[1].remove(g.tool); g.tool = null; if (hold) { this.toolGeo = this.toolGeo || {}; const geo = this.toolGeo[hold] = this.toolGeo[hold] || Models.HELD[hold]().geometry(); g.tool = new THREE.Mesh(geo, Models.mat); g.arms[1].add(g.tool); } g.hold = hold; }
@@ -7719,13 +7833,20 @@ class View {
   screen(x, y, z) { this.v.set(x, y, z).project(this.camera); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h]; }
   flash(x, z, size = 1) { this.mark.position.set(x, 0.05, z); this.mark.size = size; this.mark.life = 0.6; this.mark.visible = true; }
 
+  // Where a bomb or spell would land, and how far it reaches. Red while nobody is there.
+  sight(at, wide, hit) {
+    if (!this.sights) { if (!at) return; const ring = (a, b, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, depthTest: false, toneMapped: false })); m.renderOrder = 7; return m; }; this.sights = new THREE.Group(); this.sights.add(ring(0, 0.94, 0.28), ring(0.94, 1, 1), ring(0, 0.06, 1)); this.scene.add(this.sights); }
+    const S = this.sights; S.visible = !!at; if (!at) return; S.position.set(at[0], 0.12, at[1]); S.scale.set(wide, 1, wide); for (const m of S.children) m.material.color.set(hit ? '#ffc53d' : '#e0392b');
+  }
+
   // Before a raid: a red ring where they will come in, and a flag where your people gather.
   omens(t) {
-    const s = this.sim, F = !s.raid && s.warned && s.front, M = s.muster;
-    if (F && !this.omen) { this.omen = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e0392b', transparent: true, depthWrite: false })); this.omen.renderOrder = 2; this.scene.add(this.omen); }
-    if (M && !this.rally) { this.rally = new THREE.Mesh(Models.kit().flag(0, 0, 0, 1.5, '#c0392b').geometry(), Models.mat); this.rally.scale.setScalar(1.7); this.rally.castShadow = true; this.scene.add(this.rally); }
-    if (this.omen) { this.omen.visible = !!F; if (F) { const k = t * 0.8 % 1; this.omen.position.set(F[0], 0.09, F[1]); this.omen.scale.setScalar(0.7 + k * 1.9); this.omen.material.opacity = 1 - k; } }
-    if (this.rally) { this.rally.visible = !!M; if (M) { this.rally.position.set(M.x + 0.45, 0, M.z + 0.45); this.rally.rotation.y = Math.sin(t * 1.6) * 0.18; } }
+    const s = this.sim, L = !s.raid && s.warned && s.sides || [], M = s.muster?.flags || [];
+    this.omen = this.omen || []; this.rally = this.rally || [];
+    while (this.omen.length < L.length) { const m = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e0392b', transparent: true, depthWrite: false })); m.renderOrder = 2; this.scene.add(m); this.omen.push(m); }
+    while (this.rally.length < M.length) { const m = new THREE.Mesh(Models.kit().flag(0, 0, 0, 1.5, '#c0392b').geometry(), Models.mat); m.scale.setScalar(1.7); m.castShadow = true; this.scene.add(m); this.rally.push(m); }
+    this.omen.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (!q) return; const k = t * 0.8 % 1; m.position.set(q[0], 0.09, q[1]); m.scale.setScalar(0.7 + k * 1.9); m.material.opacity = 1 - k; });
+    this.rally.forEach((m, i) => { const q = M[i]; m.visible = !!q && !q.go; if (!q) return; m.position.set(q.x + 0.45, 0, q.z + 0.45); m.rotation.y = Math.sin(t * 1.6) * 0.18; });
   }
   // What did a tap land on?
   pick(px, py, ordering, land) {              // land: ignore people and buildings, only trees, rocks and the like. 'all': only people are ignored
@@ -9454,6 +9575,8 @@ const Film = (() => {
         stand(S, 'castle', -3.3, -10.6, 0.3, 0.58); S.glow(-3.3, 1.2, -8.9, { color: '#ffb45a', size: 1.6, light: 0, strong: 0.35 }); S.put('cottage', [1], 4.6, -6.6, -0.5, 1.2); S.put('cottage', [2], 2.6, -7.4, -0.2, 1.1); S.put('gate', [], 2.55, -3.2, -0.35, 1.25); for (const [x, z] of [[1.36, -2.8], [3.75, -3.63]]) S.put('wall', [], x, z, -0.35, 1.25, 'NODES'); S.lamp(2.72, 1.1, -2.75); S.glow(2.72, 1.12, -2.7, { color: '#ffc46a', size: 1.5, light: 0, strong: 0.9 }); const k = kit(); chunk(k, 0.12, 0.17, 0.12, ['#f6c25a', '#fff0b0'], 2.72, 1.05, -2.75, { jit: 0 }); chunk(k, 0.15, 0.04, 0.15, IRON, 2.72, 1.22, -2.75, { jit: 0, top: 0.3 });
         for (const [x, t] of [[-0.68, 0.16], [0.99, -0.16]]) limb(k, [[x - 0.34, 0.1, 0.18 + t], [x + 0.34, 0.11, 0.18 - t]], [0.115, 0.105], WOOD, 9); on(S, k); S.icon('toy', 0.2, 0.1, 0.62, 0.36); grove(S, [[-5.4, -3.2, 1.9], [-4.3, -5.4, 1.9, 1], [-0.6, -8.5, 1.8], [0.6, -7.4, 1.7, 1], [5.4, -2.6, 2], [-7, -7, 2], [6.6, -5, 1.9, 1]]); },
       ready(S) { sit(S, 'a', -0.12); sit(S, 'b', -0.12); } },
+    c_bands: { time: 'dusk', look: [0.5, 0.5, -1.2], a: [-1.05, 0.72], b: [-0.5, 1.05], corvin: [0.9, 0.5], commander: [1.5, 0.05], wide: { eye: [0, 1.7, 6.6], to: [0.2, 0.8, -0.8], tall: { eye: [0.1, 2.2, 9.6], to: [0.1, 1.0, -0.6] } },
+      build(S) { S.road(); const k = kit(); banner(k, 0.35, -1.5, 2.1); for (const [x, z, r] of [[-0.5, -1.2, 0.5], [1.5, -1.9, -0.7], [2.3, -1.1, 1.1], [-1.9, -1.7, -0.3]]) limb(k, [[x - 0.3, 0.03, z + r * 0.2], [x + 0.3, 0.05, z - r * 0.2]], [0.022, 0.014], IRON, 5, 'metal'); on(S, k); for (let i = 0; i < 4; i++) S.put('wall', [], -3.6 + i * 1.25, -3.6, 0, 1.25, 'NODES'); S.put('gate', [], 1.4, -3.6, 0, 1.25); for (let i = 0; i < 2; i++) S.put('wall', [], 2.65 + i * 1.25, -3.6, 0, 1.25, 'NODES'); stand(S, 'castle', -2.8, -10.4, 0.3, 0.7); S.put('cottage', [2], 2.9, -6.2, -0.3, 1.2); S.wood(6); S.drift('dust', 24); } },
     c_gate: { time: 'dawn', look: [0.85, 0.9, -0.6], a: [-1.05, 0.72], b: [-0.5, 1.05], maud: [-1.5, 0.15], commander: [-0.08, -0.35], firstregent: [0.95, 0.35], wide: { eye: [-0.3, 1.75, 6.9], to: [0.3, 0.95, -0.6], tall: { eye: [0.1, 2.3, 11], to: [0.1, 1.2, -0.4] } },
       build(S) { S.road(); const e = actor(S, 'engine', 2.6, -3.6, 0.3, 2.9); actor(S, 'captain', 2.05, -1.2, -0.25, 1.22); actor(S, 'captain', 0.28, -1.75, 0.05, 1.18); for (let i = 0; i < 9; i++) S.foe(['bandit', 'archer', 'bandit'][i % 3], -0.9 + (i % 5) * 0.72 + Math.floor(i / 5) * 0.36, -3.1 - Math.floor(i / 5) * 0.8, 0, i); const k = kit(); tent(k, -3.4, -5.2, 0.3, 1.5); tent(k, 4.9, -5.6, -0.4, 1.5); banner(k, -0.25, -2.35, 2.3); banner(k, 3.9, -2.45, 2.3); on(S, k); S.glow(2.6, 1.6, -3.2, { size: 2.6, light: 3, strong: 0.5 }); S.wood(7); S.drift('dust', 30); S.engine = e; },
       live(S, t) { if (!S.still) S.engine?.move(t, ''); } },
@@ -10786,11 +10909,39 @@ function armyPanel() {
     + (yard ? who('trainany', { k: 'train' }, 'Send the best fighter to train') : `<p class="why">${sim.buildBlock('barracks') || 'Build a barracks and people can train to be soldiers.'}</p>`)
     + defences() + `<h3 class="part">Weapons</h3>` + `<p class="lead">Tap to have someone make more. People take the best they can use. Tap someone above to choose for them</p><div class="list">${armsList('arms')}</div><h3 class="part">Armour and shields</h3><div class="list">${armsList('suits')}</div>`;
 }
+// Before a raid: who waits for it where. Tap someone, then the side to send them to.
+function sidesPanel() {
+  const M = sim.muster, L = sim.sides || []; if (!M || sim.raid) return top(img('army'), 'Who goes where', 'There is no raid to get ready for.');
+  const n = sim.shares(), who = sim.person(game.panel.p), man = b => b.done && BUILDINGS[b.t].guard && sim.guards(b).length;
+  return top(img('army'), 'Who goes where', who ? `Where should ${esc(who.name)} go?` : 'Tap someone, then the side to send them to.') + L.map((q, k) => {
+    const men = sim.hands().filter(p => M.of[p.id] === k), posts = sim.buildings.filter(b => man(b) && sim.sideOf(b.x, b.z) === k).length, name = sim.sideName(k);
+    return `<h3 class="part">${name[0].toUpperCase() + name.slice(1)}</h3><p class="lead">About ${n[k]} raiders, ${men.filter(p => !p.hurt).length} of yours${posts ? `, ${posts} manned ${posts > 1 ? 'towers and cannon' : 'tower or cannon'}` : ''}</p>${who && M.of[who.id] !== k ? `<div class="btns"><button class="btn" data-do="sendside" data-k="${k}">Send ${esc(who.name)} here</button></div>` : ''}<div class="row">${men.map(p => { const up = sim.keeps(p.id); return `<button class="chip ${who === p ? 'on' : ''}" data-do="pickone" data-p="${p.id}" ${up ? 'disabled' : ''}>${face(p)}${esc(p.name)}<b class="title">Fighting ${sim.level(p, 'fight')}</b><small>${p.hurt ? backIn(p) : up ? 'guards a tower' : p.gear ? armOf(p.gear) : 'no weapon'}</small></button>`; }).join('') || '<p class="why">Nobody is waiting here</p>'}</div>`; }).join('')
+    + '<div class="btns"><button class="btn soft" data-do="shareout">Share everyone out evenly</button></div>';
+}
+// Where raiders are, or will be: one for every side.
+function signsAt() {
+  if (sim.raid) { const out = []; for (const f of sim.raid.foes) if (!(f.wait > 0)) { const o = out[f.side || 0] = out[f.side || 0] || { x: 0, z: 0, n: 0 }; o.x += f.x; o.z += f.z; o.n++; } return out.map(o => o && { x: o.x / o.n, z: o.z / o.n, n: o.n }); }
+  if (!sim.warned || !sim.sides) return []; const n = sim.shares(); return sim.sides.map(([x, z], k) => ({ x, z, n: n[k] }));
+}
+// At the edge of the screen: an arrow to every side that is out of sight, with how many come from there.
+function signs() {
+  const el = $('sides'), L = game.panel || game.place || game.book || game.visit || game.film || game.clash ? [] : signsAt(); while (el.children.length < L.length) { const b = document.createElement('button'); b.dataset.do = 'lookside'; b.dataset.k = el.children.length; b.innerHTML = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 2 46 20a20 20 0 1 1-32 0z" fill="#a32a1c" stroke="#f3d79a" stroke-width="3" stroke-linejoin="round"/></svg><b></b>'; el.append(b); }
+  if (!L.length) { for (const b of el.children) b.hidden = true; return; }
+  const w = view.w, h = view.h, box = id => { const r = $(id).getBoundingClientRect(); return r.width && r.height ? r : null; }, R = box('raid'), F = ['foot', 'tabs', 'side'].map(box).filter(Boolean);   // the clear middle of the screen, between the buttons
+  const low = h < 450 && R && R.right < w * 0.72;   // a phone on its side: beside the banner, not under it
+  let X0 = low ? R.right + 32 : 34, X1 = w - 34, B = h - 34, T = low ? 92 : Math.min(h - 110, (R && R.left < w / 2 + 40 && R.right > w / 2 - 40 ? R.bottom : 60) + 32); for (const r of F) { if (r.height > r.width || r.width < w * 0.4) { if (r.right < w / 2) X0 = Math.max(X0, r.right + 30); else if (r.left > w / 2) X1 = Math.min(X1, r.left - 30); } else if (r.top > h / 2) B = Math.min(B, r.top - 30); } if (B < T + 60) T = B - 60; const had = [];
+  [...el.children].forEach((b, k) => {
+    const q = L[k], [x, y] = q ? view.screen(q.x, 0.3, q.z) : [0, 0]; if (!q || (x > 10 && x < w - 10 && y > T - 30 && y < B + 20)) { b.hidden = true; return; }
+    const cx = (X0 + X1) / 2, cy = (T + B) / 2, dx = x - cx, dy = y - cy, f = Math.min(dx ? (dx > 0 ? X1 - cx : cx - X0) / Math.abs(dx) : 1e9, dy ? (dy > 0 ? B - cy : cy - T) / Math.abs(dy) : 1e9); let px = cx + dx * f, py = cy + dy * f;
+    for (const [a, c] of had) if (Math.hypot(a - px, c - py) < 50) { if (px <= X0 + 1 || px >= X1 - 1) py = c + (py >= c ? 50 : -50); else px = a + (px >= a ? 50 : -50); } had.push([px, py]);
+    b.hidden = false; b.style.transform = `translate(${px - 26}px,${py - 26}px)`; b.firstChild.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`; const t = String(q.n); if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.setAttribute('aria-label', `${t} raiders this way`); }
+  });
+}
 // Everything that keeps raiders out, with what each still lacks.
 function defences() {
   const walls = sim.buildings.filter(b => BUILDINGS[b.t].wall), n = sim.broken().length, posts = sim.buildings.filter(b => BUILDINGS[b.t].guard);
   const list = Object.keys(BUILDINGS).filter(k => BUILDINGS[k].wall || BUILDINGS[k].guard), open = list.filter(k => BUILDINGS[k].stage <= sim.stage), later = list.filter(k => BUILDINGS[k].stage > sim.stage);
-  return `<h3 class="part">Fences and towers</h3><p>${walls.length ? `${walls.length} pieces of fence and wall. ${sim.fronts().ring === "shut" ? "Your town is closed in: raiders can only come from outside it." : "There is a gap, so raiders can walk in and may turn up on any side. Close the ring and leave gates for your people."}` : 'Raiders have to break a fence or go round it, while your people hit them over the top.'} Only these keep raiders out. They step over picket fences and come through trees, water and houses if nothing else is open.</p>${penned()}${sim.stage >= 5 ? `<p><b>Climbers</b> go over any fence or wall, slower where it is stronger, and are easy to hit on the way up. <b>Wyverns</b> fly over everything to rob your storehouse. Only bows, muskets, spells and bombs reach them in the air. Archers in towers hurt them most, and everyone can hit them once they land.</p>` : ''}${n ? mending(n) : ''}`
+  return `<h3 class="part">Fences and towers</h3><p>${walls.length ? `${walls.length} pieces of fence and wall. ${sim.fronts().ring === "shut" ? "Your town is closed in: raiders can only come from outside it." : "There is a gap, so raiders can walk in and may turn up on any side. Close the ring and leave gates for your people."}` : 'Raiders have to break a fence or go round it, while your people hit them over the top.'} ${STAGES[Math.floor(sim.might())] && sim.storm().sides > 1 ? `They now come from up to ${sim.storm().sides} sides at once, so spread your towers and cannon. ` : ''}${sim.chiefs ? `You have beaten ${sim.chiefs} ${sim.chiefs > 1 ? 'captains' : 'captain'}. ` : ''}Only these keep raiders out. They step over picket fences and come through trees, water and houses if nothing else is open.</p>${penned()}${sim.stage >= 5 ? `<p><b>Climbers</b> go over any fence or wall, slower where it is stronger, and are easy to hit on the way up. <b>Wyverns</b> fly over everything to rob your storehouse. Only bows, muskets, spells and bombs reach them in the air. Archers in towers hurt them most, and everyone can hit them once they land.</p>` : ''}${n ? mending(n) : ''}`
     + (posts.length ? `<div class="row">${posts.map(b => { const m = sim.guards(b), ok = m.length && m.every(p => sim.fits(p, b)); return `<button class="chip" data-do="look" data-b="${b.id}">${img(b.t)}${BUILDINGS[b.t].name}<small ${ok ? '' : 'class="why"'}>${!b.done ? 'not finished' : !m.length ? 'nobody on guard' : ok ? m.map(p => esc(p.name)).join(', ') : 'needs a bow'}</small></button>`; }).join('')}</div>` : '')
     + `<div class="list">${open.map(k => { const why = sim.buildBlock(k); return item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, why ? `<span class="why">${why}</span>` : cost(BUILDINGS[k].cost) + big(BUILDINGS[k].cost), `data-do="placing" data-t="${k}" ${why ? 'disabled' : ''}`, !!why || !sim.has(BUILDINGS[k].cost)); }).join('')}${later.map(k => item(img(k), BUILDINGS[k].name, BUILDINGS[k].text, `<span class="why">${sim.buildBlock(k)}</span>`, 'disabled', true)).join('')}</div>`;
 }
@@ -11033,6 +11184,7 @@ const panels = {
   },
 
   army: () => armyPanel(),
+  sides: () => sidesPanel(),
 
 
   magic() {
@@ -11176,10 +11328,15 @@ const actions = {
   muster: () => { if (!sim.prepare()) { toast('Nobody can fight right now', 'bad'); return Sound.play('no'); } Sound.play('yes'); draw(); },
   standdown: () => { sim.standDown(); Sound.play('tap'); toast('Everyone goes back to work'); draw(); },
   ringgo: () => { const H = sim.hearth(); if (H) { view.look(H.b.x, H.b.z); open({ k: 'building', id: H.b.id }); } },
-  showfront: () => { const f = sim.front; if (!f) return; close(); view.look(...f); view.flash(...f, 2.4); Sound.play('tap'); },
+  showfront: () => { const L = sim.sides || [], n = game.shown = ((game.shown ?? -1) + 1) % (L.length || 1), f = L[n]; if (!f) return; close(); view.look(...f); view.flash(...f, 2.4); Sound.play('tap'); },
+  lookside: d => { const q = signsAt()[+d.k]; if (!q) return; view.look(q.x, q.z); view.flash(q.x, q.z, 2.4); Sound.play('tap'); },
+  sides: () => open({ k: 'sides' }),
+  pickone: d => { game.panel.p = game.panel.p === +d.p ? null : +d.p; Sound.play('tap'); draw(); },
+  sendside: d => { if (!sim.sendTo(game.panel.p, +d.k)) return Sound.play('no'); game.panel.p = null; Sound.play('yes'); store(true); draw(); },
+  shareout: () => { if (!sim.muster || sim.raid) return Sound.play('no'); sim.shareOut(); game.panel.p = null; Sound.play('yes'); store(true); draw(); },
   drill: () => { sim.drilled = !sim.drilled; if (sim.drilled && sim.warned && !sim.muster) sim.prepare(); Sound.play('tap'); store(true); draw(); },
-  bomb: () => { if (!sim.throwBomb()) Sound.play('no'); draw(); },
-  cast: d => { const why = sim.cast(d.s); if (why) { toast(why, 'bad'); Sound.play('no'); } draw(); },
+  bomb: () => aimAt('bomb'),
+  cast: d => { if (Sim.AIMED[d.s] && sim.raid?.foes.length) return aimAt(d.s); const why = sim.cast(d.s); if (why) { toast(why, 'bad'); Sound.play('no'); } draw(); },
   trainany: d => give(me(d), { k: 'train', b: sim.buildings.find(o => o.t === 'barracks' && o.done).id }),
   trainwork: d => give(me(d), { k: 'train', b: game.panel.id }) && close(),
   arms: d => { const b = sim.buildings.filter(o => o.t === RECIPES[d.r].at && o.done).sort((a, c) => sim.workersAt(a.id) - sim.workersAt(c.id))[0], p = sim.choose({ k: 'work', b: b.id, r: d.r }, true); if (!p) { toast('Everyone is busy. Free someone first', 'bad'); return Sound.play('no'); } give(p, { k: 'work', b: b.id, r: d.r }); },
@@ -11457,9 +11614,9 @@ function endPlacing() { endMany(); if (game.place) { game.place = null; view.set
 function clash(after) {
   const R = sim.raid; if (!R) return false;
   const ours = sim.hands().filter(p => !p.hurt), front = [...ours].sort((a, b) => sim.level(b, 'fight') - sim.level(a, 'fight')).slice(0, 5), some = {}; for (const f of R.foes) some[f.kind] = (some[f.kind] || 0) + 1;
-  const first = Object.keys(some).map(k => R.foes.find(f => f.kind === k)), band = [...first, ...R.foes.filter(f => !first.includes(f))], names = { bandit: 'bandits', archer: 'archers', brute: 'brutes', climber: 'climbers', wyvern: 'wyverns' }, tell = Object.keys(some).map(k => `${some[k]} ${some[k] > 1 ? names[k] : names[k].slice(0, -1)}`).join(', ');
+  const first = Object.keys(some).map(k => R.foes.find(f => f.kind === k)), band = [...first, ...R.foes.filter(f => !first.includes(f))], names = { bandit: 'bandits', archer: 'archers', brute: 'brutes', climber: 'climbers', wyvern: 'wyverns', captain: 'captains' }, tell = Object.keys(some).map(k => `${some[k]} ${some[k] > 1 ? names[k] : names[k].slice(0, -1)}`).join(', ');
   const town = townName() || `The ${STAGES[sim.stage].name}`, arms = ours.filter(p => p.gear).length;
-  return faceoff(band, front, [`${R.n} raiders attack!`, tell], [esc(town), `${ours.length} stand ready${arms ? `, ${arms} armed` : ''}`], after);
+  return faceoff(band, front, [R.chief ? `Captain ${R.chief} attacks!` : R.ways > 1 ? `${R.n} raiders from ${R.ways} sides!` : `${R.n} raiders attack!`, tell], [esc(town), `${ours.length} stand ready${arms ? `, ${arms} armed` : ''}`], after);
 }
 function faceoff(band, front, [title, tell], [town, ready], after) {
   const box = $('clash'); if (game.clash || game.paused || document.hidden) return false; const C = game.clash = { t: [] }, wait = (ms, f) => C.t.push(setTimeout(f, ms));
@@ -11479,9 +11636,30 @@ function bare(on) {
   if (!!game.bare === on) return; game.bare = view.bare = on; if (on) { close(); game.pins = false; $('toasts').textContent = ''; } $('floats').textContent = '';
   document.body.classList.toggle('bare', on); $('hint').hidden = !on; draw(true);
 }
+// A bomb, or a spell that lands on a spot: first its button, then the place. Or dragged there straight from the button.
+function aimAt(k) {
+  if (game.aim === k) { Sound.play('tap'); return unaim(); }
+  const why = k === 'bomb' ? (sim.res.bomb < 1 ? 'No bombs left' : '') : sim.castBlock(k); if (why) { toast(why, 'bad'); return Sound.play('no'); }
+  game.aim = k; if (game.panel) close(); Sound.play('tap'); draw();
+}
+function unaim() { if (!game.aim) return; game.aim = null; view.sight(null); draw(); }
+// The spot under a finger. On a raider, or close beside one, it is the raider itself, for a finger is wider than they are.
+function spotAt(px, py) {
+  const near = sim.raid.foes.filter(f => !(f.wait > 0)).map(f => { const [x, y] = view.screen(f.x, f.high ? 1.6 : 0.5, f.z); return [Math.hypot(x - px, y - py), f]; }).sort((a, b) => a[0] - b[0])[0], g = view.ground(px, py);
+  return near && near[0] < 26 ? [near[1].x, near[1].z] : g && [g.x, g.z];
+}
+function sighting(px, py) { const at = game.aim && sim.raid && spotAt(px, py), wide = Sim.AIMED[game.aim]; view.sight(at, wide, at && sim.struck(at, wide).length); }
+function letFall(px, py) {
+  const k = game.aim, at = spotAt(px, py); view.sight(null); if (!at) return;
+  if (!sim.struck(at, Sim.AIMED[k]).length) { toast(Sim.MISS, 'bad'); view.flash(...at, Sim.AIMED[k]); return Sound.play('no'); }     // nothing is used up
+  if (k === 'bomb') sim.throwBomb(at); else { const why = sim.cast(k, at); if (why) { toast(why, 'bad'); Sound.play('no'); } }
+  if (k !== 'bomb' || sim.res.bomb < 1) game.aim = null; draw();                     // bombs stay in hand until their button is tapped again
+}
 function tap(px, py) {
   if (game.visit) return tapThere(px, py);
   if (game.bare) { Sound.play('tap'); return bare(false); }
+  // While raiders are about, the town is only looked at: nothing on the map opens under a hurried finger.
+  if (sim.raid?.foes.length && !game.place) { if (game.aim) return letFall(px, py); if (game.panel || game.selected) close(); return; }
   const pin = game.pins && (game.spots || []).filter(o => Math.abs(o.px - px) < 30 && Math.abs(o.py - py) < 36).sort((a, b) => Math.hypot(a.px - px, a.py - py) - Math.hypot(b.px - px, b.py - py))[0];
   if (pin) { game.pins = false; if (view.zoom > 13) view.zoomTo = 9; Sound.play('tap'); return actions.select({ p: pin.p.id }); }
   if (game.many) return tapMany(px, py);
@@ -11536,19 +11714,20 @@ function touch(canvas) {
   canvas.addEventListener('pointerdown', e => {
     Sound.start(); if (at.size >= 2) return; if (e.pointerType === 'mouse' && e.button === 2) { try { canvas.setPointerCapture(e.pointerId); } catch {} spin = e.clientX; return; }   // with a mouse: drag with the right button
     try { canvas.setPointerCapture(e.pointerId); } catch {}
+    if (game.aim) { if (at.size) view.sight(null); else sighting(e.clientX, e.clientY); }
     if (game.many) { if (!at.size) { moved = 0; start = performance.now(); held = took = null; grab = grasp(e.clientX, e.clientY); } else if (grab) { letGo(grab, false); grab = null; } }
     else if (!at.size) { grab = null; moved = 0; start = performance.now(); held = grip(e); took = !game.place && arranging() ? lift(e.clientX, e.clientY) : null; } else { held = took = null; if (game.place?.drag) open({ k: 'arrange' }); }
     at.set(e.pointerId, [e.clientX, e.clientY]); if (at.size === 2) { moved = 99; gap = twist = 0; turning = false; }
   });
   canvas.addEventListener('pointermove', e => {
     if (spin != null && e.pointerType === 'mouse') { view.turnBy((spin - e.clientX) * 0.008, view.w / 2, view.h / 2); spin = e.clientX; return; }
-    const a = at.get(e.pointerId); if (!a) return;
+    const a = at.get(e.pointerId); if (!a) { if (game.aim && e.pointerType === 'mouse') sighting(e.clientX, e.clientY); return; }
     const n = [e.clientX, e.clientY];
     if (at.size === 1) { moved += Math.hypot(n[0] - a[0], n[1] - a[1]); if (moved <= 9) return;
       if (took) { if (took.near) took = null; else if (took.why) { toast(took.why, 'bad'); took = null; } else { const g = view.ground(...a), G = took; took = null; if (g) { hoist(G, true); held = [g.x - G.x, g.z - G.z]; } } }
       if (grab && game.many) (grab.k === 'haul' ? haul : boxing)(grab, ...n);
       else if (held && game.place) { const g = view.ground(...n), x = g && Math.round(g.x - held[0]), z = g && Math.round(g.z - held[1]); if (g && (x !== game.place.x || z !== game.place.z)) { Object.assign(game.place, { x, z }); delete game.place.tap; ghost(); draw(); } }
-      else view.pan(a[0], a[1], n[0], n[1]);
+      else { if (game.aim) view.sight(null); view.pan(a[0], a[1], n[0], n[1]); }
       at.set(e.pointerId, n); return; }
     const o = [...at].find(([id]) => id !== e.pointerId)[1];
     const mx = (n[0] + o[0]) / 2, my = (n[1] + o[1]) / 2; view.pan((a[0] + o[0]) / 2, (a[1] + o[1]) / 2, mx, my);
@@ -11561,6 +11740,15 @@ function touch(canvas) {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); view.zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004), e.clientX, e.clientY); }, { passive: false });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// A bomb or spell dragged from its button onto the map lands where the finger lets go.
+function dragOut(box) {
+  let D = null; const over = e => document.elementFromPoint(e.clientX, e.clientY) === $('world');
+  box.addEventListener('pointerdown', e => { const b = e.target.closest('button'), k = b?.dataset.do === 'bomb' ? 'bomb' : b?.dataset.do === 'cast' && Sim.AIMED[b.dataset.s] ? b.dataset.s : null; if (!k || b.disabled || !sim.raid?.foes.length) return; try { b.releasePointerCapture(e.pointerId); } catch {} D = { k, id: e.pointerId, x: e.clientX, y: e.clientY, was: game.aim }; });
+  addEventListener('pointermove', e => { if (!D || e.pointerId !== D.id) return; if (!D.on) { if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 12) return; if (!sim.raid) return void (D = null); D.on = true; game.aim = D.k; if (game.panel) close(); draw(); } if (!game.aim) return void (D = null); if (over(e)) sighting(e.clientX, e.clientY); else view.sight(null); });
+  const end = e => { if (!D || e.pointerId !== D.id) return; const d = D; D = null; if (!d.on) return; game.dragged = performance.now(); if (e.type === 'pointerup' && game.aim === d.k && sim.raid && over(e)) letFall(e.clientX, e.clientY); game.aim = null; view.sight(null); draw(); };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
 
 // ---------- drawing the interface ----------
@@ -11619,11 +11807,12 @@ function draw(fresh) {
   const met = goals.filter(g => g.done).length;
   if (game.book) drawBook();
   const foes = sim.raid?.foes.length, soon = !sim.raid && sim.stage >= 3 && !sim.peace && sim.raidAt != null && sim.raidAt - sim.time < Sim.SEEN, M = sim.muster, till = Math.max(0, Math.ceil(sim.raidAt - sim.time));
-  $('raid').hidden = !(foes || soon); document.body.classList.toggle('raiding', !!foes); document.body.classList.toggle('warned', !!soon);
+  if (!foes && game.aim) { game.aim = null; view.sight(null); }
+  $('raid').hidden = !(foes || soon); document.body.classList.toggle('raiding', !!foes); document.body.classList.toggle('sighting', !!game.aim); document.body.classList.toggle('warned', !!soon);
   if (foes || soon) {   // the words change every second, the buttons only when they must: a button swapped under a finger loses the tap
     const box = $('raid'); if (!box.firstElementChild) box.innerHTML = '<b></b><small></small><section></section>'; const [head, line, acts] = box.children;
-    set(head, foes ? `Raid! ${foes} ${foes > 1 ? 'raiders' : 'raider'} left` : `Raiders in ${Math.floor(till / 60)}:${String(till % 60).padStart(2, '0')}`); set(line, foes ? `${sim.hands().filter(p => !p.hurt).length} of ${sim.hands().length} fighting${sim.on('ward') ? ', warded' : ''}${sim.people.some(p => p.sick > sim.time) ? `, ${sim.people.filter(p => p.sick > sim.time).length} poisoned` : ''}` : M ? `${sim.mustered().length} of ${sim.hands().filter(p => !p.hurt).length} in place. They wait there and charge together` : `About ${sim.raidSize()} are coming. ${sim.armed()} of your ${sim.hands().length} people are armed`);
-    set(acts, `${!foes ? `<div class="plan">${M ? '<button data-do="standdown">Stand down</button>' : '<button data-do="muster">Prepare for battle</button>'}<button data-do="showfront">Show me where</button></div>` : ''}${foes ? `<div>${sim.res.bomb >= 1 ? `<button data-do="bomb">${img('bomb')}${Math.floor(sim.res.bomb)}</button>` : ''}${BATTLE.filter(k => sim.tools[k]).map(k => `<button data-do="cast" data-s="${k}" aria-label="${TOOLS[k].name}" ${sim.castBlock(k) ? 'disabled' : ''}>${img(k)}${SPELLS[k].use}</button>`).join('')}</div>` : ''}`);
+    set(head, foes ? `Raid! ${foes} ${foes > 1 ? 'raiders' : 'raider'} left` : `Raiders in ${Math.floor(till / 60)}:${String(till % 60).padStart(2, '0')}`); set(line, foes && game.aim ? 'Tap where it should land' : foes ? `${sim.hands().filter(p => !p.hurt).length} of ${sim.hands().length} fighting${sim.on('ward') ? ', warded' : ''}${sim.people.some(p => p.sick > sim.time) ? `, ${sim.people.filter(p => p.sick > sim.time).length} poisoned` : ''}` : M ? `${sim.mustered().length} of ${sim.hands().filter(p => !p.hurt).length} in place. They wait${sim.sides?.length > 1 ? ' on every side' : ' there'} and charge together` : `About ${sim.raidSize()} are coming${sim.sides?.length > 1 ? ` from ${sim.sides.length} sides` : ''}. ${sim.armed()} of your ${sim.hands().length} people are armed`);
+    set(acts, `${!foes ? `<div class="plan">${M ? (sim.sides?.length > 1 ? '<button data-do="sides">Who goes where</button>' : '') + '<button data-do="standdown">Stand down</button>' : '<button data-do="muster">Prepare for battle</button>'}${M && sim.sides?.length > 1 ? '' : '<button data-do="showfront">Show me where</button>'}</div>` : ''}${foes ? `<div>${sim.res.bomb >= 1 ? `<button data-do="bomb" aria-label="Bomb" aria-pressed="${game.aim === 'bomb'}">${img('bomb')}${Math.floor(sim.res.bomb)}</button>` : ''}${BATTLE.filter(k => sim.tools[k]).map(k => `<button data-do="cast" data-s="${k}" aria-label="${TOOLS[k].name}" ${Sim.AIMED[k] ? `aria-pressed="${game.aim === k}"` : ''} ${sim.castBlock(k) ? 'disabled' : ''}>${img(k)}${SPELLS[k].use}</button>`).join('')}</div>` : ''}`);
   }
   const free = sim.crew().filter(waits).length;
   $('xp').firstElementChild.style.width = Math.round(goals.reduce((n, g) => n + g.have / g.want, 0) / goals.length * 100) + '%';
@@ -11887,10 +12076,10 @@ function news() {
       Sound.play(e.s === 'Winter' && !sim.techs.winter ? 'bad' : 'learn');
     }
     else if (e.type === 'grown') { toast(`${esc(e.name)} has grown into a ${e.to.toLowerCase()}`, 'good'); Sound.play('stage'); }
-    else if (e.type === 'muster') { toast('Everyone who fights drops their work and gathers at the flag', 'good'); if (!game.panel && !game.book) view.look(e.x, e.z); }
+    else if (e.type === 'muster') { toast(e.n > 1 ? `Everyone who fights drops their work. A group gathers on each of the ${e.n} sides` : 'Everyone who fights drops their work and gathers at the flag', 'good'); if (!game.panel && !game.book) view.look(e.x, e.z); }
     else if (e.type === 'charge') { toast('Charge!', 'good'); Sound.play('raid'); }
-    else if (e.type === 'raidsoon') { bare(false); const empty = sim.buildings.filter(b => b.done && BUILDINGS[b.t].guard && !sim.guards(b).length).length; toast(`Lookouts have seen raiders! They are here in a minute and a half.${empty ? ` ${empty} of your towers and cannon ${empty > 1 ? 'have' : 'has'} no guard` : ''}`, 'bad'); Sound.play('raid'); }
-    else if (e.type === 'raid') { bare(false); const odd = [e.fly && `${e.fly} ${e.fly > 1 ? 'wyverns' : 'wyvern'}`, e.hop && `${e.hop} ${e.hop > 1 ? 'climbers' : 'climber'}`].filter(Boolean); const cry = () => toast(`${e.n} raiders are here${odd.length ? `, with ${odd.join(' and ')}` : ''}. Everyone to arms!`, 'bad'); Sound.play('raid'); closeBook(); if (!game.panel) view.look(e.x, e.z); if (!clash(cry)) cry(); }
+    else if (e.type === 'raidsoon') { bare(false); const empty = sim.buildings.filter(b => b.done && BUILDINGS[b.t].guard && !sim.guards(b).length).length; toast(`Lookouts have seen raiders${sim.sides?.length > 1 ? ` on ${sim.sides.length} sides` : ''}! They are here in a minute and a half.${empty ? ` ${empty} of your towers and cannon ${empty > 1 ? 'have' : 'has'} no guard` : ''}`, 'bad'); Sound.play('raid'); }
+    else if (e.type === 'raid') { bare(false); const odd = [e.fly && `${e.fly} ${e.fly > 1 ? 'wyverns' : 'wyvern'}`, e.hop && `${e.hop} ${e.hop > 1 ? 'climbers' : 'climber'}`].filter(Boolean); const cry = () => toast(`${e.chief ? `Captain ${e.chief} is here with ${e.n - 1} raiders` : `${e.n} raiders are here`}${e.ways > 1 ? `, from ${e.ways} sides` : ''}${odd.length ? `, with ${odd.join(' and ')}` : ''}. Everyone to arms!`, 'bad'); Sound.play('raid'); closeBook(); if (!game.panel) view.look(e.x, e.z); if (!clash(cry)) cry(); }
     else if (e.type === 'blow') { if (e.far) view.shot(e.x, e.high ? 1.9 : 0.75, e.z, e.tx, e.tz, e.boom ? '#3a3a42' : '#c9a26a', e.boom ? 0.08 : 0.04, e.up ? 1.7 : 0.5); else view.puff(e.tx, 0.6, e.tz, '#e8dcc0', 2); if (e.boom) view.puff(e.x, e.high ? 0.9 : 0.75, e.z, '#dddddd', 2, 'smoke'); Sound.play(e.boom ? 'boom' : e.far ? 'arrow' : 'blow'); }
     else if (e.type === 'blast' && (e.kind === 'frost' || e.kind === 'venom')) { const ice = e.kind === 'frost'; view.puff(e.x, 0.5, e.z, ice ? '#dff5ff' : '#86c043', 26); view.puff(e.x, 0.4, e.z, ice ? '#9fd4ec' : '#4c7a28', 16, ice ? undefined : 'smoke'); view.flash(e.x, e.z, e.wide * 2); }
     else if (e.type === 'blast') { for (const [c, n] of [['#ff9a2e', 22], ['#ffd84d', 14], ['#4a3b33', 12]]) view.puff(e.x, 0.5, e.z, c, n); view.puff(e.x, 0.5, e.z, '#ddd', 6, 'smoke'); view.flash(e.x, e.z, e.wide * 2); Sound.play('boom'); }
@@ -11902,7 +12091,7 @@ function news() {
     else if (e.type === 'overrun') { toast(`Everyone has fallen. The raiders take ${+(sim.toll() * 100).toFixed(1)}% of everything in your stores`, 'bad'); Sound.play('bad'); }
     else if (e.type === 'back') { const p = sim.person(e.p); if (p) { view.puff(p.x, 0.5, p.z, '#fff3c4', 8); if (p.crew) toast(`${p.name} is back on their feet`, 'good'); } }
     else if (e.type === 'raidover' && e.overrun) { toast(`The raiders are gone, with ${Object.values(e.stolen).reduce((a, n) => a + n, 0)} goods. Your people are back within ${span(sim.recovery())}`, 'bad'); if (!Sound.outcome(false)) Sound.play('bad'); }
-    else if (e.type === 'raidover') { const lost = Object.entries(e.stolen).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).join(', '); toast(e.won ? `Victory! You took ${e.gold} gold from the raiders` : lost ? `The raiders got away with ${lost}` : 'The raiders are gone', e.won ? 'good' : 'bad'); if (!Sound.outcome(!!e.won)) Sound.play(e.won ? 'stage' : 'bad'); }
+    else if (e.type === 'raidover') { const lost = Object.entries(e.stolen).map(([k, n]) => `${n} ${RES[k].name.toLowerCase()}`).join(', '); const prize = e.prize ? Object.entries(e.prize).filter(([, n]) => n > 0).map(([k, n]) => `${Math.round(n)} ${RES[k].name.toLowerCase()}`).join('') : ''; toast(e.won ? `Victory! You took ${e.gold} gold from the raiders${prize ? `, and ${prize} from Captain ${e.chief}` : ''}` : lost ? `The raiders got away with ${lost}` : 'The raiders are gone', e.won ? 'good' : 'bad'); if (!Sound.outcome(!!e.won)) Sound.play(e.won ? 'stage' : 'bad'); }
     else if (e.type === 'soldier' && sim.person(e.p)) { const p = sim.person(e.p); toast(`${p.name} is now a trained soldier${p.gear ? '' : '. Make a spear for them'}`, 'good'); Sound.play('built'); }
     else if (e.type === 'cast') { const h = sim.buildings.find(b => b.t === 'alchemy'); view.puff(h.x + 0.4, 2.8, h.z + 0.4, '#b9a6ee', 20); toast(`${TOOLS[e.k].name}: ${TOOLS[e.k].text.toLowerCase()}`, 'good'); Sound.play('spell'); }
     else if (e.type === 'chapter') { toast(`Chapter ${e.n} done: ${e.name}`, 'good'); Sound.play('stage'); }
@@ -11920,7 +12109,7 @@ function staged(stage) {
 }
 
 // ---------- the guidebook ----------
-const HELP = `<p><b>Settlements.</b> When something you need is far away, build a cottage near it, at least ${Sim.REACH} squares from your house, and upgrade it to level 2. Tap it to start a settlement and choose who lives there. They sleep there and find work close by. Build a storehouse beside it too: whatever they bring in goes into the same stores as everything else. More homes give it more beds, and it grows from an outpost to a town. The world map shows them all.</p><p><b>Look around.</b> Drag with one finger to move over the land. Put two fingers down to pinch for near and far, and turn them round each other to turn the whole view, all the way round. The house button on the right brings you home and sets the view straight. With a mouse, drag with the right button.</p><p><b>School, hospital and church.</b> From the City stage. A school makes everyone learn 10% faster, a hospital halves the time people are out after a raid, and a great church halves what raiders carry off if everyone falls. The school and church need a paved street beside them and the hospital needs water, or they do half as much. Raise their level for more.</p><p><b>Helping friends.</b> On a visit, tap Send help, choose who goes and what they do there. All they gather goes to your friend, and they do nothing in your own town until you bring them home. They come back with practice in that work. Change their task or bring them home under Settings, Friends and visits, Villagers helping out. A town has room for ten of friends' villagers.</p><p><b>Mentors.</b> From the Village stage, anyone with a skill at level 20 can learn to be a mentor at the library: tap them, or tap the library. Then you choose who learns from them: tap the mentor and pick someone for each skill, or tap the learner and Assign a mentor. The learner gets better at that skill 50% faster, wherever the two of them work. A mentor can teach several skills at once, but each to one person only. At level 20 the lessons end and the mentor is free again.</p><p><b>Just the world.</b> In the menu, Hide all buttons and names leaves only your world on the screen. Tap anywhere to bring them back. They also come back by themselves when raiders are on their way.</p><p><b>Building levels.</b> Most buildings can be upgraded where they stand: tap one, or open Build and then Upgrades. A higher level holds or makes more, works faster and has room for more people. Each new stage opens one more level, and it is paid for with what that stage builds with. Pennants beside a building show its level.</p><p><b>Moving things.</b> The button with four arrows makes everything movable at once and shows the squares. Tap Choose several there to draw a box round many things and move them together. Drag buildings, fences, paths, plants and boulders where you want them, then tap Done. It is free.</p><p><b>Finding people.</b> The pin button on the right shows where all your people are and what each is doing, with every one of them in view. Tap a bubble to go to that person. To compare skills, tap the house and then Stats.</p><p><b>Your people.</b> Tap the house to see everyone, what they are doing and who waits for orders. A number on it counts those who wait. Tap a person to choose their work, then Do next to line up jobs for after this load or after an amount you choose. You start with two and can have 10 at the Village stage, 13 at the Town, 16 at the City and 19 as a Kingdom. Whoever you recruit comes with a trade, such as mining gold, farming or building, and with the skill and the tool for it. They start on it by themselves, until you give them other work. From the sixth on, each one makes all work faster, up to 50%. Choose Where needed and someone sees to your farms and fetches what you are short of, at half the speed. Build whatever comes keeps them on your building sites. When a store is full, your people fetch whatever you have least of, also while you are away, and go back once there is room. That goes at half speed. Tap a person and choose Keep practising if you would rather train their skill. From the ninth of your people on, newcomers cost a lot more. Build a village for the people and three newcomers walk in at every new stage, hoping to join: tap one to take them on. Outside their trade newcomers are as skilled as your people are on average, and each brings a special skill nobody else has. A skill from a foreign land is not in your library: have its owner study to work it out. Anyone else you invite is one of the townsfolk: cheap, eats none of your food, does no work and runs indoors in a raid. You can sell anyone you recruited to another town: half of what they cost comes back, and every level they learned with you adds wood, stone and gold.</p><p><b>Give orders.</b> Tap a tree, rock, bush, hive, field or building. Press the big button and the best one free goes, or choose anyone you like. For building and scouting you always choose. The builder you chose last stays chosen. You can also tap a person first and then the thing.</p><p><b>Better materials.</b> Common trees and boulders carry you through the Camp and the Hamlet. From the Village on, tools and buildings begin to ask for oak. In the Town almost everything is oak, planks and brick. In the City it is marble from the quarry and ironwood. Oak and ironwood are scarce in the wild, so plant your own in good time: oaks take 6 hours to grow and ironwood 8. A sawmill cuts three times the planks from oak.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>Inventory.</b> Your first four goods are shown at the top. When you get a fifth, they all go into the bag at the top left. Tap it to see them. The bag gets finer with every stage. A red dot on it means that something in there is full or that food is running low.</p><p><b>Experience.</b> The harder the work, the faster it teaches: wood gives 60 exp a minute, oak 90 and ironwood 110. It is the same for mining, fishing and crafting, and every job says how much it gives. Higher levels need more exp, so move on to harder work as people get better. With nothing to work with, or full stores, they only practise, for a quarter of the exp. Weapons, armour and essence are made to a number you choose. After that, people go back to what they did before.</p><p><b>Winter.</b> Once you are a Hamlet, winter strips the bushes and hives, freezes the water and kills the crops, and everyone eats ${Sim.FEAST} times as much. Food then comes from Winter crops, learned at the library, or from a greenhouse. Milk and bread need grain, so store some in autumn. While you are away, people eat no more than usual and always leave a little.</p><p><b>Coffee.</b> From the Hamlet stage you can plant coffee bushes from Build. Make a coffee machine in Craft, then brew the beans at the workstation. Tap a person and switch on Coffee at night: they drink a cup each night and work until morning, but are tired and at half speed for 2 min after. Anyone you give an order to at night gets up. After a single job, such as building, they go back to bed by themselves. From other work you can send them back: tap them, then Send back to bed. Whoever goes back to sleep is not tired in the morning, but whoever is still up by then is, coffee or not. Night owls never are. Merchants buy beans and coffee.</p><p><b>Lakes.</b> Open Build and tap Dig or fill a lake. Tap land to make it water, or any water to make it land, one square at a time. Nine joined squares count as water for farms and homes and bring fish. A pond that was always there still counts with four squares left. You can't cut the land in two unless a bridge crosses it.</p><p><b>Decorations.</b> Open Craft or Build and tap Decorations. Every stage brings new ones, some need something learned in the library or a foreign skill. Lamps glow at night, many come in several colours, and you can write on signposts, statues and milestones. Tap one to move, turn or change it.</p><p><b>Names.</b> Tap anyone, then Change name.</p><p><b>It takes time.</b> The first level takes about 1 h. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Trade.</b> From the Hamlet stage a merchant calls at your storehouse. Sell berries, fish and other goods for gold or for a bundle of materials. If the bundle holds the very thing you sell, you get berries and flax instead. Each visit has a purse, and 1 h later it is full again. As your town grows, better merchants come: they buy more kinds of goods, pay more and bring finer bundles. Everyday goods all pay the same, rare fish and metals far more. About one visit in three, they want one thing in particular and pay three times the price for it. A market makes them pay a quarter more.</p><p><b>Paths and bridges.</b> From the Hamlet stage, lay cobbles anywhere on dry land, right up to the water, and bridges across it. Choose the spot, make it longer or shorter, turn it, then tap Place here. Tap some water and the bridge reaches from bank to bank. Tap a piece already laid to move it or take it up, with all the materials back.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap it and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it, and drag it to its new spot. It is always free, and someone puts it up again there. Your house moves at once and takes the campfire along. Any land you have discovered will do. Pulling one down gives half back.</p><p><b>Move or turn bushes.</b> Tap a berry bush, flax, herbs or a tree, then Move it or Turn it. It is free, and you can drag it to any clear spot on land you have discovered.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes are full again 5 min after they are picked clean, and new ones you plant take 5 min to grow. Fish come back after 1 h and hives after 2 h. Every fishing spot holds better fish as your town grows: new kinds need a higher Fishing level and better rods or nets, and are worth more food. In winter all water freezes, and nobody can fish until spring. Study Ship making from the Town stage on and you can build a fishing boat: moor it on 24 or more joined squares of water, beside the shore, and send up to two people out. What bites is down to luck. With deep lure rods that can be a swordfish, a shark or even a giant squid. A boat freezes in where it floats and sails again in spring. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order anyone at night and they will get up and work too.</p><p><b>Time never stops.</b> Your people carry on in real time while the game is closed. Once you have the materials, no building takes more than 1 min.</p><p><b>Seasons.</b> Each lasts about 1 h while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Lookouts see them coming a minute and a half before: tap Prepare for battle and your people gather at a flag near where the raiders will come in, or inside your gate, and charge together. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. Anyone struck down is back after ${span(Sim.FALLEN)}. If everyone who fights falls, the raiders take ${Sim.TOLL * 100}% of everything in your stores.</p><p><b>Defences.</b> Open Defence for spiked fences and gates, and later stone walls, castle walls, watchtowers and cannon. Raiders look for a gap, so close the ring. Picket fences, trees, water and houses don't stop them. From the City stage climbers scale your walls and wyverns fly over them, so keep archers in towers near your storehouse. Your people only get through at a gate: lay one in the gap, or tap a piece of wall and make it a gate. Towers and cannon do nothing until you tap them and choose a guard. Guards need a bow or musket, and keep working until raiders come. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
+const HELP = `<p><b>Settlements.</b> When something you need is far away, build a cottage near it, at least ${Sim.REACH} squares from your house, and upgrade it to level 2. Tap it to start a settlement and choose who lives there. They sleep there and find work close by. Build a storehouse beside it too: whatever they bring in goes into the same stores as everything else. More homes give it more beds, and it grows from an outpost to a town. The world map shows them all.</p><p><b>Look around.</b> Drag with one finger to move over the land. Put two fingers down to pinch for near and far, and turn them round each other to turn the whole view, all the way round. The house button on the right brings you home and sets the view straight. With a mouse, drag with the right button.</p><p><b>School, hospital and church.</b> From the City stage. A school makes everyone learn 10% faster, a hospital halves the time people are out after a raid, and a great church halves what raiders carry off if everyone falls. The school and church need a paved street beside them and the hospital needs water, or they do half as much. Raise their level for more.</p><p><b>Helping friends.</b> On a visit, tap Send help, choose who goes and what they do there. All they gather goes to your friend, and they do nothing in your own town until you bring them home. They come back with practice in that work. Change their task or bring them home under Settings, Friends and visits, Villagers helping out. A town has room for ten of friends' villagers.</p><p><b>Mentors.</b> From the Village stage, anyone with a skill at level 20 can learn to be a mentor at the library: tap them, or tap the library. Then you choose who learns from them: tap the mentor and pick someone for each skill, or tap the learner and Assign a mentor. The learner gets better at that skill 50% faster, wherever the two of them work. A mentor can teach several skills at once, but each to one person only. At level 20 the lessons end and the mentor is free again.</p><p><b>Just the world.</b> In the menu, Hide all buttons and names leaves only your world on the screen. Tap anywhere to bring them back. They also come back by themselves when raiders are on their way.</p><p><b>Building levels.</b> Most buildings can be upgraded where they stand: tap one, or open Build and then Upgrades. A higher level holds or makes more, works faster and has room for more people. Each new stage opens one more level, and it is paid for with what that stage builds with. Pennants beside a building show its level.</p><p><b>Moving things.</b> The button with four arrows makes everything movable at once and shows the squares. Tap Choose several there to draw a box round many things and move them together. Drag buildings, fences, paths, plants and boulders where you want them, then tap Done. It is free.</p><p><b>Finding people.</b> The pin button on the right shows where all your people are and what each is doing, with every one of them in view. Tap a bubble to go to that person. To compare skills, tap the house and then Stats.</p><p><b>Your people.</b> Tap the house to see everyone, what they are doing and who waits for orders. A number on it counts those who wait. Tap a person to choose their work, then Do next to line up jobs for after this load or after an amount you choose. You start with two and can have 10 at the Village stage, 13 at the Town, 16 at the City and 19 as a Kingdom. Whoever you recruit comes with a trade, such as mining gold, farming or building, and with the skill and the tool for it. They start on it by themselves, until you give them other work. From the sixth on, each one makes all work faster, up to 50%. Choose Where needed and someone sees to your farms and fetches what you are short of, at half the speed. Build whatever comes keeps them on your building sites. When a store is full, your people fetch whatever you have least of, also while you are away, and go back once there is room. That goes at half speed. Tap a person and choose Keep practising if you would rather train their skill. From the ninth of your people on, newcomers cost a lot more. Build a village for the people and three newcomers walk in at every new stage, hoping to join: tap one to take them on. Outside their trade newcomers are as skilled as your people are on average, and each brings a special skill nobody else has. A skill from a foreign land is not in your library: have its owner study to work it out. Anyone else you invite is one of the townsfolk: cheap, eats none of your food, does no work and runs indoors in a raid. You can sell anyone you recruited to another town: half of what they cost comes back, and every level they learned with you adds wood, stone and gold.</p><p><b>Give orders.</b> Tap a tree, rock, bush, hive, field or building. Press the big button and the best one free goes, or choose anyone you like. For building and scouting you always choose. The builder you chose last stays chosen. You can also tap a person first and then the thing.</p><p><b>Better materials.</b> Common trees and boulders carry you through the Camp and the Hamlet. From the Village on, tools and buildings begin to ask for oak. In the Town almost everything is oak, planks and brick. In the City it is marble from the quarry and ironwood. Oak and ironwood are scarce in the wild, so plant your own in good time: oaks take 6 hours to grow and ironwood 8. A sawmill cuts three times the planks from oak.</p><p><b>Skills.</b> People get better only by doing. Each level takes longer than the one before. Higher levels open up new things to dig, make, build and learn: a miner needs level 10 for clay and level 20 for iron. The golden bar shows how far along a job is: gathering fills it until the load is full, building until the house stands. Tap a person, then a skill, to see what is ahead. Keep people to one or two trades each.</p><p><b>Inventory.</b> Your first four goods are shown at the top. When you get a fifth, they all go into the bag at the top left. Tap it to see them. The bag gets finer with every stage. A red dot on it means that something in there is full or that food is running low.</p><p><b>Experience.</b> The harder the work, the faster it teaches: wood gives 60 exp a minute, oak 90 and ironwood 110. It is the same for mining, fishing and crafting, and every job says how much it gives. Higher levels need more exp, so move on to harder work as people get better. With nothing to work with, or full stores, they only practise, for a quarter of the exp. Weapons, armour and essence are made to a number you choose. After that, people go back to what they did before.</p><p><b>Winter.</b> Once you are a Hamlet, winter strips the bushes and hives, freezes the water and kills the crops, and everyone eats ${Sim.FEAST} times as much. Food then comes from Winter crops, learned at the library, or from a greenhouse. Milk and bread need grain, so store some in autumn. While you are away, people eat no more than usual and always leave a little.</p><p><b>Coffee.</b> From the Hamlet stage you can plant coffee bushes from Build. Make a coffee machine in Craft, then brew the beans at the workstation. Tap a person and switch on Coffee at night: they drink a cup each night and work until morning, but are tired and at half speed for 2 min after. Anyone you give an order to at night gets up. After a single job, such as building, they go back to bed by themselves. From other work you can send them back: tap them, then Send back to bed. Whoever goes back to sleep is not tired in the morning, but whoever is still up by then is, coffee or not. Night owls never are. Merchants buy beans and coffee.</p><p><b>Lakes.</b> Open Build and tap Dig or fill a lake. Tap land to make it water, or any water to make it land, one square at a time. Nine joined squares count as water for farms and homes and bring fish. A pond that was always there still counts with four squares left. You can't cut the land in two unless a bridge crosses it.</p><p><b>Decorations.</b> Open Craft or Build and tap Decorations. Every stage brings new ones, some need something learned in the library or a foreign skill. Lamps glow at night, many come in several colours, and you can write on signposts, statues and milestones. Tap one to move, turn or change it.</p><p><b>Names.</b> Tap anyone, then Change name.</p><p><b>It takes time.</b> The first level takes about 1 h. Later ones take a day or more, and people keep working and learning while the game is closed. If the stores are full, they practise but bring nothing in.</p><p><b>Trade.</b> From the Hamlet stage a merchant calls at your storehouse. Sell berries, fish and other goods for gold or for a bundle of materials. If the bundle holds the very thing you sell, you get berries and flax instead. Each visit has a purse, and 1 h later it is full again. As your town grows, better merchants come: they buy more kinds of goods, pay more and bring finer bundles. Everyday goods all pay the same, rare fish and metals far more. About one visit in three, they want one thing in particular and pay three times the price for it. A market makes them pay a quarter more.</p><p><b>Paths and bridges.</b> From the Hamlet stage, lay cobbles anywhere on dry land, right up to the water, and bridges across it. Choose the spot, make it longer or shorter, turn it, then tap Place here. Tap some water and the bridge reaches from bank to bank. Tap a piece already laid to move it or take it up, with all the materials back.</p><p><b>Turn a building.</b> Press Turn while placing it, or tap it and press Turn it. It is always free.</p><p><b>Move a building.</b> Tap it, then Move it, and drag it to its new spot. It is always free, and someone puts it up again there. Your house moves at once and takes the campfire along. Any land you have discovered will do. Pulling one down gives half back.</p><p><b>Move or turn bushes.</b> Tap a berry bush, flax, herbs or a tree, then Move it or Turn it. It is free, and you can drag it to any clear spot on land you have discovered.</p><p><b>What runs out.</b> Trees, oaks and boulders never do: they stand until you dig them up or build over them. To grow new trees where you want them, open Build and tap Trees or Oaks. Berry bushes are full again 5 min after they are picked clean, and new ones you plant take 5 min to grow. Fish come back after 1 h and hives after 2 h. Every fishing spot holds better fish as your town grows: new kinds need a higher Fishing level and better rods or nets, and are worth more food. In winter all water freezes, and nobody can fish until spring. Study Ship making from the Town stage on and you can build a fishing boat: moor it on 24 or more joined squares of water, beside the shore, and send up to two people out. What bites is down to luck. With deep lure rods that can be a swordfish, a shark or even a giant squid. A boat freezes in where it floats and sails again in spring. Flax and herbs are gone once picked, so tap one and switch on Replant, or plant more from Build. Clay and ore run out for good.</p><p><b>Clear land.</b> Use Dig up in Build, or just place a building over rocks and trees: the builder clears them first.</p><p><b>Connect buildings.</b> Many need something close by, such as a farm near water. A red sign shows what is missing, and until then they work at half speed.</p><p><b>Far lands.</b> Each land you discover joins your territory. Scroll or pinch out to see it all, or open the World map to jump to a land and send people there. They keep to that land until it is used up. Build a storehouse there so they don't have to walk home.</p><p><b>Look around.</b> Drag to scroll, pinch to zoom, and use the round arrow to see behind things.</p><p><b>Grow.</b> Build and craft to finish the goals in this book. Each level unlocks more. Tools are made inside the workstation.</p><p><b>Explore.</b> Signposts in the mist mark new lands. Tap one to send a scout.</p><p><b>Look after people.</b> They need a bed and food, and sleep at night. Those with a moon by their picture work through the night. Order anyone at night and they will get up and work too.</p><p><b>Time never stops.</b> Your people carry on in real time while the game is closed. Once you have the materials, no building takes more than 1 min.</p><p><b>Seasons.</b> Each lasts about 1 h while you play. Winter kills crops, so store food, learn Winter crops or build a greenhouse.</p><p><b>Raids.</b> From level 3, Village, raiders may come. Everyone drops their work and fights, you don't have to tell them. Lookouts see them coming a minute and a half before: tap Prepare for battle and your people gather at a flag near where the raiders will come in, or inside your gate, and charge together. The bigger your town and the better it holds, the more sides they come from: two at the Town stage, three at the City, four at the Kingdom. Arrows at the edge of the screen show where, and Who goes where lets you send people from one side to another. If a raid goes badly, the next ones are easier. Make arms and people carry them at work, best fighters first. Bows take Fighting level 4 and swords level 8. Anyone struck down is back after ${span(Sim.FALLEN)}. If everyone who fights falls, the raiders take ${Sim.TOLL * 100}% of everything in your stores.</p><p><b>Defences.</b> Open Defence for spiked fences and gates, and later stone walls, castle walls, watchtowers and cannon. Raiders look for a gap, so close the ring. Picket fences, trees, water and houses don't stop them. From the City stage climbers scale your walls and wyverns fly over them, so keep archers in towers near your storehouse. Your people only get through at a gate: lay one in the gap, or tap a piece of wall and make it a gate. Towers and cannon do nothing until you tap them and choose a guard. Guards need a bow or musket, and keep working until raiders come. While you are away, work goes on but raids, seasons and new goals wait for you.</p>`;
 const icon = id => { const [kind, k] = Guide.split(id); return img(kind === 'l' ? ICONS[k.split(':')[0]] : kind === 'k' ? TECH_ICON[k] : kind === 's' ? ['', 'camp', 'cottage', 'sawmill', 'windmill', 'chapel', 'castle'][k] : k); };
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500 8.500 15 16.500 5.500" fill="none" stroke="currentColor" stroke-width="3.400"/></svg>';
 const LOCK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.500 9V6.500a3.500 3.500 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="2.200"/><rect x="4" y="8.500" width="12" height="8.500" rx="1.500" fill="currentColor"/></svg>';
@@ -12187,7 +12376,7 @@ function loop(now) {
   if ((uiWait += dt) > 0.3 && !held) { uiWait = 0; draw(); telling(); }
   // Behind an open guidebook window the town is drawn at a third of the pace, which spares the battery.
   slow += dt; if (game.book && ++skipped < 3) return; skipped = 0; const gone = Math.min(slow, 0.1); slow = 0;
-  fillFaces(); view.quest = questing(); view.frame(gone, game); pins();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
+  fillFaces(); view.quest = questing(); view.frame(gone, game); pins(); signs();       // faces first: they are drawn on the same canvas, and would leave the world blank for a moment.
   Sound.score({ season: sim.season, stage: sim.stage, night: sim.night, raid: !!sim.raid, fierce: !!sim.raid && sim.hands().filter(p => p.hurt).length * 3 >= sim.hands().length });
 }
 function boot(hot) {
@@ -12212,7 +12401,7 @@ function launch(hot) {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => { held = false; }, 60));
   pulling($('sheet'));
   const press = e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; const d = b.dataset; if (d.do === game.panel?.k) return close(); if (!b.closest('#sheet')) Sound.play('tap'); actions[d.do]?.(d); };
-  dragging($('sheet')); $('sheet').addEventListener('click', press); for (const id of ['dock', 'tabs', 'crest', 'raid', 'aim']) $(id).addEventListener('click', press);
+  dragging($('sheet')); dragOut($('raid')); $('sheet').addEventListener('click', press); for (const id of ['dock', 'tabs', 'crest', 'raid', 'aim', 'sides']) $(id).addEventListener('click', press);
   $('goods').addEventListener('click', e => { const b = e.target.closest('[data-good]'); if (b && !(b.dataset.good in RES)) toast(`${GOODS[b.dataset.good].name}: ${sim.onHand(b.dataset.good)}. Everything to eat shares one space, ${Math.floor(sim.res.food)} of ${sim.cap()}`); else if (b) toast(`${RES[b.dataset.good].name}: ${Math.floor(sim.res[b.dataset.good])} of ${sim.cap()}${b.dataset.good === 'grain' ? '. People eat grain when food runs out' : ''}`); });
   $('book').addEventListener('click', bookTap);
   $('menu').addEventListener('click', () => menu()); $('rank').addEventListener('click', () => { Sound.play('tap'); naming(); }); $('sendhelp').addEventListener('click', () => { Sound.play('tap'); if (game.visit) sendHelp(); }); $('leave').addEventListener('click', () => { Sound.play('tap'); goHome(); });
