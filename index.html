@@ -7782,6 +7782,8 @@ class View {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.w = w; this.h = h; this.renderer.setSize(w, h, false); this.moveCamera(0);
   }
+  // Some phones tell of a turn before they have the new size, or not at all: then the old picture is stretched over the new screen. So look at every frame.
+  follow() { const c = this.canvas; if (c.clientWidth && c.clientHeight && (c.clientWidth !== this.w || c.clientHeight !== this.h)) this.resize(); }
   moveCamera(dt) {
     if (this.goal) { this.at.lerp(this.goal, Math.min(1, dt * 7)); if (this.at.distanceTo(this.goal) < 0.05) this.goal = null; }
     if (this.zoomTo) { this.zoom += (this.zoomTo - this.zoom) * Math.min(1, dt * 4); if (Math.abs(this.zoomTo - this.zoom) < 0.1) this.zoomTo = 0; }
@@ -12358,6 +12360,7 @@ let slow = 0, skipped = 0;
 function loop(now) {
   if (game.stopped) return;
   requestAnimationFrame(loop);
+  view.follow();
   const dt = Math.min(0.25, (now - last) / 1000 || 0); last = now;
   const wall = Date.now(), gap = (wall - wallAt) / 1000; wallAt = wall;
   if (game.duel) { fillFaces(); try { Battle.frame(dt); } catch (e) { console.error(e); } return; }
